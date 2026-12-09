@@ -172,7 +172,7 @@ export function stepWords(s: JourneyStep, c: WordsContext): StepWords {
     case 'bills_covered':
       return {
         title: 'All your bills are covered',
-        detail: c.shortBy ? `Your plan is ${c.fmt(c.shortBy)} short each month. Open My month to look at your bills, essentials and saving.` : 'Open My month to check your money in and your bills.',
+        detail: c.shortBy ? `Your plan is ${c.fmt(c.shortBy)} short each month. Open My month to look at your bills, groceries, transport and saving.` : 'Open My month to check your money in and your bills.',
       }
     case 'own_account':
       return { title: 'A bank account in your own name', detail: 'Open an account in your name only. Then open What’s mine, tap Add an account and choose Checking.' }

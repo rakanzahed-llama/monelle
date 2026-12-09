@@ -43,10 +43,10 @@ export const CHECKLIST: ChecklistPhase[] = [
     'Make a plan for cards or loans that cost a lot in interest',
   ]),
   phase('p', 'Protect yourself', 'Look after future you and your children.', [
-    'Change who gets your pension and life insurance if something happens to you',
-    'Review or write your will',
+    'Change who gets your retirement money and life insurance if something happens to you',
+    'Check your will, or make one',
     'Check you still have health, life and home insurance in your name',
-    'Lock your credit if you worry someone could borrow in your name',
+    'Freeze your credit report (it’s free) if you worry someone could borrow in your name',
     'Talk to a free money adviser or legal aid',
   ]),
 ]

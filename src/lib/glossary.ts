@@ -138,11 +138,11 @@ const TERMS: GlossaryTerm[] = [
     aka: ['home equity'],
     example: 'A home worth $300,000 with $220,000 left on the mortgage has $80,000 of equity.',
   }),
-  t('Essentials', 'What you need to live and must pay each month: housing, utilities, insurance, groceries, transport and minimum debt payments.', {
+  t('Essentials', 'What you need to live and must pay each month: housing, power and water, insurance, groceries, transport, and the least you must pay on debts. Monelle calls these bills, groceries and transport.', {
     inMona: 'Essentials are your fixed bills plus groceries and transport on My month.',
     lesson: 'fixed-versus-variable-costs',
   }),
-  t('Financial disclosure', 'In a separation or divorce, each person listing their income, assets and debts so a fair settlement can be worked out.', {
+  t('Financial disclosure', 'In a separation or divorce, each person listing their income, what they own and what they owe so a fair settlement can be worked out.', {
     aka: ['disclosure', 'financial statement', 'Form E'],
     inMona: 'The lawyer summary PDF on What’s mine gathers most of it.',
     lesson: 'documents-to-gather',
@@ -158,7 +158,7 @@ const TERMS: GlossaryTerm[] = [
     inMona: 'The Credit report check covers it under Fix and protect.',
   }),
   t('Grace period', 'Time after a due date when you can still pay without a penalty, or on a credit card, time to pay the full statement without interest.', {}),
-  t('Gross income', 'What you earn before tax and other deductions come out.', {
+  t('Gross income', 'What you earn before tax and anything else is taken off.', {
     aka: ['gross pay', 'before tax'],
     example: 'A $3,800 salary might be $3,000 take-home once tax and deductions come out.',
   }),
@@ -166,7 +166,7 @@ const TERMS: GlossaryTerm[] = [
     aka: ['hard check', 'hard pull', 'credit check'],
     lesson: 'reading-your-credit-report',
   }),
-  t('Index fund', 'An investment that buys a little of many companies at once, following a whole market. Usually low cost and widely diversified.', {
+  t('Index fund', 'An investment that buys a little of many companies at once, following a whole market. Usually low cost, and spread across many companies.', {
     aka: ['tracker fund', 'ETF'],
   }),
   t('Inflation', 'Prices slowly rising over time, so the same money buys a little less each year.', {
@@ -193,15 +193,15 @@ const TERMS: GlossaryTerm[] = [
   t('Liquid', 'How quickly something can become cash without losing value. A savings account is liquid; a house is not.', {
     aka: ['liquidity', 'liquid assets'],
   }),
-  t('Minimum payment', 'The smallest amount you must pay on a debt each month to stay in good standing. Paying only this keeps the debt around much longer.', {
+  t('Minimum payment', 'The smallest amount you must pay on a debt each month to avoid fees and late marks. Paying only this keeps the debt around much longer.', {
     aka: ['minimum due'],
     inMona: 'Minimums on your own debts are added to your fixed bills automatically.',
     lesson: 'paying-down-high-interest-debt',
   }),
-  t('Mortgage', 'A loan to buy a home, paid back over many years, with the home as collateral.', {
+  t('Mortgage', 'A loan to buy a home, paid back over many years. If it isn’t paid, the lender can take the home.', {
     aka: ['home loan'],
   }),
-  t('Net income', 'What you actually receive after tax and deductions. Budgets work best from this number.', {
+  t('Net income', 'What you actually receive after tax and anything else is taken off. Budgets work best from this number.', {
     aka: ['take-home pay', 'net pay', 'after tax'],
     lesson: 'your-first-solo-budget',
   }),
@@ -224,7 +224,7 @@ const TERMS: GlossaryTerm[] = [
   t('Refinance', 'Replacing a loan with a new one, often for a lower rate, or to take a former partner’s name off a joint mortgage or loan.', {
     aka: ['refinancing', 'remortgage'],
   }),
-  t('Secured debt', 'Debt backed by collateral, like a mortgage or car loan. Unsecured debt, like most credit cards, isn’t, and usually costs more in interest.', {
+  t('Secured debt', 'Debt the lender can take something back for if it isn’t paid, like a home with a mortgage or a car with a car loan. Unsecured debt, like most credit cards, isn’t, and usually costs more in interest.', {
     aka: ['unsecured debt', 'secured loan'],
   }),
   t('Shares', 'Small pieces of ownership in a company. Their value goes up and down, and over long periods they have usually grown more than savings.', {
@@ -241,7 +241,7 @@ const TERMS: GlossaryTerm[] = [
   t('Statement balance', 'What you owed on a credit card when the monthly statement was made. Paying it in full by the due date usually means no interest.', {
     aka: ['statement'],
   }),
-  t('Variable costs', 'Essentials that change month to month, like groceries, fuel or transport.', {
+  t('Variable costs', 'Costs you need that change month to month, like groceries, fuel or bus fares.', {
     aka: ['variable expenses', 'variable essentials'],
     inMona: 'Groceries and transport on My month. Spending past their limit comes out of your spending money.',
     lesson: 'fixed-versus-variable-costs',

@@ -13,6 +13,15 @@ function Terms() {
         These terms are an agreement between you and [legal name of the company] (“we”) about using Monelle. By creating an account, you agree to them. Please also read the <a href="/privacy">privacy policy</a>.
       </p>
 
+      <h2>The short version</h2>
+      <ul>
+        <li>Monelle helps you keep track of your money. It isn’t a lawyer or a financial adviser, so check anything important with one.</li>
+        <li>Ask Monelle can make mistakes. Nothing changes until you tap Confirm.</li>
+        <li>Monelle never moves your money. You do that in your own bank.</li>
+        <li>Monelle is free. Monelle Plus adds a few extras for a monthly or yearly price.</li>
+        <li>You can delete your account and everything in it at any time.</li>
+      </ul>
+
       <h2>What Monelle is, and isn’t</h2>
       <p>
         Monelle is a budgeting and record-keeping tool with general information. It is <b>not</b> financial, legal, tax or investment advice, and it doesn’t replace a lawyer, accountant or financial adviser. Numbers in Monelle are only as
@@ -27,7 +36,7 @@ function Terms() {
 
       <h2>Trusted helpers</h2>
       <p>
-        If you invite a helper, they can see the sections you choose, read-only, until you remove them. You’re responsible for choosing who to invite. Helpers must keep what they see private and use two-step sign-in. If someone
+        If you invite a helper, they can see the sections you choose until you remove them. They can only look, never change anything. You’re responsible for choosing who to invite. Helpers must keep what they see private and use two-step sign-in. If someone
         pressures you to share, you can remove them at any time; they aren’t told.
       </p>
 
@@ -35,7 +44,7 @@ function Terms() {
       <ul>
         <li>You must be 18 or over and give a real email address.</li>
         <li>Keep your password and authenticator app safe. We recommend two-step sign-in.</li>
-        <li>You can delete your account at any time from your Profile.</li>
+        <li>You can delete your account at any time: open More, then Your details and downloads, then Delete my data.</li>
       </ul>
 
       <h2>Using Monelle fairly</h2>

@@ -13,7 +13,7 @@ const PLAIN: Record<NotificationKind, string> = {
   bill_due: 'A bill is coming up soon. Open Monelle to see it.',
   support_check: 'Time to check a payment you’re expecting.',
   arrangement_check: 'Something in your arrangements may need a look.',
-  bank_review: 'New items are waiting for your review.',
+  bank_review: 'New items are waiting for you to check.',
   weekly_checkin: 'Your Sunday check-in is ready. It takes about a minute.',
   test: 'Reminders are on. They’ll never show amounts or details.',
 }

@@ -85,7 +85,7 @@ function Privacy() {
 
       <h2>How long we keep it</h2>
       <p>
-        Until you delete it or your account. “Delete my data” on your Profile deletes your account and everything in it straight away. Copies may remain in our hosting providers’ encrypted backups for up to [number] days
+        Until you delete it or your account. “Delete my data” (More, then Your details and downloads) deletes your account and everything in it straight away. Copies may remain in our hosting providers’ encrypted backups for up to [number] days
         before they’re overwritten.
       </p>
 
@@ -93,7 +93,7 @@ function Privacy() {
       <ul>
         <li>See and correct your information at any time in the app.</li>
         <li>Download it: More, then Your details and downloads. You can get a PDF summary, a spreadsheet of your spending, or a technical file for moving to another app.</li>
-        <li>Delete it: Profile, Delete my data.</li>
+        <li>Delete it: More, then Your details and downloads, then Delete my data.</li>
         <li>
           Depending on where you live, you may have other rights, such as to object or to complain to a data protection authority. [List the laws that apply, for example GDPR, UK GDPR, CCPA, or the UAE PDPL.]
         </li>

@@ -27,20 +27,20 @@ export const LESSON_GROUPS: LessonGroup[] = [
         slug: 'your-first-solo-budget',
         title: 'Your first budget on your own',
         summary: 'Start with the money you get paid. Take away bills, groceries, transport and saving. What’s left is yours to spend. That one number is all you need.',
-        article: `A budget doesn’t need dozens of categories. It needs one honest answer: **how much can I spend this month without falling behind?**
+        article: `A budget doesn’t need dozens of headings. It needs one honest answer: **how much can I spend this month without falling behind?**
 
 Here is the whole method, in four steps:
 
 - **Money in.** Your take-home pay, after tax, plus any support you reliably receive.
-- **Essentials.** Bills that don’t change (rent, insurance, phone, minimum debt payments) and things you need every month that move a little (groceries, transport).
+- **Bills, groceries and transport.** Bills that don’t change (rent, insurance, phone, the least you must pay on cards and loans) and things you need every month that move a little (groceries, transport).
 - **Savings.** A set amount you put aside first, even if it’s small.
 - **What’s left** is your spending money. Eating out, clothes, gifts, treats.
 
-An example: $3,000 coming in, $2,050 of essentials and $250 of savings leaves **$700** of spending money for the month.
+An example: $3,000 coming in, $2,050 of bills, groceries and transport, and $250 of savings leaves **$700** of spending money for the month.
 
 That last number is the one to watch. If you stay inside it, your bills and savings are already looked after, so you don’t have to track every dollar of everything else.
 
-If the number comes out below zero, that isn’t a failure. It tells you something has to give: savings can pause, a bill can be renegotiated, or an essential can be trimmed. Knowing is the first step.
+If the number comes out below zero, that isn’t a failure. It tells you something has to give: savings can pause, a bill can be lowered, or you can spend a little less on groceries or transport. Knowing is the first step.
 
 **In Monelle:** My month does this sum for you, and Home shows the spending money you have left.`,
       },
@@ -48,21 +48,21 @@ If the number comes out below zero, that isn’t a failure. It tells you somethi
         slug: 'fixed-versus-variable-costs',
         title: 'Bills that stay the same, and costs that change',
         summary: 'Some costs are the same every month, like rent. Others change, like groceries. Knowing which is which shows where you can cut back.',
-        article: `Every essential cost falls into one of two groups.
+        article: `The costs you need to live fall into two groups.
 
-**Fixed costs** are the same amount every month, usually on the same day. Rent or mortgage, insurance, phone plans, subscriptions, loan payments. You can’t spend less on them this week, but you can sometimes change them over time: switch providers, cancel a subscription, or ask for a better rate.
+**Bills** are the same amount every month, usually on the same day. Rent or mortgage, insurance, phone plans, subscriptions, loan payments. You can’t spend less on them this week, but you can sometimes change them over time: switch providers, cancel a subscription, or ask for a better rate.
 
-**Variable costs** are needed, but the amount moves. Groceries, fuel, transit, household basics. These are where small, everyday choices add up: a planned shop instead of top-up trips, batching errands to save fuel.
+**Groceries and transport** are needed too, but the amount changes. Groceries, fuel, transit, household basics. These are where small, everyday choices add up: a planned shop instead of top-up trips, batching errands to save fuel.
 
 Why the difference matters:
 
-- Fixed costs tell you your **baseline**: what life costs before you’ve made a single choice.
-- Variable costs are where most people find **room to adjust** quickly.
-- If a variable cost runs over its plan, the extra has to come from somewhere. In Monelle it comes out of your spending money, so it’s counted once and never hidden.
+- Bills tell you what life costs before you’ve made a single choice.
+- Groceries and transport are where most people can **cut back** quickly.
+- If groceries or transport cost more than you planned, the extra has to come from somewhere. In Monelle it comes out of your spending money, so it’s counted once and never hidden.
 
-A useful habit: once a year, look at each fixed cost and ask, “Is there a cheaper way to get the same thing?” One phone call can save more than a month of careful grocery shopping.
+A useful habit: once a year, look at each bill and ask, “Is there a cheaper way to get the same thing?” One phone call can save more than a month of careful grocery shopping.
 
-**In Monelle:** fixed bills and variable essentials have their own sections on My month.`,
+**In Monelle:** open My month. Bills, and Groceries and transport, each have their own section there.`,
       },
       {
         slug: 'why-savings-come-before-spending',
@@ -114,7 +114,7 @@ A few practical tips:
         summary: 'Plan with your lowest normal month. In a better month, put the extra into savings or paying off what you owe.',
         article: `Shift work, commission, freelance jobs, or support payments that don’t always arrive on time all make budgeting harder. The trick is to plan for a quiet month, not an average one.
 
-**Find your baseline.** Look back over the last six to twelve months and pick your lowest *normal* month. Leave out one-off disasters, but don’t pick your best month either. Build your budget on that figure.
+**Find your usual low month.** Look back over the last six to twelve months and pick your lowest *normal* month. Leave out one-off disasters, but don’t pick your best month either. Build your budget on that figure.
 
 **When a month comes in higher,** decide in advance where the extra goes, so it doesn’t vanish:
 
@@ -123,7 +123,7 @@ A few practical tips:
 
 **If support payments are unreliable,** consider planning without them, or with a lower amount, and treating whatever arrives as a top-up. It’s calmer than planning on money that may not come. Keep a record of what was due and what arrived. That record can matter later.
 
-**Watch timing as well as amounts.** If rent is due on the 1st but pay lands on the 15th, the problem is the gap, not the total. A buffer of one month’s essentials, built slowly, closes it.
+**Watch timing as well as amounts.** If rent is due on the 1st but pay lands on the 15th, the problem is the gap, not the total. Slowly putting aside one month of bills, groceries and transport closes that gap.
 
 **In Monelle:** you can mark support as received each month, and Home warns you if a payment your plan counts on hasn’t arrived.`,
       },
@@ -144,7 +144,7 @@ A few practical tips:
 
 Go by **whose name is on the account**, not who uses it or who has been paying. A card in both names is joint even if only one of you uses it.
 
-Why this matters: your **net position**, what you own minus what you owe, should count only what is yours. Counting joint accounts in full makes things look better than they are; counting joint debts in full can make them look worse. Until joint items are divided, they’re best kept separate.
+Why this matters: when you add up what you own minus what you owe, only what is yours should count. Counting joint accounts in full makes things look better than they are; counting joint debts in full can make them look worse. Until joint items are divided, they’re best kept separate.
 
 Note anything you’re unsure about. You can check the name on an account by looking at a statement or calling the provider. Your credit report also lists debts in your name, including joint ones.
 
@@ -160,8 +160,8 @@ How joint property and debts are finally divided depends on your separation agre
 
 Practical steps:
 
-- **List every joint debt**: lender, balance, minimum payment, and who is currently paying.
-- **Keep the minimums paid** while things are being sorted, if you can. Missed payments are hard to undo.
+- **List every joint debt**: lender, how much is owed, the least that must be paid each month, and who is currently paying.
+- **Keep paying at least the smallest amount due** while things are being sorted, if you can. Missed payments are hard to undo.
 - **Contact each lender** and ask what options exist: closing a card to new spending, converting the debt to one name, or refinancing. Ask them to confirm anything important in writing.
 - **Stop new borrowing** on joint cards. Some lenders can freeze or close an account if one holder asks.
 - **Keep records** of who paid what and when.
@@ -170,7 +170,7 @@ If your former partner is meant to pay a joint debt, keep an eye on it. Checking
 
 A lawyer or legal aid service can explain how joint debts are usually handled where you live.
 
-**In Monelle:** joint debts sit in their own section and never count in your net position.`,
+**In Monelle:** joint debts sit in their own section on What’s mine and never count as yours.`,
       },
       {
         slug: 'joint-accounts-during-separation',
@@ -215,7 +215,7 @@ If a payment is late:
 
 If payments are regularly late or missed, many places have a **support enforcement agency** or a court process that can help collect them. Legal aid or a family lawyer can tell you what’s available where you live. A clear record makes that process much easier.
 
-While you’re waiting, protect the essentials. If your plan counts on support that hasn’t arrived, hold off on flexible spending until it does.
+While you’re waiting, keep bills, groceries and transport covered first. If your plan counts on support that hasn’t arrived, hold off on spending money until it does.
 
 **In Monelle:** mark support as received each month. Home reminds you when it’s due and warns you if it hasn’t arrived.`,
       },
@@ -264,7 +264,7 @@ A starting list:
 
 Don’t worry about getting everything at once. Start with what you can reach easily, and note what’s missing so you can request it.
 
-**In Monelle:** Profile lets you export your transactions and a summary, which you can add to your folder.`,
+**In Monelle:** open More, then Your details and downloads. You can download your spending and a summary for your lawyer to add to your folder.`,
       },
       {
         slug: 'talking-to-a-lawyer-or-legal-aid',
@@ -282,7 +282,7 @@ Don’t worry about getting everything at once. Start with what you can reach ea
 **Before the meeting, prepare:**
 
 - A list of accounts and debts, marked mine, joint or theirs, with rough balances.
-- Your monthly income and essential costs.
+- Your monthly income, and what you pay for bills, groceries and transport.
 - Key dates: when you married or moved in together, when you separated.
 - Any existing agreements or court orders.
 - Your questions, written down.
@@ -401,7 +401,7 @@ If you’re worried someone may open credit in your name, ask about a **credit f
 
 **Give it time.** Most people see a real difference within six to twelve months of steady on-time payments.
 
-**In Monelle:** add the card on What’s mine, and its minimum payment becomes part of your fixed bills.`,
+**In Monelle:** add the card on What’s mine, and the least you must pay each month is added to your bills.`,
       },
       {
         slug: 'paying-down-high-interest-debt',
@@ -422,9 +422,9 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 
 **3. When one debt is cleared,** roll its payment onto the next one.
 
-**If you can’t make the minimums,** call the lender before you miss a payment and ask about hardship options, like a lower rate or a payment pause. Free, non-profit credit counseling services can also help you plan. Be cautious of companies that charge large fees to “fix” debt.
+**If you can’t pay even the smallest amount due,** call the lender before you miss a payment and ask what help they offer, like a lower interest rate or a payment pause. Free, non-profit credit counseling services can also help you plan. Be cautious of companies that charge large fees to “fix” debt.
 
-**In Monelle:** your debts and their minimums are on What’s mine.`,
+**In Monelle:** your debts, and the least you must pay on each, are on What’s mine.`,
       },
       {
         slug: 'your-emergency-fund-explained',
@@ -432,7 +432,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
         summary: 'Money for 3 months of bills, groceries and transport, so a surprise bill doesn’t mean borrowing.',
         article: `A safety cushion (some people call it an emergency fund) is money set aside for the unexpected: a car repair, a dental bill, a gap between jobs, or a support payment that doesn’t arrive. Without one, surprises often land on a credit card.
 
-**How much?** A common guide is **three months of essentials**: your rent, bills, groceries and transport. If your essentials are $2,050 a month, that’s **$6,150**. Some people want more, especially with irregular income or children. Others start with a smaller first target, like one month, and build from there.
+**How much?** A common guide is **three months of bills, groceries and transport**. If those come to $2,050 a month, that’s **$6,150**. Some people want more, especially with irregular income or children. Others start with a smaller first target, like one month, and build from there.
 
 **Where to keep it:** in a separate savings account in your name, easy to reach in a day or two, but not linked to your everyday card. Out of sight helps it grow.
 
@@ -446,7 +446,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 
 **If you use it, that’s what it’s for.** Then rebuild it, without guilt.
 
-**In Monelle:** Goals tracks your safety cushion using savings accounts marked Mine. The target is three months of essentials unless you set your own.`,
+**In Monelle:** Goals tracks your safety cushion using savings accounts marked Mine. The target is three months of bills, groceries and transport, unless you set your own.`,
       },
     ],
   },
@@ -468,7 +468,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 **Then go in a safe order:**
 
 - Keep aside any tax that may be due.
-- Fill your safety cushion: about three months of bills and essentials.
+- Fill your safety cushion: about three months of bills, groceries and transport.
 - Pay off your own debts with high interest, like credit cards.
 - Keep a few extra months ready for a job change or a move.
 - Then your goals, and decide on the rest with a professional.
