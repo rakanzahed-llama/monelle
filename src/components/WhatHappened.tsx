@@ -84,7 +84,7 @@ export function WhatHappened({ view, compact }: { view: MoneyView; compact?: boo
           <li>Until {nextMonthStart(today)}, try to pay only for bills, groceries and transport.</li>
         )}
         {st.month === 'over' && <li>The extra {fmt(st.overBy)} came from somewhere, like savings or a card. If it went on a card, add it to What’s mine so your plan can include paying it back.</li>}
-        {c.planOverBy > 0 && <li>Lower one of your everyday budgets on My month so next month balances. Tap Edit budget under it.</li>}
+        {c.planOverBy > 0 && <li>Lower one of your spending budgets so next month balances. On My month, tap See or change my plan, then Edit budget.</li>}
         {!compact && <li>Something here that doesn’t look right, like a bill or a move to your savings? Ask Monelle to help you check it.</li>}
       </ul>
 

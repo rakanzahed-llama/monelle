@@ -162,9 +162,9 @@ function AddSpending({ amount, categoryId, note, onDone }: { amount?: number; ca
     const h = toHousehold(data)
     const after = monthSpending({ ...h, transactions: [...h.transactions, { id: 'preview', categoryId: c.id, amount: value, spentOn: today }] }, today)
     const left = after.categories.find((x) => x.categoryId === c.id)
-    if (c.bucket === 'flexible') return <>You’ll have <b>{formatMoney(after.leftThisMonth)}</b> left to spend this month.</>
+    if (c.bucket === 'flexible') return <>You’ll have <b>{formatMoney(after.leftThisMonth)}</b> of spending money left this month.</>
     if (left && left.left >= 0) return <>{c.name} will have <b>{formatMoney(left.left)}</b> left this month.</>
-    return <>That’s over the plan for {c.name}. The extra comes out of your flexible money, which will have <b>{formatMoney(after.leftThisMonth)}</b> left.</>
+    return <>That’s over the plan for {c.name}. The extra comes out of your spending money, which will have <b>{formatMoney(after.leftThisMonth)}</b> left.</>
   }, [amt, cat, data, today])
 
   const header = (

@@ -13,7 +13,7 @@ import { useChange } from '~/lib/household'
 import { useChecklist } from '~/components/useChecklist'
 import { SteadyScreen } from '~/components/SteadyScreen'
 import { goalsSummary } from '~/lib/goals'
-import { pathFor } from '~/lib/path'
+import { STEP_TODO, pathFor } from '~/lib/path'
 import { showCheckinCard, weekView } from '~/lib/week'
 import { BigSumCard } from '~/components/BigSumCard'
 
@@ -217,11 +217,11 @@ function Home() {
             <Line label="Bills" value={`− ${fmt(p.fixed)}`} />
             <Line label="Groceries and transport" value={`− ${fmt(p.variable)}`} />
             <Line label="Saving" value={`− ${fmt(p.savings)}`} />
-            <Line label="Flexible money for the month" value={fmt(p.flexibleAllowance)} total />
-            <Line label={overspill > 0 ? `Spent so far, including ${fmt(overspill)} of groceries or transport over plan` : 'Spent so far on flexible things'} value={`− ${fmt(s.flexibleSpent)}`} />
-            <Line label="Left to spend this month" value={fmt(s.leftThisMonth)} total />
+            <Line label="Spending money for the month" value={fmt(p.flexibleAllowance)} total />
+            <Line label={overspill > 0 ? `Spent so far, including ${fmt(overspill)} of groceries or transport over plan` : 'Spent so far'} value={`− ${fmt(s.flexibleSpent)}`} />
+            <Line label="Spending money left" value={fmt(s.leftThisMonth)} total />
             <p className="mt-3">
-              Flexible money is what’s left for everyday choices like eating out, clothes and gifts. Spread evenly, {fmt(p.flexibleAllowance)} a month is about <b className="font-semibold">{fmt(s.weekly)} a week</b>. It’s a pace to help the month last, not extra money. A new week starts each Monday.
+              Spending money is what’s left for eating out, clothes, gifts and fun. Spread evenly, {fmt(p.flexibleAllowance)} a month is about <b className="font-semibold">{fmt(s.weekly)} a week</b>. It’s a pace to help the month last, not extra money. A new week starts each Monday.
             </p>
             {capped && <p className="mt-2">This week shows {fmt(s.leftThisWeek)} because that’s all that’s left for the month.</p>}
           </Breakdown>
@@ -286,21 +286,23 @@ function ProgressCard({ view, done }: { view: NonNullable<ReturnType<typeof useM
     .filter((g) => !g.isCushion && !g.outlook.reached && g.outlook.target > 0)
     .sort((a, b) => b.outlook.progress - a.outlook.progress)[0]
   const streak = goals.streak.weeks >= 2 ? ` ${goals.streak.weeks} weeks in a row.` : ''
-  const line = lead ? `${lead.title} is ${Math.floor(lead.outlook.progress * 100)}% there.${streak}` : j.next ? `Next: ${path.words(j.next).title.charAt(0).toLowerCase()}${path.words(j.next).title.slice(1)}.` : `You built that.${streak}`
+  // One thing to do next, in plain words. Goal progress only once there's no step left.
+  const line = j.next ? STEP_TODO[j.next.key] : lead ? `${lead.title} is ${Math.floor(lead.outlook.progress * 100)}% there.${streak}` : `You built that.${streak}`
   return (
     <>
       <Link to="/path" className="block rounded-[22px] bg-sage-bg px-[18px] py-3.5 text-ink no-underline" data-testid="progress-card">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-bold tracking-[0.03em] text-sage-dark uppercase">
-              {j.stage === 'steady' ? 'Steady' : 'Growing'} · {n} of {steps.length}
-            </p>
+            <p className="text-[13px] font-bold tracking-[0.03em] text-sage-dark uppercase">{j.next ? 'Your next step' : 'Your goals'}</p>
             <div className="my-2 flex gap-[5px]" aria-hidden="true">
               {steps.map((x) => (
                 <span key={x.key} className={`h-1.5 flex-1 rounded-[9px] ${x.done ? 'bg-sage' : 'bg-card'}`} />
               ))}
             </div>
-            <p className="text-[15px] text-sage-dark">{line}</p>
+            <p className="text-base font-semibold text-sage-dark">{line}</p>
+            <p className="mt-0.5 text-sm text-sage-dark">
+              {n} of {steps.length} steps done
+            </p>
           </div>
           <span className="text-sage-dark">
             <Icon name="chevron" size={16} strokeWidth={2} />

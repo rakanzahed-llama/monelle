@@ -53,7 +53,7 @@ test.describe('onboarding and core pages', () => {
     await noSideScroll(page)
     await next()
 
-    await page.getByRole('radio', { name: 'My partner handled most of it' }).click()
+    await page.getByRole('radio', { name: 'Mostly my partner' }).click()
     await next()
     await expect(page.getByRole('radio', { name: 'I don’t have children' })).toBeVisible()
     await expect(page.getByRole('radio', { name: 'I have children, but we don’t share costs' })).toBeVisible()
@@ -61,10 +61,10 @@ test.describe('onboarding and core pages', () => {
     await shot(page, '03-children', p)
     await next()
 
-    await page.getByLabel('Your take-home pay').fill('2400')
-    await page.getByLabel('I receive child or spousal support').check()
-    await page.getByLabel('Support amount').fill('600')
-    await page.getByLabel('Usually arrives on day').fill('5')
+    await page.getByLabel('Your pay each month').fill('2400')
+    await page.getByLabel('My former partner pays me child or spousal support').check()
+    await page.getByLabel('Support each month').fill('600')
+    await page.getByLabel('Day of the month it usually arrives').fill('5')
     await next()
 
     await page.getByLabel('Rent or mortgage').fill('900')
@@ -104,18 +104,18 @@ test.describe('onboarding and core pages', () => {
     await next()
 
     // Step 9: the safety cushion is a monthly amount; the target is set for her.
-    await expect(page.getByText('A monthly amount, not the total. Monelle sets the total for you: 3 months of essentials, which is $6,150.')).toBeVisible()
-    await page.getByLabel('How much can you put into your safety cushion each month?').fill('150')
-    await page.getByLabel('Another goal (optional)').fill('Kids summer camp')
-    await page.getByLabel('Total you want to reach').fill('1200')
-    await page.getByLabel('Save each month').fill('100')
-    await expect(page.getByText(/That leaves \$700 a month of flexible money, about \$161\.54 a week/)).toBeVisible()
+    await expect(page.getByText('Each month, not the total. Over time, aim for $6,150: enough for 3 months of bills, groceries and transport. You can change it later on Goals.')).toBeVisible()
+    await page.getByLabel('How much can you put aside each month?').fill('150')
+    await page.getByLabel('Something else to save for (optional)').fill('Kids summer camp')
+    await page.getByLabel('How much it costs in total').fill('1200')
+    await page.getByLabel('Put aside each month', { exact: true }).fill('100')
+    await expect(page.getByText(/That leaves \$700 a month of spending money, about \$161\.54 a week/)).toBeVisible()
     await expect(page.getByText(/safety cushion in about 11 months/)).toBeVisible()
 
     // Live preview of a shortfall.
-    await page.getByLabel('How much can you put into your safety cushion each month?').fill('1000')
+    await page.getByLabel('How much can you put aside each month?').fill('1000')
     await expect(page.getByText('Your plan is $150 short each month.')).toBeVisible()
-    await page.getByLabel('How much can you put into your safety cushion each month?').fill('150')
+    await page.getByLabel('How much can you put aside each month?').fill('150')
     await shot(page, '09-goals', p)
     await noSideScroll(page)
     await page.getByRole('button', { name: 'See my plan' }).click()
@@ -179,6 +179,7 @@ test.describe('onboarding and core pages', () => {
     // Budget: the formula in words, and each category's budget changed with Edit budget.
     await go(page, '/budget')
     await expect(page.getByText('$3,000 − $2,050 − $250 =')).toBeVisible()
+    await page.getByRole('button', { name: 'See or change my plan' }).click()
     await expect(page.getByText(/spent of your \$175 budget/).first()).toBeVisible()
     const setBudget = async (amount: string) => {
       await page.getByRole('button', { name: 'Edit budget for Dining out' }).click()
@@ -211,7 +212,7 @@ test.describe('onboarding and core pages', () => {
     await page.getByRole('button', { name: 'Edit Credit card', exact: true }).click()
     await page.getByLabel('Minimum payment each month').fill('60')
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText(/Minimum \$60 a month/)).toBeVisible()
+    await expect(page.getByText(/Pay at least \$60 a month/)).toBeVisible()
     await page.getByRole('link', { name: 'My month', exact: true }).click()
     await expect(page.getByText('$3,000 − $2,070 − $250 =')).toBeVisible()
     // Still right after a full reload, so it was saved.

@@ -24,7 +24,7 @@ function Credit() {
           </Alert>
         )}
         <div>
-          <p className="text-base text-soft">A guided look, about 15 minutes. Your credit report shows what’s in your name, including things you may not know about. Worth doing every few months.</p>
+          <p className="text-base text-soft">Your credit report is a free list of every card and loan in your name, including ones you may not know about. This takes about 15 minutes. Worth doing every few months.</p>
           {loaded && (
             <div className="mt-3 flex items-center gap-3" aria-hidden="true">
               <div className="flex-1">

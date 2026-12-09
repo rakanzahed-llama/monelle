@@ -4,7 +4,7 @@
  */
 export const HELP = {
   // Who owns it (CLAUDE.md rule 8).
-  owner: 'Mine: only in your name. Joint: shared with your former partner, shown separately and not counted in your net position. Former partner: theirs, kept for your records only.',
+  owner: 'Mine: only in your name. Joint: shared with your former partner, shown separately and not counted as yours. Former partner: theirs, kept for your records only.',
 
   // Income
   incomeAmount: 'What actually lands in your account each month, after tax and other deductions. This is sometimes called net or take-home pay.',
@@ -12,7 +12,7 @@ export const HELP = {
   incomeType: 'Choose support for child or spousal support paid by your former partner. Monelle then keeps a month-by-month record of each payment, which can help if payments are late or missed.',
 
   // Accounts
-  institution: 'The bank or company that holds it. Optional, but it makes the account easy to recognise later.',
+  institution: 'The bank or company that holds it. Optional, but it makes the account easy to recognize later.',
   accountType: 'Checking is for everyday spending. Savings marked Mine count toward your safety cushion. Retirement is a pension or similar. Property is a home or land you own.',
   accountBalance: 'How much is in the account today. For a home, car or property, what it’s roughly worth now. A rough figure is fine; you can update it anytime.',
 
@@ -29,10 +29,10 @@ export const HELP = {
 
   // Goals
   efTarget: 'How much you want set aside for emergencies. Monelle suggests three months of essentials, enough to cover bills, groceries and transport if your income stopped for a while.',
-  efMonthly: 'How much you’ll move into savings each month. It’s set aside before your flexible money.',
+  efMonthly: 'How much you’ll move into savings each month. It’s set aside before your spending money.',
   goalTarget: 'The total you want to have saved when you reach this goal.',
   goalCurrent: 'How much you’ve already saved toward it.',
-  goalMonthly: 'How much you’ll put toward it each month. It’s set aside before your flexible money.',
+  goalMonthly: 'How much you’ll put toward it each month. It’s set aside before your spending money.',
 
   // Shared child costs
   childShare: 'The part of this cost that is yours to pay. If you split 50/50, it’s 50. Monelle works out what the other parent owes, or what you owe them.',
@@ -52,7 +52,7 @@ export const HELP = {
   supportSince: 'The first month a payment was due. Monelle lists one expected payment for every month from then.',
 
   // Spending
-  spendCategory: 'The budget category this comes out of. It only reduces that category. Groceries or transport past their limit come out of your flexible money.',
+  spendCategory: 'The budget category this comes out of. It only reduces that category. Groceries or transport past their limit come out of your spending money.',
 } as const
 
 export type HelpKey = keyof typeof HELP

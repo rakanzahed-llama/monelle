@@ -1,6 +1,6 @@
 /**
  * Copy for the Action checklist, from the prototype. Learn articles are in lessons.ts.
- * To be reviewed by a family lawyer and a financial counsellor before launch.
+ * To be reviewed by a family lawyer and a financial counselor before launch.
  */
 
 export interface ChecklistPhase {
@@ -19,35 +19,35 @@ const phase = (key: string, title: string, sub: string, tasks: string[]): Checkl
 
 /** 22 tasks in 4 phases. Task keys (u1...p5) are what checklist_progress stores. */
 export const CHECKLIST: ChecklistPhase[] = [
-  phase('u', 'Understand', 'Get a clear picture of where things stand.', [
-    'List every account in your name and any joint ones',
-    'Find your last 3 months of bank statements',
+  phase('u', 'See where things stand', 'Find out what you have, what you owe and what’s due.', [
+    'Write down every bank account and card in your name, and any shared ones',
+    'Find your last 3 months of bank statements (the monthly list of payments from your bank)',
     'Write down every bill and its due date',
-    'Check your credit report (free from each bureau)',
-    'Work out your monthly take-home income',
-    'Note any money owed to you or by you',
+    'Check your credit report (a free list of the loans and cards in your name)',
+    'Work out how much money comes in each month, after tax',
+    'Write down any money people owe you, and any you owe',
   ]),
-  phase('t', 'Untangle', 'Separate what is yours from what is shared.', [
+  phase('t', 'Separate your money', 'Make what’s yours only yours.', [
     'Open a bank account in your name only',
     'Move your pay to your own account',
-    'Change passwords and PINs on shared logins',
-    'Ask lenders about removing your name from joint debts',
-    'Agree in writing who pays which joint bills for now',
-    'Redirect mail and statements to your address',
+    'Change passwords and PINs your former partner might know',
+    'Ask the bank or company about taking your name off shared loans and cards',
+    'Agree in writing who pays which shared bills for now',
+    'Get your post and bank letters sent to your own address',
   ]),
-  phase('s', 'Stability', 'Build a plan you can live on.', [
+  phase('s', 'Make a plan', 'A plan you can live on.', [
     'Set a monthly budget in Monelle',
-    'Automate essential bills from your own account',
+    'Set your main bills to pay by themselves from your own account',
     'Start a safety cushion, even $25 a month',
-    'Set up a record of support payments received',
-    'Make a plan for any debts with high interest',
+    'Start a record of the support payments you get',
+    'Make a plan for cards or loans that cost a lot in interest',
   ]),
-  phase('p', 'Protect', 'Look after future you and your children.', [
-    'Update beneficiaries on retirement and insurance',
+  phase('p', 'Protect yourself', 'Look after future you and your children.', [
+    'Change who gets your pension and life insurance if something happens to you',
     'Review or write your will',
-    'Check your health, life and home insurance',
-    'Freeze your credit if you are worried about misuse',
-    'Book a session with a financial counselor or legal aid',
+    'Check you still have health, life and home insurance in your name',
+    'Lock your credit if you worry someone could borrow in your name',
+    'Talk to a free money adviser or legal aid',
   ]),
 ]
 
@@ -55,7 +55,7 @@ export const CHECKLIST_KEYS = new Set(CHECKLIST.flatMap((p) => p.tasks.map((t) =
 
 /** A gentle pointer based on how involved she was in household money before. */
 export function checklistTip(involvement: string | null): string | null {
-  if (involvement === 'partner' || involvement === 'new') return 'Since money was mostly handled by someone else, start with Understand. It makes everything after it easier.'
-  if (involvement === 'me') return 'You know your numbers well. Untangle is likely where the work is.'
+  if (involvement === 'partner' || involvement === 'new') return 'Since someone else mostly looked after the money, start with See where things stand. It makes everything after it easier.'
+  if (involvement === 'me') return 'You know your numbers well. Separate your money is likely where the work is.'
   return null
 }

@@ -1,5 +1,5 @@
 /**
- * Trusted helpers (free): someone she invites (a counsellor, lawyer or friend)
+ * Trusted helpers (free): someone she invites (a counselor, lawyer or friend)
  * can see the sections she chooses, read-only. Access is checked by the database
  * (helper_can_read) and needs the helper's own two-step sign-in.
  */

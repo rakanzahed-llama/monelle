@@ -98,7 +98,7 @@ function Afford() {
               )
             })}
           </div>
-          <p className="text-sm text-soft">Groceries and transport come from their own part of the plan first. Anything past their limit comes out of your free-to-spend money.</p>
+          <p className="text-sm text-soft">Groceries and transport come from their own part of the plan first. Anything past their limit comes out of your spending money.</p>
         </fieldset>
 
         <div aria-live="polite" className={`rounded-[26px] px-[22px] py-5 ${panel}`}>

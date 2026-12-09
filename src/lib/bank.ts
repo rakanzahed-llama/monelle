@@ -277,7 +277,7 @@ export interface Suggestion {
 
 export const REASON = {
   moneyIn: 'Money in, not spending',
-  vendorSkipped: 'Transactions from this vendor are skipped.',
+  vendorSkipped: 'Payments to this place are always skipped.',
   transfer: 'Looks like a move between your own accounts',
   bill: 'Already counted as a bill in your budget',
   duplicate: 'Looks like something you already logged',

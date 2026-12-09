@@ -32,20 +32,20 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Your money',
     items: [
-      { to: '/week', icon: 'sun', label: 'Your week (Sunday check-in)' },
-      { to: '/bank', icon: 'payments', label: 'Check new payments', count: true },
+      { to: '/week', icon: 'sun', label: 'Your weekly check-in' },
+      { to: '/bank', icon: 'payments', label: 'Payments from your bank', count: true },
       { to: '/money', icon: 'mine', label: 'What’s mine' },
       { to: '/big-sum', icon: 'sprout', label: 'A big sum (settlement, insurance)' },
       { to: '/support', icon: 'support', label: 'Child support' },
-      { to: '/agreements', icon: 'shared', label: 'Shared costs & agreements' },
-      { to: '/plan', icon: 'plan', label: 'Plan ahead' },
+      { to: '/agreements', icon: 'shared', label: 'Costs shared with your former partner' },
+      { to: '/plan', icon: 'plan', label: 'Plan ahead (the next 3 months)' },
       { to: '/documents', icon: 'documents', label: 'Documents', plus: true },
     ],
   },
   {
     title: 'Help',
     items: [
-      { to: '/path', icon: 'path', label: 'Your path & checklist' },
+      { to: '/path', icon: 'path', label: 'Your next steps and to-do list' },
       { to: '/learn', icon: 'learn', label: 'Learn' },
       { to: '/credit', icon: 'credit', label: 'Credit report check' },
     ],
@@ -56,7 +56,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/profile', hash: 'safety', icon: 'safety', label: 'Safety & privacy' },
       { to: '/profile', hash: 'helpers', icon: 'shared', label: 'Trusted helpers' },
       { to: '/profile', hash: 'plus', icon: 'plus', label: 'Monelle Plus' },
-      { to: '/profile', icon: 'mine', label: 'Profile, details & export' },
+      { to: '/profile', icon: 'mine', label: 'Your details and downloads' },
     ],
   },
 ]

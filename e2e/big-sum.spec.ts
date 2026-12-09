@@ -78,7 +78,7 @@ test.describe('A big sum', () => {
     await cushion.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('status')).toContainText('Fill your safety cushion: done')
     await expect(page.getByTestId('step-cushion')).toContainText('Done')
-    await expect(page.getByText('Next step')).toHaveCount(1)
+    await expect(page.getByText('Next step', { exact: true })).toHaveCount(1)
     await noSideScroll(page)
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-big-sum.png`, fullPage: true })
 

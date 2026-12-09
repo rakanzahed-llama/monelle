@@ -19,7 +19,7 @@ export function PlusNote({ feature }: { feature: string }) {
           </li>
         ))}
       </ul>
-      <Muted className="mt-3">Many legal aid and support organisations give Monelle Plus codes. If you have one, tap Enter a code below.</Muted>
+      <Muted className="mt-3">Many legal aid and support organizations give Monelle Plus codes. If you have one, tap Enter a code below.</Muted>
       <Link to="/profile" hash="plus" className={btn('solid', 'sm', 'mt-3')}>
         Enter a code
       </Link>

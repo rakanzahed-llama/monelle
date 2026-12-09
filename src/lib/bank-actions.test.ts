@@ -116,7 +116,7 @@ describe('bank inbox', () => {
     const r = alwaysSkipOps(d1, byDesc(d1, 'Venmo')[0]!)!
     expect(r.name).toBe('Venmo')
     const d2 = run(d1, r.ops)
-    expect(byDesc(d2, 'Venmo')[0]).toMatchObject({ status: 'skipped', skipped_by_rule: true, reason: 'Transactions from this vendor are skipped.' })
+    expect(byDesc(d2, 'Venmo')[0]).toMatchObject({ status: 'skipped', skipped_by_rule: true, reason: 'Payments to this place are always skipped.' })
 
     const later = readStatement('Date,Description,Amount\n2026-11-12,Venmo payment to J. Doe,-25', 'dec.csv', '2026-11-18')
     if (!later.ok) throw new Error()

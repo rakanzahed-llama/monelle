@@ -15,7 +15,7 @@ const Code = z
 const Result = z.union([z.object({ ok: z.literal(true), plus_until: z.string() }), z.object({ ok: z.literal(false), reason: z.string() })])
 
 const REASON: Record<string, string> = {
-  invalid: 'That code wasn’t recognised. Check it and try again.',
+  invalid: 'That code wasn’t recognized. Check it and try again.',
   expired: 'That code has expired.',
   used_up: 'That code has already been used as many times as it allows.',
   already_used: 'You’ve already used this code.',
@@ -112,7 +112,7 @@ export function MonaPlus() {
               <p className="text-sm">a year</p>
             </div>
           </div>
-          <p className="text-center text-[15px] text-soft">You can’t pay for Plus in Monelle yet. For now, it comes with a code from a support organisation.</p>
+          <p className="text-center text-[15px] text-soft">You can’t pay for Plus in Monelle yet. For now, it comes with a code from a support organization.</p>
         </>
       )}
       {demo ? (
@@ -120,7 +120,7 @@ export function MonaPlus() {
       ) : (
         <Card>
           <form onSubmit={(e) => void redeem(e)} noValidate>
-            <Field label={plus.data ? 'Have another code? Enter it here' : 'Have a code from a support organisation? Enter it here'} htmlFor="plus-code">
+            <Field label={plus.data ? 'Have another code? Enter it here' : 'Have a code from a support organization? Enter it here'} htmlFor="plus-code">
               <div className="flex gap-2">
                 <input id="plus-code" className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={64} placeholder="e.g. ABCD-2026-WXYZ" />
                 <button type="submit" className={btn('solid', 'md', 'flex-none')} disabled={busy || !code.trim()}>

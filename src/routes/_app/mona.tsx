@@ -511,7 +511,7 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
             <b className="text-right">
               {fmt(p.impact.categoryLeft.before)} → {fmt(p.impact.categoryLeft.after)}
             </b>
-            <span>Left to spend this month</span>
+            <span>Spending money left</span>
             <b className="text-right">
               {fmt(p.impact.monthLeft.before)} → <span className={p.impact.monthLeft.after < 0 ? 'text-rose' : ''}>{fmt(p.impact.monthLeft.after)}</span>
             </b>
@@ -522,7 +522,7 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
             <b className="text-right">
               {fmt(p.from)} → {fmt(p.to)} a month
             </b>
-            <span>Flexible money each month</span>
+            <span>Spending money each month</span>
             <b className="text-right">
               {fmt(p.impact.allowance.before)} → <span className={p.impact.allowance.after < 0 ? 'text-rose' : ''}>{fmt(p.impact.allowance.after)}</span>
             </b>

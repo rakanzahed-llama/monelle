@@ -82,6 +82,8 @@ test.describe('plan ahead (example household)', () => {
     await ready(page)
     const ahead = page.getByTestId('look-ahead')
     await expect(ahead.getByRole('heading', { name: 'The next three months' })).toBeVisible()
+    await expect(ahead.getByText('You should have enough for the next three months.')).toBeVisible()
+    await ahead.getByText('Show week by week').click()
     await expect(ahead.getByRole('button', { expanded: false }).first()).toBeVisible()
     expect(await ahead.locator('li').count()).toBeGreaterThanOrEqual(13)
     await ahead.getByLabel('Starting from').fill('0')
@@ -89,7 +91,7 @@ test.describe('plan ahead (example household)', () => {
 
     const wi = page.getByTestId('what-if')
     await wi.getByLabel('Support payments stop').check()
-    await expect(wi.getByTestId('what-if-results')).toContainText('Flexible money$700$100')
+    await expect(wi.getByTestId('what-if-results')).toContainText('Spending money$700$100')
     await expect(wi.getByRole('link', { name: 'Talk it through with Monelle' })).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)

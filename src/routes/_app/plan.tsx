@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { PageLoading, useMoney } from '~/components/useMoney'
+import { Icon } from '~/components/Icon'
 import { Alert, Card, Disclaimer, Field, Head, Muted, Pill, Stack, btn, inputCls, parseAmount } from '~/components/ui'
 import { lookAhead, planShortfallMessage, shortfallWarning, spendableBalance, whatIf, type LookAheadWeek, type WhatIfChanges } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
@@ -47,6 +48,7 @@ function LookAheadCard() {
   const [open, setOpen] = useState<string | null>(null)
   const start = startText.trim() === '' ? 0 : parseAmount(startText)
   const la = lookAhead(h, today, start)
+  const lowWeek = la.weeks.find((w) => w.lowest === la.lowest)
 
   return (
     <Card data-testid="look-ahead">
@@ -59,21 +61,28 @@ function LookAheadCard() {
         </p>
       ) : (
         <p className="mt-2.5 text-base">
-          On this plan, your balance <b className="font-semibold">stays above $0</b>. Lowest point: <b className="font-semibold">{fmt(la.lowest)}</b>.
+          <b className="font-semibold">You should have enough for the next three months.</b> At the lowest point, around {shortDate(lowWeek?.start ?? today)}, you’d still have <b className="font-semibold">{fmt(la.lowest)}</b>.
         </p>
       )}
       <div className="mt-3 max-w-[260px]">
-        <Field label="Starting from" htmlFor="la-start" info="What you have to spend from today: usually your everyday account. Monelle starts with your own checking accounts; change it if you like." hint={own ? undefined : 'Add your checking account on What’s mine to start from it.'}>
+        <Field label="Starting from" htmlFor="la-start" info="The money you have today, usually what’s in your everyday account. Monelle fills in your own everyday accounts; change it if you like." hint={own ? undefined : 'Add your everyday account on What’s mine to start from it.'}>
           <input id="la-start" className={inputCls} type="number" inputMode="decimal" step="any" value={startText} onChange={(e) => setStartText(e.target.value)} />
         </Field>
       </div>
-      <p className="text-[13px] font-bold tracking-[0.03em] text-soft uppercase">Week by week</p>
-      <ul className="m-0 mt-1 list-none p-0">
-        {la.weeks.map((w) => (
-          <WeekRow key={w.start} w={w} open={open === w.start} onToggle={() => setOpen((x) => (x === w.start ? null : w.start))} />
-        ))}
-      </ul>
-      <Muted className="mt-2 text-[13px]">Pay and support on the days they usually arrive, bills on their due days, savings on the 1st, and everyday spending spread evenly at your planned pace.</Muted>
+      <details className="group" open={!!la.firstShortDate}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-sage [&::-webkit-details-marker]:hidden">
+          Show week by week
+          <span className="transition-transform group-open:rotate-90" aria-hidden="true">
+            <Icon name="chevron" size={14} strokeWidth={2} />
+          </span>
+        </summary>
+        <ul className="m-0 mt-1 list-none p-0">
+          {la.weeks.map((w) => (
+            <WeekRow key={w.start} w={w} open={open === w.start} onToggle={() => setOpen((x) => (x === w.start ? null : w.start))} />
+          ))}
+        </ul>
+        <Muted className="mt-2 text-[13px]">Tap a week to see what comes in and goes out. Pay and support land on the days they usually arrive, bills on their due days, saving on the 1st, and spending money is spread evenly.</Muted>
+      </details>
     </Card>
   )
 }
@@ -189,7 +198,7 @@ function WhatIfCard() {
     setChoice(null)
   }
   const ownNow = h.income.filter((i) => !i.isSupport).reduce((t, i) => t + i.amount, 0)
-  const efText = (e: typeof r.before.emergency) => (e.reached ? 'Reached' : e.monthsToTarget === null ? 'No monthly amount' : duration(e.monthsToTarget))
+  const efText = (e: typeof r.before.emergency) => (e.reached ? 'Full' : e.monthsToTarget === null ? 'Not saving for it' : `Full in ${duration(e.monthsToTarget)}`)
 
   const pick = (c: Choice) => {
     setChoice((x) => (x === c ? null : c))
@@ -260,11 +269,11 @@ function WhatIfCard() {
           <span className="text-right text-[13px] font-bold tracking-[0.03em] text-soft uppercase">Now</span>
           <span className="text-right text-[13px] font-bold tracking-[0.03em] text-soft uppercase">What if</span>
           <Cmp label="Money in" a={r.before.plan.income} b={r.after.plan.income} />
-          <Cmp label="Bills and essentials" a={r.before.plan.essentials} b={r.after.plan.essentials} />
+          <Cmp label="Bills, groceries and transport" a={r.before.plan.essentials} b={r.after.plan.essentials} />
           <Cmp label="Saving" a={r.before.plan.savings} b={r.after.plan.savings} />
-          <Cmp label="Flexible money" a={r.before.plan.flexibleAllowance} b={r.after.plan.flexibleAllowance} strong />
+          <Cmp label="Spending money" a={r.before.plan.flexibleAllowance} b={r.after.plan.flexibleAllowance} strong />
           <Cmp label="A week, about" a={r.before.weekly} b={r.after.weekly} />
-          <Cmp label="Your net position" a={r.before.net} b={r.after.net} />
+          <Cmp label="What’s yours, after what you owe" a={r.before.net} b={r.after.net} />
           <Text label="Safety cushion" a={efText(r.before.emergency)} b={efText(r.after.emergency)} />
         </div>
       </Card>
@@ -278,7 +287,7 @@ function WhatIfCard() {
         <div className="grid grid-cols-2 gap-2">
           <Link
             to="/mona"
-            state={{ ask: `I’m thinking through a change: ${describe(changes, bills.find((b) => b.id === billId)?.name)}. My flexible money would go from ${fmt(r.before.plan.flexibleAllowance)} to ${fmt(r.after.plan.flexibleAllowance)} a month. Can you help me think it through?` }}
+            state={{ ask: `I’m thinking through a change: ${describe(changes, bills.find((b) => b.id === billId)?.name)}. My spending money would go from ${fmt(r.before.plan.flexibleAllowance)} to ${fmt(r.after.plan.flexibleAllowance)} a month. Can you help me think it through?` }}
             className={btn('ghost', 'sm')}
           >
             Talk it through with Monelle

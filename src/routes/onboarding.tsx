@@ -107,6 +107,9 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
 }
 const EMPTY = toAnswers(fresh(), '')!
 
+/** Account kinds in everyday words. */
+const KIND = { checking: 'Everyday account', savings: 'Savings', retirement: 'Retirement or pension', other: 'Something else' } as const
+
 const STEPS = ['situation', 'involve', 'kids', 'income', 'fixed', 'variable', 'accounts', 'debts', 'goals'] as const
 
 function Onboarding() {
@@ -168,21 +171,21 @@ function Onboarding() {
       <Solo>
         <h1 className="text-[32px] leading-tight">Here’s your starting point{name ? `, ${name}` : ''}</h1>
         <Card className="mt-3.5 rounded-[28px] px-[22px] py-5">
-          <p className="text-base text-soft">Each month you have</p>
+          <p className="text-base text-soft">Your spending money each month</p>
           <p className="soft text-[52px] leading-[1.05]" data-testid="start-flexible">
             {fmt(P.flexibleAllowance)}
           </p>
           <p className="text-base text-soft">
-            to spend freely. That’s about <b className="font-semibold text-ink">{fmt(P.weekly)} a week</b>.
+            That’s about <b className="font-semibold text-ink">{fmt(P.weekly)} a week</b>.
           </p>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[15px]">
             <span className="text-soft">Money coming in</span>
             <span className="text-right tabular-nums">{fmt(P.income)}</span>
-            <span className="text-soft">Bills and essentials</span>
+            <span className="text-soft">Bills, groceries and transport</span>
             <span className="text-right tabular-nums">− {fmt(P.essentials)}</span>
             <span className="text-soft">Saving</span>
             <span className="text-right tabular-nums">− {fmt(P.savings)}</span>
-            <span className="text-soft">Safety cushion target</span>
+            <span className="text-soft">Safety cushion to aim for</span>
             <span className="text-right tabular-nums">{fmt(P.emergencyTarget)}</span>
           </div>
         </Card>
@@ -192,7 +195,7 @@ function Onboarding() {
           </div>
         )}
         <div className="mt-3.5 rounded-[26px] bg-sage-bg px-5 py-[18px] text-sage-dark">
-          <p className="text-[13px] font-bold tracking-[0.03em] uppercase">Your first stage · Steady</p>
+          <p className="text-[13px] font-bold tracking-[0.03em] uppercase">What’s next</p>
           <p className="mt-2 text-base">You’ve already taken a big step just by setting up. Next: put your first month of bills aside, and record each support payment as it arrives.</p>
         </div>
         <p className="mt-3.5 text-center text-[13px] text-soft">General information, not financial or legal advice. You can change any of this later.</p>
@@ -216,7 +219,7 @@ function Onboarding() {
 
   if (k === 'situation') {
     title = name ? `Hi ${name}. What’s brought you here?` : 'What’s brought you here?'
-    sub = 'This helps Monelle speak to where you are. You can change it later.'
+    sub = 'This helps Monelle talk about what matters to you. You can change it later.'
     body = (
       <>
         {!knownName && (
@@ -228,33 +231,33 @@ function Onboarding() {
           value={d.situation}
           onPick={(v) => set({ situation: v })}
           options={[
-            ['separated', 'Separated', 'Living apart, things not finalized'],
+            ['separated', 'Separated', 'Living apart, nothing final yet'],
             ['divorced', 'Divorced', ''],
             ['widowed', 'Widowed', ''],
-            ['starting_fresh', 'Starting fresh', 'A new chapter of another kind'],
+            ['starting_fresh', 'Starting fresh', 'Another big change'],
             ['prefer_not_to_say', 'Prefer not to say', ''],
           ]}
         />
       </>
     )
   } else if (k === 'involve') {
-    title = 'Before this, how involved were you in household money?'
+    title = 'Before this, who looked after the money at home?'
     sub = 'No wrong answers. Many people are figuring this out for the first time.'
     body = (
       <Choice
         value={d.involvement}
         onPick={(v) => set({ involvement: v })}
         options={[
-          ['me', 'I handled most of it', ''],
-          ['shared', 'We shared it', ''],
-          ['partner', 'My partner handled most of it', ''],
+          ['me', 'Mostly me', ''],
+          ['shared', 'Both of us', ''],
+          ['partner', 'Mostly my partner', ''],
           ['new', 'This is all new to me', ''],
         ]}
       />
     )
   } else if (k === 'kids') {
     title = 'Do you share costs for children with a former partner?'
-    sub = 'If you do, Monelle can track who paid and who owes.'
+    sub = 'For example, school things, clubs or clothes for the children. If you do, Monelle keeps track of who paid and who owes.'
     body = (
       <>
         <Choice
@@ -268,7 +271,7 @@ function Onboarding() {
         />
         {d.kids === 'shared' && (
           <div className="mt-4">
-            <Field label="Your share of shared child costs (%)" htmlFor="ob_split">
+            <Field label="How much of these costs do you pay? (%)" htmlFor="ob_split">
               <input id="ob_split" className={inputCls} type="number" min={0} max={100} inputMode="numeric" value={d.split} onChange={(e) => set({ split: e.target.value })} />
             </Field>
           </div>
@@ -276,47 +279,47 @@ function Onboarding() {
       </>
     )
   } else if (k === 'income') {
-    title = 'What comes in each month?'
-    sub = 'Use take-home pay, after tax.'
+    title = 'How much money comes in each month?'
+    sub = 'Use what lands in your bank account, after tax. A rough amount is fine.'
     body = (
       <>
-        <MoneyRow id="pay" label="Your take-home pay" hint="Monthly" value={d.pay} onChange={(v) => set({ pay: v })} />
+        <MoneyRow id="pay" label="Your pay each month" hint="After tax" value={d.pay} onChange={(v) => set({ pay: v })} />
         <label className="flex cursor-pointer items-start gap-3 py-3">
           <input type="checkbox" className="mt-0.5 size-[22px] flex-none accent-sage" checked={d.support} onChange={(e) => set({ support: e.target.checked })} />
-          <span>I receive child or spousal support</span>
+          <span>My former partner pays me child or spousal support</span>
         </label>
         {d.support && (
           <>
-            <MoneyRow id="supAmt" label="Support amount" hint="Monthly" value={d.supAmt} onChange={(v) => set({ supAmt: v })} />
-            <MoneyRow id="supDay" label="Usually arrives on day" value={d.supDay} onChange={(v) => set({ supDay: v })} plain />
+            <MoneyRow id="supAmt" label="Support each month" value={d.supAmt} onChange={(v) => set({ supAmt: v })} />
+            <MoneyRow id="supDay" label="Day of the month it usually arrives" hint="Use 28 for the end of the month" value={d.supDay} onChange={(v) => set({ supDay: v })} plain />
           </>
         )}
       </>
     )
   } else if (k === 'fixed') {
-    title = 'Your fixed monthly bills'
-    sub = 'Enter your share only. If a bill is split, put what you pay. Leave blank if it doesn’t apply.'
+    title = 'Your bills each month'
+    sub = 'If you split a bill, put only what you pay. Leave a box empty if you don’t have that bill.'
     body = (
       <>
         <MoneyRow id="rent" label="Rent or mortgage" value={d.rent} onChange={(v) => set({ rent: v })} />
         <MoneyRow id="utilities" label="Utilities" hint="Power, water, internet" value={d.utilities} onChange={(v) => set({ utilities: v })} />
-        <MoneyRow id="insurance" label="Insurance" value={d.insurance} onChange={(v) => set({ insurance: v })} />
+        <MoneyRow id="insurance" label="Insurance" hint="Car, home, health" value={d.insurance} onChange={(v) => set({ insurance: v })} />
         <MoneyRow id="phone" label="Phone & subscriptions" value={d.phone} onChange={(v) => set({ phone: v })} />
-        <p className="mt-2 text-sm text-soft">Minimum debt payments are added from step 8.</p>
+        <p className="mt-2 text-sm text-soft">Payments on cards or loans come in a later step.</p>
       </>
     )
   } else if (k === 'variable') {
-    title = 'Everyday essentials'
-    sub = 'Roughly what you spend in a normal month.'
+    title = 'Groceries and getting around'
+    sub = 'Roughly what you spend in a normal month. A guess is fine.'
     body = (
       <>
         <MoneyRow id="groceries" label="Groceries" value={d.groceries} onChange={(v) => set({ groceries: v })} />
-        <MoneyRow id="transport" label="Transport" hint="Gas, transit, parking" value={d.transport} onChange={(v) => set({ transport: v })} />
+        <MoneyRow id="transport" label="Transport" hint="Gas, bus or train, parking" value={d.transport} onChange={(v) => set({ transport: v })} />
       </>
     )
   } else if (k === 'accounts') {
-    title = 'Your accounts'
-    sub = 'Tag each one: Mine or Joint. Joint accounts are kept out of your own net position.'
+    title = 'Where is your money now?'
+    sub = 'Your bank accounts and savings. A rough amount is fine. Not sure? Skip this and add them later.'
     const upd = (i: number, patch: Partial<Draft['accounts'][number]>) => set({ accounts: d.accounts.map((a, j) => (j === i ? { ...a, ...patch } : a)) })
     body = (
       <>
@@ -325,23 +328,23 @@ function Onboarding() {
             <Small label="Name" className="col-span-2 sm:col-span-1">
               <input className={edCls} value={a.name} aria-label={`Account ${i + 1} name`} onChange={(e) => upd(i, { name: e.target.value })} />
             </Small>
-            <Small label="Type">
+            <Small label="Kind">
               <select className={edCls} value={a.type} aria-label={`Account ${i + 1} type`} onChange={(e) => upd(i, { type: e.target.value as AccountType })}>
                 {(['checking', 'savings', 'retirement', 'other'] as const).map((t) => (
                   <option key={t} value={t}>
-                    {t.charAt(0).toUpperCase() + t.slice(1)}
+                    {KIND[t]}
                   </option>
                 ))}
               </select>
             </Small>
-            <Small label="Balance">
+            <Small label="How much is in it">
               <input className={edCls} type="number" inputMode="decimal" placeholder="$0" value={a.balance} aria-label={`Account ${i + 1} balance`} onChange={(e) => upd(i, { balance: e.target.value })} />
             </Small>
             <RemoveBtn label={`Remove account ${i + 1}`} onClick={() => set({ accounts: d.accounts.filter((_, j) => j !== i) })} />
             <div className="col-span-full flex gap-2">
               {(['mine', 'joint'] as const).map((o) => (
                 <button key={o} type="button" aria-pressed={a.owner === o} onClick={() => upd(i, { owner: o })} className={chipCls(a.owner === o)}>
-                  {o === 'mine' ? 'Mine' : 'Joint'}
+                  {o === 'mine' ? 'Just mine' : 'Joint, shared with former partner'}
                 </button>
               ))}
             </div>
@@ -353,8 +356,8 @@ function Onboarding() {
       </>
     )
   } else if (k === 'debts') {
-    title = 'Anything you owe?'
-    sub = 'Cards, loans, overdrafts. Tag who it belongs to. Skip if none.'
+    title = 'Do you owe money on anything?'
+    sub = 'Credit cards, loans, or money borrowed from the bank. You don’t need exact numbers. Nothing owed? Skip this.'
     const upd = (i: number, patch: Partial<Draft['debts'][number]>) => set({ debts: d.debts.map((a, j) => (j === i ? { ...a, ...patch } : a)) })
     body = (
       <>
@@ -363,20 +366,20 @@ function Onboarding() {
             <Small label="Name" className="col-span-2 sm:col-span-1">
               <input className={edCls} value={x.name} aria-label={`Debt ${i + 1} name`} onChange={(e) => upd(i, { name: e.target.value })} />
             </Small>
-            <Small label="Balance">
+            <Small label="How much you owe">
               <input className={edCls} type="number" inputMode="decimal" placeholder="$0" value={x.balance} aria-label={`Debt ${i + 1} balance`} onChange={(e) => upd(i, { balance: e.target.value })} />
             </Small>
-            <Small label="Rate %">
+            <Small label="Interest % (if you know)">
               <input className={edCls} type="number" inputMode="decimal" value={x.rate} aria-label={`Debt ${i + 1} interest rate`} onChange={(e) => upd(i, { rate: e.target.value })} />
             </Small>
-            <Small label="Min/mo">
+            <Small label="You pay each month">
               <input className={edCls} type="number" inputMode="decimal" placeholder="$0" value={x.minimum} aria-label={`Debt ${i + 1} minimum payment`} onChange={(e) => upd(i, { minimum: e.target.value })} />
             </Small>
             <Small label="Whose">
               <select className={edCls} value={x.owner} aria-label={`Debt ${i + 1} owner`} onChange={(e) => upd(i, { owner: e.target.value as DebtOwner })}>
                 <option value="mine">Mine</option>
-                <option value="joint">Joint</option>
-                <option value="former_partner">Former partner</option>
+                <option value="joint">Joint (shared)</option>
+                <option value="former_partner">Former partner’s</option>
               </select>
             </Small>
             <RemoveBtn label={`Remove debt ${i + 1}`} onClick={() => set({ debts: d.debts.filter((_, j) => j !== i) })} />
@@ -385,28 +388,28 @@ function Onboarding() {
         <button type="button" className={btn('ghost', 'sm')} onClick={() => set({ debts: [...d.debts, { name: '', balance: '', rate: '', minimum: '', owner: 'mine' }] })}>
           Add a debt
         </button>
-        <p className="mt-2.5 text-sm text-soft">Minimums on debts that are Mine go into your fixed bills.</p>
+        <p className="mt-2.5 text-sm text-soft">What you pay each month on your own debts is added to your bills.</p>
       </>
     )
   } else if (k === 'goals') {
-    title = 'Last one: what would you like to save for?'
-    sub = 'Start small. Even a little each month builds a cushion.'
+    title = 'Last one: a little savings'
+    sub = 'A safety cushion is money kept aside for surprises, like a car repair. Even a little each month helps.'
     body = (
       <>
         <MoneyRow
           id="efMonthly"
-          label="How much can you put into your safety cushion each month?"
-          hint={`A monthly amount, not the total. Monelle sets the total for you: 3 months of essentials, which is ${fmt(P.emergencyTarget)}. You can change it later on Goals.`}
+          label="How much can you put aside each month?"
+          hint={`Each month, not the total. Over time, aim for ${fmt(P.emergencyTarget)}: enough for 3 months of bills, groceries and transport. You can change it later on Goals.`}
           value={d.efMonthly}
           onChange={(v) => set({ efMonthly: v })}
         />
         <div className="mt-3">
-          <Field label="Another goal (optional)" htmlFor="ob_goalTitle">
+          <Field label="Something else to save for (optional)" htmlFor="ob_goalTitle">
             <input id="ob_goalTitle" className={inputCls} value={d.goalTitle} maxLength={60} placeholder="e.g. Kids summer camp" onChange={(e) => set({ goalTitle: e.target.value })} />
           </Field>
         </div>
-        <MoneyRow id="goalTarget" label="Total you want to reach" value={d.goalTarget} onChange={(v) => set({ goalTarget: v })} />
-        <MoneyRow id="goalMonthly" label="Save each month" value={d.goalMonthly} onChange={(v) => set({ goalMonthly: v })} />
+        <MoneyRow id="goalTarget" label="How much it costs in total" value={d.goalTarget} onChange={(v) => set({ goalTarget: v })} />
+        <MoneyRow id="goalMonthly" label="Put aside each month" value={d.goalMonthly} onChange={(v) => set({ goalMonthly: v })} />
         <div className="mt-4" aria-live="polite">
           <PreviewAlert p={P} />
         </div>
@@ -447,6 +450,19 @@ function Onboarding() {
         >
           {step === STEPS.length - 1 ? 'See my plan' : 'Continue'}
         </button>
+        {/* Only while the step is still empty, so skipping never throws away what she typed. */}
+        {((k === 'accounts' && d.accounts.every((a) => !a.balance.trim())) || (k === 'debts' && d.debts.every((x) => !x.name.trim() && !x.balance.trim()))) && (
+          <button
+            type="button"
+            className={btn('plain', 'md')}
+            onClick={() => {
+              set(k === 'accounts' ? { accounts: [] } : { debts: [] })
+              go(step + 1)
+            }}
+          >
+            Skip this for now
+          </button>
+        )}
         {step === 0 ? (
           <Link to="/" className={btn('ghost', 'md')}>
             Cancel
@@ -467,14 +483,14 @@ function PreviewAlert({ p }: { p: OnboardingPreview }) {
     return (
       <Alert tone="warn">
         <p>
-          <b>Your plan is {fmt(p.shortfall)} short each month.</b> Money in: {fmt(p.income)}. Bills and essentials: {fmt(p.essentials)}. Saving: {fmt(p.savings)}. More is going out than coming in. Try smaller monthly savings above. You can raise them later.
+          <b>Your plan is {fmt(p.shortfall)} short each month.</b> Money in: {fmt(p.income)}. Bills, groceries and transport: {fmt(p.essentials)}. Saving: {fmt(p.savings)}. More is going out than coming in. Try smaller monthly savings above. You can raise them later.
         </p>
       </Alert>
     )
   return (
     <Alert tone="ok">
       <p>
-        That leaves <b>{fmt(p.flexibleAllowance)}</b> a month of flexible money, about {fmt(p.weekly)} a week. {ef}
+        That leaves <b>{fmt(p.flexibleAllowance)}</b> a month of spending money, about {fmt(p.weekly)} a week. {ef}
       </p>
     </Alert>
   )

@@ -283,7 +283,7 @@ test.describe('arrangements, support record, child costs, safety and Monelle Plu
       return
     }
     // React shows the tick on the next frame: click, then wait for it.
-    const box = page.getByLabel('Request your credit report from each bureau')
+    const box = page.getByLabel('Get your free credit report')
     await box.click()
     await expect(box).toBeChecked()
     await expect(page.getByText(/1 of 12 done/)).toBeVisible()

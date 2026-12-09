@@ -34,7 +34,7 @@ function Learn() {
           <Link to="/learn/glossary" className={rowCls}>
             <span className="min-w-0 flex-1">
               <span className="block text-base font-semibold">Words explained</span>
-              <span className="block text-sm text-soft">Liability, equity, APR and {GLOSSARY.length - 3} more, in plain words</span>
+              <span className="block text-sm text-soft">{GLOSSARY.length} money words you might hear, in plain English</span>
             </span>
             <span className="text-soft">
               <Icon name="chevron" size={16} strokeWidth={2} />

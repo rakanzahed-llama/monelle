@@ -143,7 +143,7 @@ describe('suggestions', () => {
         { id: 'r3', matchText: 'netflix', action: 'categorize', categoryId: 'dine' },
       ],
     }
-    expect(s('Venmo payment to M. Reyes', 40, undefined, withRules)).toMatchObject({ skip: true, skippedByRule: true, reason: 'Transactions from this vendor are skipped.' })
+    expect(s('Venmo payment to M. Reyes', 40, undefined, withRules)).toMatchObject({ skip: true, skippedByRule: true, reason: 'Payments to this place are always skipped.' })
     expect(s('Corner Cafe', 9.5, undefined, withRules)).toMatchObject({ skip: false, categoryId: 'other', known: true })
     // Her own categorize rule beats the "looks like a bill" guess.
     expect(s('Netflix', 15.49, undefined, withRules)).toMatchObject({ skip: false, categoryId: 'dine', known: true })

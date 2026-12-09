@@ -106,7 +106,7 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
     return (
       <Card>
         <h2>Two-step sign-in</h2>
-        <Muted className="mt-1.5">With your own account, you can ask for a code from an authenticator app each time you sign in.</Muted>
+        <Muted className="mt-1.5">With your own account, you can add a second lock: each time you sign in, you also type a 6-digit code from a free app on your phone. Even someone who knows your password can’t get in.</Muted>
       </Card>
     )
 
@@ -118,7 +118,7 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
       </Row>
       <Muted className="mt-1.5">
         {verified
-          ? 'Each time you sign in, Monelle asks for a 6-digit code from your authenticator app. Even someone who knows your password can’t see your numbers.'
+          ? 'Each time you sign in, Monelle asks for a 6-digit code from the code app on your phone. Even someone who knows your password can’t see your numbers.'
           : 'Recommended. When you sign in, Monelle will ask for your password and a 6-digit code from a free app on your phone. So even someone who knows your password can’t get in.'}
       </Muted>
 

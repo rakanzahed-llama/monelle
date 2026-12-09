@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { useState, type ReactNode } from 'react'
+import { Link, createFileRoute, useLocation } from '@tanstack/react-router'
 import { useSheets, type FormValues } from '~/components/Sheets'
 import { Icon } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
@@ -18,13 +18,18 @@ export const Route = createFileRoute('/_app/budget')({
 })
 
 type Cat = DbRow<'budget_categories'>
-const NOUN: Record<Bucket, string> = { fixed: 'fixed bill', variable: 'essential', flexible: 'flexible category' }
+const NOUN: Record<Bucket, string> = { fixed: 'bill', variable: 'grocery or transport cost', flexible: 'spending category' }
 const dayN = (v: number) => Math.min(28, Math.max(1, Math.round(v) || 1))
 
 function Budget() {
   const { view, error } = useMoney()
   const { openForm, openAddSpending } = useSheets()
   const { change } = useChange()
+  // The full plan is folded away until she wants to change something.
+  const [opened, setPlanOpen] = useState<boolean | null>(null)
+  // A link straight to part of the plan (#plan-fixed) opens it.
+  const hash = useLocation({ select: (l) => l.hash })
+  const planOpen = opened ?? hash.startsWith('plan')
   if (!view) return <PageLoading error={error} />
   const { data, today, spending: s } = view
   const p = s.plan
@@ -46,10 +51,10 @@ function Budget() {
       sub: auto
         ? 'This is the total of the minimum payments on your own debts. To change it, open What’s mine and tap the debt.'
         : b === 'flexible'
-          ? 'Flexible categories share your flexible money. Adding one doesn’t create new money.'
+          ? 'These share your spending money. Adding one doesn’t create new money.'
           : b === 'fixed'
-            ? 'Fixed bills are set aside before flexible money.'
-            : 'Essentials are set aside before flexible money.',
+            ? 'Bills are set aside before your spending money.'
+            : 'Groceries and transport are set aside before your spending money.',
       fields,
       onSave: (v: FormValues) => {
         const name = String(v.name).slice(0, 60)
@@ -102,7 +107,7 @@ function Budget() {
                 {b === 'fixed' ? (
                   <Pill tone={paid ? 'ok' : 'warn'}>{paid ? 'Paid' : `Due ${ordinal(c.due_day ?? 1)}`}</Pill>
                 ) : (
-                  <Pill tone={st === 'ahead' ? 'warn' : st}>{st === 'ok' ? 'On track' : st === 'ahead' ? 'Ahead of pace' : 'Over'}</Pill>
+                  <Pill tone={st === 'ahead' ? 'warn' : st}>{st === 'ok' ? 'On track' : st === 'ahead' ? 'Going fast' : 'Over'}</Pill>
                 )}
               </Row>
               {b !== 'fixed' && <Bar spent={sp} limit={c.monthly_limit} today={today} pace />}
@@ -140,7 +145,7 @@ function Budget() {
   const allowance = Math.max(0, p.flexibleAllowance)
   const paceLine =
     p.flexibleAllowance < 0
-      ? 'Your plan needs a change before there’s money to spend freely.'
+      ? 'Your plan needs a change before there’s any spending money.'
       : month === 'over'
         ? `You’ve spent ${fmt(s.flexibleSpent)} of ${fmt(allowance)}. What happened is just below.`
         : month === 'spent'
@@ -149,7 +154,7 @@ function Budget() {
             ? `Almost used. Only ${fmt(s.leftThisMonth)} is left, so going gently will help it last.`
             : pace === 'ok'
               ? 'Right on pace. Nicely done.'
-              : 'A little ahead of pace. Going gently for a few days will help the month last.'
+              : 'You’re spending a little faster than the month. Going gently for a few days will help it last.'
   const bills = data.categories.filter((c) => c.bucket === 'fixed' && c.monthly_limit > 0)
   const billsPaid = bills.filter((c) => (spentOf(c.id)?.spent ?? 0) >= c.monthly_limit).length
   const variable = s.categories.filter((c) => c.bucket === 'variable')
@@ -160,8 +165,19 @@ function Budget() {
   const catName = (id: string) => data.categories.find((c) => c.id === id)?.name ?? 'Spending'
   const recent = data.transactions.filter((t) => t.spent_on >= monthStart(today)).slice(0, 8)
 
+  const openPlan = (to: string) => {
+    setPlanOpen(true)
+    requestAnimationFrame(() => document.getElementById(to.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
   const summaryRow = (to: string, title: string, sub: ReactNode, amount: string) => (
-    <a href={to} className="flex min-h-[56px] items-center gap-3 py-3 text-ink no-underline">
+    <a
+      href={to}
+      onClick={(e) => {
+        e.preventDefault()
+        openPlan(to)
+      }}
+      className="flex min-h-[56px] items-center gap-3 py-3 text-ink no-underline"
+    >
       <span className="min-w-0 flex-1">
         <span className="block text-base">{title}</span>
         <span className="block text-sm text-soft">{sub}</span>
@@ -191,7 +207,7 @@ function Budget() {
           ) : (
             <>
               <div className="flex items-start justify-between gap-3">
-                <p className="text-base text-soft">Free to spend this month</p>
+                <p className="text-base text-soft">Spending money left</p>
                 {month !== 'ok' && p.flexibleAllowance >= 0 && <Pill tone="warn">{month === 'spent' ? 'All used' : 'Almost used'}</Pill>}
               </div>
               <div className="flex flex-wrap items-baseline gap-2">
@@ -216,13 +232,13 @@ function Budget() {
         {gap > 0 && p.flexibleAllowance >= 0 && (
           <Alert>
             <p>
-              Your everyday choices add up to {fmt(p.flexiblePlanned)}, {fmt(gap)} more than the {fmt(p.flexibleAllowance)} available. Lower one of them so the plan balances.
+              Your spending money budgets add up to {fmt(p.flexiblePlanned)}, {fmt(gap)} more than the {fmt(p.flexibleAllowance)} available. Lower one of them so the plan balances.
             </p>
           </Alert>
         )}
 
         <div className="rounded-[26px] bg-card px-5 py-1.5 shadow-card [&>*+*]:border-t [&>*+*]:border-line">
-          {summaryRow('#plan-fixed', 'Bills', `${billsPaid} of ${bills.length} paid${p.flexibleAllowance >= 0 ? ' · all covered' : ''}`, fmt(p.fixed))}
+          {summaryRow('#plan-fixed', 'Bills', `${billsPaid} of ${bills.length} paid so far`, fmt(p.fixed))}
           {summaryRow(
             '#plan-variable',
             'Groceries and transport',
@@ -236,7 +252,7 @@ function Budget() {
             </>,
             `${fmt(varLeft)} left`,
           )}
-          {summaryRow('#plan-flexible', 'Everyday choices', `${fmt(s.flexibleSpent)} of ${fmt(allowance)} spent`, s.leftThisMonth < 0 ? `${fmt(-s.leftThisMonth)} over` : `${fmt(s.leftThisMonth)} left`)}
+          {summaryRow('#plan-flexible', 'Spending money', `${fmt(s.flexibleSpent)} of ${fmt(allowance)} spent`, s.leftThisMonth < 0 ? `${fmt(-s.leftThisMonth)} over` : `${fmt(s.leftThisMonth)} left`)}
           <Link to="/goals" className="flex min-h-[56px] items-center gap-3 py-3 text-ink no-underline">
             <span className="min-w-0 flex-1">
               <span className="block text-base">Saving for your goals</span>
@@ -250,7 +266,7 @@ function Budget() {
         </div>
 
         <p className="px-1 text-[15px] text-soft">
-          Money in, minus bills and essentials, minus saving, is what you can spend freely: {fmt(p.income)} − {fmt(p.essentials)} − {fmt(p.savings)} = <b className="text-ink">{fmt(p.flexibleAllowance)}</b>. Each thing you buy only comes out of its own part of the plan.
+          Money in, minus bills, groceries and transport, minus saving, is your spending money: {fmt(p.income)} − {fmt(p.essentials)} − {fmt(p.savings)} = <b className="text-ink">{fmt(p.flexibleAllowance)}</b>. Each thing you buy only comes out of its own part of the plan.
         </p>
 
         <h2 className="mt-2">Recent spending</h2>
@@ -274,11 +290,22 @@ function Budget() {
         </button>
 
         <GroupLabel className="mt-4">Your plan for {monthName(today)}</GroupLabel>
-        <p className="-mt-2 px-1 text-[15px] text-soft">Each amount is your budget for the month. To change one, tap Edit budget under it.</p>
-        {group('fixed', 'Bills', 'Rent, utilities, insurance, subscriptions and minimum debt payments. Set aside first.')}
-        {group('variable', 'Groceries and transport', 'Needed every month, but the amount moves.')}
-        {group('flexible', 'Everyday choices', 'Eating out, clothes, gifts and fun. This is what “free to spend” tracks.')}
-        {gap < 0 && <p className="px-1 text-sm text-soft">{fmt(-gap)} of your free-to-spend money isn’t given to a category yet.</p>}
+        {!planOpen ? (
+          <button type="button" className={btn('plain', 'md', 'w-full text-[17px]')} onClick={() => setPlanOpen(true)} aria-expanded="false" aria-controls="plan">
+            See or change my plan
+          </button>
+        ) : (
+          <div id="plan" className="grid gap-3.5">
+            <p className="px-1 text-[15px] text-soft">Each amount is your budget for the month. To change one, tap Edit budget under it.</p>
+            {group('fixed', 'Bills', 'Rent, power, insurance, phone, and the least you must pay each month on cards and loans. Set aside first.')}
+            {group('variable', 'Groceries and transport', 'Needed every month, but the amount changes a little.')}
+            {group('flexible', 'Spending money', 'Eating out, clothes, gifts and fun. Split it however suits you.')}
+            {gap < 0 && <p className="px-1 text-sm text-soft">{fmt(-gap)} of your spending money isn’t given to a category yet.</p>}
+            <button type="button" className={btn('ghost', 'sm', 'justify-self-start')} onClick={() => setPlanOpen(false)} aria-expanded="true" aria-controls="plan">
+              Hide my plan
+            </button>
+          </div>
+        )}
       </Stack>
       <Disclaimer />
     </>

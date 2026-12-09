@@ -77,7 +77,7 @@ function Money() {
   function editAccount(x: Account | null, owner: Owner = 'mine') {
     openForm({
       title: x ? 'Edit account' : 'Add an account',
-      sub: 'Only accounts marked Mine count in your net position. Savings accounts marked Mine count toward your safety cushion.',
+      sub: 'Only accounts marked Mine count as yours. Savings marked Mine count toward your safety cushion.',
       fields: [
         { key: 'name', label: 'Name', value: x?.name, placeholder: 'e.g. Everyday checking' },
         { key: 'inst', label: 'Bank (optional)', value: x?.institution, info: HELP.institution },
@@ -122,7 +122,7 @@ function Money() {
     })
   }
 
-  const typeLabel = (a: Account) => (a.account_type === 'checking' ? 'Current account' : cap(a.account_type))
+  const typeLabel = (a: Account) => (a.account_type === 'checking' ? 'Everyday account' : a.account_type === 'retirement' ? 'Retirement or pension' : cap(a.account_type))
   const accountRow = (a: Account) => (
     <ItemRow
       key={a.id}
@@ -139,7 +139,7 @@ function Money() {
       onClick={() => editDebt(d)}
       label={`Edit ${d.name}`}
       title={d.name}
-      sub={[d.lender, d.interest_rate ? `${d.interest_rate}%` : null, `Minimum ${fmt(d.minimum_payment)} a month`, d.note].filter(Boolean).join(' · ')}
+      sub={[d.lender, d.interest_rate ? `${d.interest_rate}% interest` : null, `Pay at least ${fmt(d.minimum_payment)} a month`, d.note].filter(Boolean).join(' · ')}
       right={`−${fmt(d.balance)}`}
     />
   )
@@ -167,7 +167,7 @@ function Money() {
       <Head title="What’s mine" sub="Only what’s yours counts." back={{ to: '/more' }} action={<AddSpendingButton />} />
       <Stack className="max-w-[640px]">
         <Card>
-          <p className="text-base text-soft">Your net position</p>
+          <p className="text-base text-soft">What’s yours, after what you owe</p>
           <p className="soft text-[48px] leading-[1.1]" data-testid="net-position">
             {fmt(pos.net)}
           </p>
@@ -227,7 +227,7 @@ function Money() {
           <MoreCard
             items={[
               ...(hasSupport ? [{ to: '/support' as const, icon: 'support' as const, label: 'Child support record' }] : []),
-              ...(showChild ? [{ to: '/agreements' as const, icon: 'shared' as const, label: 'Shared costs & agreements' }] : []),
+              ...(showChild ? [{ to: '/agreements' as const, icon: 'shared' as const, label: 'Costs shared with your former partner' }] : []),
             ]}
             review={0}
             discreet={false}
@@ -246,7 +246,7 @@ function Money() {
             {jointAccounts.length + jointDebts.length === 0 && <p className="py-3 text-[15px] text-soft">Nothing joint added.</p>}
           </div>
           <p className="mt-2 text-[15px]">
-            Joint assets {fmt(pos.jointAssets)} · Joint debts {fmt(pos.jointDebts)}
+            Joint: you have {fmt(pos.jointAssets)} · you owe {fmt(pos.jointDebts)}
           </p>
           <div className="mt-2.5">{addBtns('joint', ['Add joint account', 'Add joint debt'])}</div>
         </div>

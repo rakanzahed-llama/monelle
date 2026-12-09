@@ -1,7 +1,7 @@
 /**
  * Learn: 21 short articles in 5 groups. General information, written to work in
  * any country, not legal, tax or financial advice. To be reviewed by a family
- * lawyer and a financial counsellor before launch.
+ * lawyer and a financial counselor before launch.
  *
  * Articles use a small Markdown subset: paragraphs, "- " lists and **bold**.
  */
@@ -25,7 +25,7 @@ export const LESSON_GROUPS: LessonGroup[] = [
     lessons: [
       {
         slug: 'your-first-solo-budget',
-        title: 'Your first solo budget',
+        title: 'Your first budget on your own',
         summary: 'Start with take-home pay, subtract essentials and savings, and what is left is yours to choose. That single number does more than any spreadsheet.',
         article: `A budget doesn’t need dozens of categories. It needs one honest answer: **how much can I spend this month without falling behind?**
 
@@ -34,19 +34,19 @@ Here is the whole method, in four steps:
 - **Money in.** Your take-home pay, after tax, plus any support you reliably receive.
 - **Essentials.** Bills that don’t change (rent, insurance, phone, minimum debt payments) and things you need every month that move a little (groceries, transport).
 - **Savings.** A set amount you put aside first, even if it’s small.
-- **What’s left** is your flexible money. Eating out, clothes, gifts, treats.
+- **What’s left** is your spending money. Eating out, clothes, gifts, treats.
 
-An example: $3,000 coming in, $2,050 of essentials and $250 of savings leaves **$700** of flexible money for the month.
+An example: $3,000 coming in, $2,050 of essentials and $250 of savings leaves **$700** of spending money for the month.
 
 That last number is the one to watch. If you stay inside it, your bills and savings are already looked after, so you don’t have to track every dollar of everything else.
 
 If the number comes out below zero, that isn’t a failure. It tells you something has to give: savings can pause, a bill can be renegotiated, or an essential can be trimmed. Knowing is the first step.
 
-**In Monelle:** the Budget page does this sum for you, and Home shows what’s left to spend.`,
+**In Monelle:** My month does this sum for you, and Home shows the spending money you have left.`,
       },
       {
         slug: 'fixed-versus-variable-costs',
-        title: 'Fixed versus variable costs',
+        title: 'Bills that stay the same, and costs that change',
         summary: 'Fixed costs stay the same each month; variable ones move. Knowing which is which shows you where you have room to adjust.',
         article: `Every essential cost falls into one of two groups.
 
@@ -58,11 +58,11 @@ Why the difference matters:
 
 - Fixed costs tell you your **baseline**: what life costs before you’ve made a single choice.
 - Variable costs are where most people find **room to adjust** quickly.
-- If a variable cost runs over its plan, the extra has to come from somewhere. In Monelle it comes out of your flexible money, so it’s counted once and never hidden.
+- If a variable cost runs over its plan, the extra has to come from somewhere. In Monelle it comes out of your spending money, so it’s counted once and never hidden.
 
 A useful habit: once a year, look at each fixed cost and ask, “Is there a cheaper way to get the same thing?” One phone call can save more than a month of careful grocery shopping.
 
-**In Monelle:** fixed bills and variable essentials have their own sections on the Budget page.`,
+**In Monelle:** fixed bills and variable essentials have their own sections on My month.`,
       },
       {
         slug: 'why-savings-come-before-spending',
@@ -76,23 +76,23 @@ How to do it:
 
 - Pick an amount you can manage. **$25 a month counts.** You can raise it later.
 - Set up an automatic transfer from your everyday account to a separate savings account on payday, or the day after.
-- Treat that transfer like a bill. Your budget then shows your flexible money *after* savings, so there’s no temptation to “borrow” from it.
+- Treat that transfer like a bill. Your budget then shows your spending money *after* savings, so there’s no temptation to “borrow” from it.
 
 A separate savings account matters. Money sitting in your everyday account looks spendable. Money in another account, ideally one without a card attached, feels set aside.
 
 If a tight month means you need to pause, pause on purpose: lower the amount for a month rather than dipping in quietly. Then restart.
 
-**In Monelle:** your monthly savings are taken out before flexible money is worked out, so what’s left to spend is always after saving.`,
+**In Monelle:** your monthly savings are taken out before your spending money is worked out, so it’s always after saving.`,
       },
       {
         slug: 'the-weekly-budget-trick',
         title: 'The weekly budget trick',
-        summary: 'Dividing flexible money into weeks makes it easier to feel how much is left and harder to overspend early in the month.',
+        summary: 'Dividing spending money into weeks makes it easier to feel how much is left and harder to overspend early in the month.',
         article: `A month is a long time. Spend freely in the first week and the last week gets tight, even if the monthly plan was fine.
 
-Breaking your flexible money into weeks fixes that. Each week has its own amount, and a fresh start every Monday.
+Breaking your spending money into weeks fixes that. Each week has its own amount, and a fresh start every Monday.
 
-The sum: take your monthly flexible money, multiply by 12 months, and divide by 52 weeks. With **$700** a month, that’s about **$161.54 a week**.
+The sum: take your monthly spending money, multiply by 12 months, and divide by 52 weeks. With **$700** a month, that’s about **$161.54 a week**.
 
 How it helps:
 
@@ -110,7 +110,7 @@ A few practical tips:
       },
       {
         slug: 'when-income-is-irregular',
-        title: 'When income is irregular',
+        title: 'When your pay changes each month',
         summary: 'Plan around your lowest normal month and treat anything extra as a bonus for savings or debt.',
         article: `Shift work, commission, freelance jobs, or support payments that don’t always arrive on time all make budgeting harder. The trick is to plan for a quiet month, not an average one.
 
@@ -134,7 +134,7 @@ A few practical tips:
     lessons: [
       {
         slug: 'mine-joint-and-theirs',
-        title: 'Mine, joint and theirs',
+        title: 'Mine, shared and theirs',
         summary: 'Tag every account and debt by who legally owns it. Your own net position should include only what is yours.',
         article: `After a separation, it’s easy to lose track of what belongs to whom. Sorting everything into three groups makes the picture clear.
 
@@ -150,11 +150,11 @@ Note anything you’re unsure about. You can check the name on an account by loo
 
 How joint property and debts are finally divided depends on your separation agreement and local law, which is where a lawyer or legal aid can help.
 
-**In Monelle:** tag each item Mine, Joint or Former partner on My financial life. Only Mine counts in your net position.`,
+**In Monelle:** tag each item Mine, Joint or Former partner on What’s mine. Only Mine counts as yours.`,
       },
       {
         slug: 'handling-joint-debt',
-        title: 'Handling joint debt',
+        title: 'Shared debts',
         summary: 'Both names on a debt usually means both people can be asked to pay it. Contact the lender early to ask about options.',
         article: `A joint debt is a loan or credit card in both your names. In many places, **each person can be asked to repay the whole amount**, not just half. A separation agreement may say who pays, but the lender usually isn’t bound by it. If your former partner stops paying, the lender can still come to you, and missed payments can show on your credit report.
 
@@ -174,7 +174,7 @@ A lawyer or legal aid service can explain how joint debts are usually handled wh
       },
       {
         slug: 'joint-accounts-during-separation',
-        title: 'Joint accounts during separation',
+        title: 'Shared bank accounts when you separate',
         summary: 'Either holder may be able to withdraw from a joint account. Many people agree in writing on how it is used until things are settled.',
         article: `With most joint bank accounts, **either holder can withdraw money**, sometimes all of it, without the other’s permission. During a separation, that can feel risky.
 
@@ -203,7 +203,7 @@ For every payment, note:
 
 - **The date it was due** and **the date it arrived.**
 - **The amount due** and **the amount received.**
-- **How it was paid**: bank transfer, cheque, through an agency.
+- **How it was paid**: bank transfer, check, through an agency.
 
 Keep a copy of the order or agreement that sets the amount and due date.
 
@@ -237,7 +237,7 @@ An example: you pay $85 for swim lessons and the split is 50/50, so your former 
 
 Keep messages about money short, factual and in writing. If you can’t agree, a mediator can help, and they often cost less than lawyers.
 
-**In Monelle:** add shared costs on My financial life. Monelle works out who owes whom and keeps a running total.`,
+**In Monelle:** open More, then Costs shared with your former partner, and add each cost. Monelle works out who owes whom and keeps a running total.`,
       },
     ],
   },
@@ -296,11 +296,11 @@ Don’t worry about getting everything at once. Start with what you can reach ea
 
 Take notes, or bring someone you trust.
 
-**In Monelle:** My financial life and an export from Profile give you most of the list above.`,
+**In Monelle:** What’s mine, and the downloads under More, then Your details and downloads, give you most of the list above.`,
       },
       {
         slug: 'updating-beneficiaries',
-        title: 'Updating beneficiaries',
+        title: 'Who gets your pension and insurance',
         summary: 'Retirement accounts and life insurance often pay whoever is named on the form, whatever a will says. Check each one.',
         article: `When you open a retirement account or take out life insurance, you usually name a **beneficiary**, the person who receives the money if you die. In many places, that form decides who gets the money, **even if your will says something different.**
 
@@ -330,7 +330,7 @@ Set a reminder to check again after any big change, like a new job, a new partne
         summary: 'Banks, employer, insurers, government agencies. A checklist and one afternoon covers most of it.',
         article: `If you’ve moved, changed your name, or simply want mail to come to you instead of a shared address, a list makes it manageable.
 
-**If you’re changing your name,** start with official identity documents. Most other organisations will ask to see them.
+**If you’re changing your name,** start with official identity documents. Most other organizations will ask to see them.
 
 **Then work through:**
 
@@ -369,7 +369,7 @@ Set a reminder to check again after any big change, like a new job, a new partne
 
 **What to look for:**
 
-- **Accounts you don’t recognise.** This can be a sign of fraud or identity misuse.
+- **Accounts you don’t recognize.** This can be a sign of fraud or identity misuse.
 - **Joint accounts** you’d forgotten, or thought were closed.
 - **Late or missed payments,** especially on joint debts.
 - **Wrong personal details**: old addresses, misspelled names.
@@ -383,7 +383,7 @@ If you’re worried someone may open credit in your name, ask about a **credit f
       },
       {
         slug: 'building-credit-in-your-own-name',
-        title: 'Building credit in your own name',
+        title: 'Building a good credit record in your name',
         summary: 'A card in your name, kept at a low balance and paid on time, is the steadiest way to build a record.',
         article: `If most credit was in a partner’s name, or joint, you may have little credit history of your own. That can make renting, borrowing or even some phone contracts harder. The good news: it builds steadily with a few simple habits.
 
@@ -401,11 +401,11 @@ If you’re worried someone may open credit in your name, ask about a **credit f
 
 **Give it time.** Most people see a real difference within six to twelve months of steady on-time payments.
 
-**In Monelle:** add the card on My financial life, and its minimum payment becomes part of your fixed bills.`,
+**In Monelle:** add the card on What’s mine, and its minimum payment becomes part of your fixed bills.`,
       },
       {
         slug: 'paying-down-high-interest-debt',
-        title: 'Paying down high-interest debt',
+        title: 'Paying off cards and loans that cost the most',
         summary: 'Pay minimums on everything, then put any extra on the highest rate first. It costs least over time.',
         article: `When you have several debts, it can be hard to know where to start. A simple order helps.
 
@@ -422,9 +422,9 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 
 **3. When one debt is cleared,** roll its payment onto the next one.
 
-**If you can’t make the minimums,** call the lender before you miss a payment and ask about hardship options, like a lower rate or a payment pause. Free, non-profit credit counselling services can also help you plan. Be cautious of companies that charge large fees to “fix” debt.
+**If you can’t make the minimums,** call the lender before you miss a payment and ask about hardship options, like a lower rate or a payment pause. Free, non-profit credit counseling services can also help you plan. Be cautious of companies that charge large fees to “fix” debt.
 
-**In Monelle:** your debts and their minimums are on My financial life.`,
+**In Monelle:** your debts and their minimums are on What’s mine.`,
       },
       {
         slug: 'your-emergency-fund-explained',
@@ -525,7 +525,7 @@ If someone gives you an amount to keep for tax, set it aside first and leave it 
 
 **Bring your numbers.** What you received, what you owe, your monthly bills and your goals. It makes the first meeting shorter and cheaper.
 
-Free help exists too. Many places have non-profit credit counsellors, legal aid or free tax help that can point you in the right direction.
+Free help exists too. Many places have non-profit credit counselors, legal aid or free tax help that can point you in the right direction.
 
 **In Monelle:** A big sum has a “Questions to ask an adviser” PDF with your plan so far. It’s made on your phone and never uploaded.`,
       },

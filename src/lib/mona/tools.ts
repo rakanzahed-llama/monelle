@@ -69,7 +69,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'list_bank_inbox',
-    description: 'Bank transactions waiting for her to include or skip on the Bank & imports page. They do not count in her budget yet.',
+    description: 'Bank transactions waiting for her to include or skip on the Bank payments page. They do not count in her budget yet.',
     input_schema: noInput,
   },
   {
@@ -363,7 +363,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
       const a = parse(SetBudget, input)
       const cat = d.categories.find((c) => c.id === a.category_id)
       if (!cat) throw new ToolInputError('Unknown category_id. Use list_budgets.')
-      if (cat.system_key === 'debt_minimums') throw new ToolInputError('This bill is set automatically from her debts. She can change debt minimums on My financial life.')
+      if (cat.system_key === 'debt_minimums') throw new ToolInputError('This bill is set automatically from her debts. She can change debt minimums on What’s mine.')
       const to = roundMoney(a.new_limit)
       const before = plan(h).flexibleAllowance
       const after = plan({ ...h, categories: h.categories.map((c) => (c.id === cat.id ? { ...c, monthlyLimit: to } : c)) }).flexibleAllowance

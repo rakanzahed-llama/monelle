@@ -1,6 +1,6 @@
 /**
  * Exports for Profile: transactions as CSV, everything as JSON, and a short summary
- * she can paste for a lawyer or counsellor. Figures come from finance.ts.
+ * she can paste for a lawyer or counselor. Figures come from finance.ts.
  */
 import { emergencyFund, monthSpending, position, type IsoDate } from './finance'
 import { formatMoney as fmt } from './format'
@@ -43,7 +43,7 @@ export function summaryText(d: HouseholdData, today: IsoDate): string {
     `${name === 'My' ? 'My' : `${name}’s`} money summary, ${shortDate(today)}`,
     `Income: ${fmt(s.plan.income)}/month`,
     `Essentials: ${fmt(s.plan.essentials)} · Savings: ${fmt(s.plan.savings)} · Flexible: ${fmt(s.plan.flexibleAllowance)}`,
-    `Left to spend this month: ${fmt(s.leftThisMonth)}`,
+    `Spending money left this month: ${fmt(s.leftThisMonth)}`,
     `Net position (mine only): ${fmt(pos.net)}`,
     `Joint, tracked separately: ${fmt(pos.jointAssets)} assets, ${fmt(pos.jointDebts)} debts`,
     `Safety cushion: ${fmt(ef.current)} of ${fmt(ef.target)}`,

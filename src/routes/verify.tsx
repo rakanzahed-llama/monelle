@@ -9,7 +9,7 @@ import { Next, nextPath } from '~/lib/next'
 import { signOut } from '~/lib/sign-out'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
-const Code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your authenticator app.')
+const Code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from the code app on your phone.')
 
 /** The second step of sign-in, for accounts with two-step sign-in turned on. */
 export const Route = createFileRoute('/verify')({
@@ -42,7 +42,7 @@ function Verify() {
     const totp = factors.data?.totp.find((f) => f.status === 'verified')
     if (!totp) {
       setBusy(false)
-      return setError('We couldn’t find your authenticator app. Please sign in again.')
+      return setError('We couldn’t check your code app. Please sign in again.')
     }
     const { error: err } = await db.auth.mfa.challengeAndVerify({ factorId: totp.id, code: parsed.data })
     if (err) {
@@ -55,7 +55,7 @@ function Verify() {
   }
 
   return (
-    <AuthShell title="Enter your code" sub="Two-step sign-in is on. Open your authenticator app and enter the 6-digit code for Monelle.">
+    <AuthShell title="Enter your code" sub="Open the code app on your phone, like Google Authenticator, find Monelle and type the 6-digit code you see.">
       <form onSubmit={(e) => void submit(e)} noValidate>
         <label htmlFor="mfa-code" className="mb-1.5 block text-sm font-semibold">
           6-digit code

@@ -47,7 +47,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   // Log spending
   if (/\b(spent|paid|bought|log|add)\b/.test(s) && amount && !/afford|can i|should i/.test(s)) {
     const c = categoryIn()
-    if (!c || !spendable.some((x) => x.id === c)) return { text: 'Add a spending category on the Budget page first, then I can log this.' }
+    if (!c || !spendable.some((x) => x.id === c)) return { text: 'Add a spending category on My month first, then I can log this.' }
     const { proposal } = runTool('add_spending', { amount, category_id: c }, d, today, newId)
     return { text: `Here’s what I’d log: **${fmt(amount)}** for ${nameOf(c)}. Tap Confirm if it’s right. If the category is wrong, tell me the right one.`, proposal }
   }
@@ -59,7 +59,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     if (!a) return { text: 'How much is it? Try “Can I afford $60 on clothes?”' }
     const c = categoryIn()
     const cat = spendable.find((x) => x.id === c)
-    if (!cat) return { text: 'Add a spending category on the Budget page first.' }
+    if (!cat) return { text: 'Add a spending category on My month first.' }
     const v = verdictText(affordCheck(toHousehold(d), today, a, cat.id), cat.name, cat.monthly_limit, cat.bucket === 'variable')
     return { text: `**${v.title}.** ${v.body}${!amount ? ` (I assumed about ${fmt(a)}.)` : ''}` }
   }
@@ -77,7 +77,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   // Support payments
   if (/support|alimony|arriv|received/.test(s)) {
     const sup = overview.support_payments[0]
-    if (!sup) return { text: 'You don’t have a support payment set up. You can add one under Money coming in on My financial life.' }
+    if (!sup) return { text: 'You don’t have a support payment set up. You can add one under Money coming in on What’s mine.' }
     if (sup.status === 'received') return { text: `Your ${sup.name.toLowerCase()} of **${fmt(sup.amount)}** has arrived this month.` }
     const day = Number(today.slice(8, 10))
     if (sup.status === 'expected') return { text: `Your ${sup.name.toLowerCase()} of **${fmt(sup.amount)}** is due on the ${ordinal(sup.usual_day)}, ${inDays(sup.usual_day - day).toLowerCase()}.` }
@@ -87,7 +87,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
         `I’m sorry, that’s stressful. Your **${fmt(sup.amount)}** was due on the ${ordinal(sup.usual_day)} and isn’t marked as received. Some calm next steps:\n\n` +
         `- Check your bank in case it arrived late\n- Send a short, polite written reminder and keep a copy\n- Keep a record of the date. Monelle tracks this for you\n- If it keeps happening, a family lawyer or legal aid can explain your options\n\n` +
         (left - sup.amount >= 0
-          ? `If it doesn’t come this month, you’d have ${fmt(left - sup.amount)} of flexible money left instead of ${fmt(left)}.`
+          ? `If it doesn’t come this month, you’d have ${fmt(left - sup.amount)} of spending money left instead of ${fmt(left)}.`
           : `If it doesn’t come this month, you’d be ${fmt(sup.amount - left)} short, so it’s worth holding off on anything non-essential until it arrives.`),
     }
   }
@@ -96,18 +96,18 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   if (/bill|due|rent|upcoming/.test(s)) {
     const bills = tool<{ kind: string; name: string; amount: number; date: string; days_away: number }[]>('list_bills').filter((b) => b.kind === 'bill')
     const week = bills.filter((b) => b.days_away <= 7)
-    if (!bills.length) return { text: 'You have no bills set up yet. Add them on the Budget page.' }
+    if (!bills.length) return { text: 'You have no bills set up yet. Add them on My month.' }
     if (!week.length) return { text: `Nothing is due in the next 7 days. Next up is **${bills[0]!.name}, ${fmt(bills[0]!.amount)}**, on ${shortDate(bills[0]!.date)}.` }
     return {
-      text: `Due in the next 7 days:\n\n${week.map((b) => `- ${b.name}: **${fmt(b.amount)}**, ${shortDate(b.date)} (${inDays(b.days_away).toLowerCase()})`).join('\n')}\n\nThese are already set aside in your budget, so they don’t reduce what’s left to spend.`,
+      text: `Due in the next 7 days:\n\n${week.map((b) => `- ${b.name}: **${fmt(b.amount)}**, ${shortDate(b.date)} (${inDays(b.days_away).toLowerCase()})`).join('\n')}\n\nThese are already set aside in your budget, so they don’t reduce your spending money.`,
     }
   }
 
   // Groceries
   if (/grocer/.test(s)) {
     const g = tool<{ name: string; spent: number; left: number; monthly_limit: number }[]>('list_budgets').find((c) => c.name === 'Groceries')
-    if (!g) return { text: 'You don’t have a groceries category yet. You can add one on the Budget page.' }
-    return { text: `You’ve spent **${fmt(g.spent)}** of ${fmt(g.monthly_limit)} on groceries this month, with ${fmt(Math.max(0, g.left))} left.${g.left < 0 ? ' You’re over plan, so the extra comes out of flexible money.' : ''}` }
+    if (!g) return { text: 'You don’t have a groceries category yet. You can add one on My month.' }
+    return { text: `You’ve spent **${fmt(g.spent)}** of ${fmt(g.monthly_limit)} on groceries this month, with ${fmt(Math.max(0, g.left))} left.${g.left < 0 ? ' You’re over plan, so the extra comes out of your spending money.' : ''}` }
   }
 
   // Joint and net position
@@ -129,7 +129,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   // Bank inbox
   if (/bank|review|import|transaction/.test(s)) {
     const n = tool<unknown[]>('list_bank_inbox').length
-    return { text: n ? `You have **${n}** bank transaction${n > 1 ? 's' : ''} waiting on the Bank & imports page. Nothing counts until you include it.` : 'Nothing is waiting for review on the Bank & imports page.' }
+    return { text: n ? `You have **${n}** bank payment${n > 1 ? 's' : ''} waiting on Bank payments (More, then Payments from your bank). Nothing counts until you include it.` : 'Nothing is waiting on Bank payments.' }
   }
 
   // How am I doing?
@@ -138,12 +138,12 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     return {
       text:
         left < 0
-          ? `You’re **${fmt(-left)}** over your flexible money this month. Bills and essentials are still covered, but this comes out of savings unless you spend less for the rest of ${monthName(today)}.`
-          : `You have **${fmt(left)}** left to spend this month and **${fmt(Math.max(0, overview.left_this_week))}** left this week, with ${daysLeftInMonth(today)} days to go. Bills, essentials and savings are already set aside.`,
+          ? `You’re **${fmt(-left)}** over your spending money this month. Bills and essentials are still covered, but this comes out of savings unless you spend less for the rest of ${monthName(today)}.`
+          : `You have **${fmt(left)}** of spending money left this month and **${fmt(Math.max(0, overview.left_this_week))}** left this week, with ${daysLeftInMonth(today)} days to go. Bills, essentials and savings are already set aside.`,
     }
   }
 
   return {
-    text: 'In the example, I can help with a few things: what you have left to spend, whether you can afford something, bills due, groceries, goals, support payments, and logging spending like “I spent $20 on lunch”.\n\nCreate an account to ask me anything about your own money.',
+    text: 'In the example, I can help with a few things: how much spending money you have left, whether you can afford something, bills due, groceries, goals, support payments, and logging spending like “I spent $20 on lunch”.\n\nCreate an account to ask me anything about your own money.',
   }
 }

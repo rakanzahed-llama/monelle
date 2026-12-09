@@ -151,8 +151,8 @@ function Budget({ data, today }: { data: SharedData; today: IsoDate }) {
         {line('Bills', p.fixed)}
         {line('Groceries and transport', p.variable)}
         {line('Saving', p.savings)}
-        {line('Flexible money', p.flexibleAllowance)}
-        {line('Left to spend this month', s.leftThisMonth)}
+        {line('Spending money for the month', p.flexibleAllowance)}
+        {line('Spending money left', s.leftThisMonth)}
       </List>
       <h3 className="mt-4">This month by category</h3>
       <List>
@@ -203,7 +203,7 @@ function Accounts({ data }: { data: SharedData }) {
   }
   return (
     <Section title="What she owns and owes">
-      <Big small="her net position">{fmt(pos.net)}</Big>
+      <Big small="what’s hers, after what she owes">{fmt(pos.net)}</Big>
       <Muted>Only items marked as hers count. Joint and former partner items are shown separately.</Muted>
       <Grid>
         {group('mine', 'Hers')}

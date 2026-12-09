@@ -60,10 +60,10 @@ test.describe('bank inbox', () => {
     await signIn(page, email, password)
     // On phones it's under More in the bottom tab bar.
     if (info.project.name === 'mobile') await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^More/ }).click()
-    await page.getByRole('link', { name: 'Check new payments' }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('New payments')
+    await page.getByRole('link', { name: 'Payments from your bank' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank payments')
 
-    await page.getByLabel('Choose CSV file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: STATEMENT })
+    await page.getByLabel('Choose the file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: STATEMENT })
     await expect(page.getByRole('status')).toContainText('6 transactions added')
     await expect(page.getByRole('tab', { name: 'To review (6)' })).toBeVisible()
     await expect(page.getByText('Money in, not spending')).toBeVisible()
@@ -75,7 +75,7 @@ test.describe('bank inbox', () => {
     await noSideScroll(page)
 
     // Uploading the same file again adds nothing.
-    await page.getByLabel('Choose CSV file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: STATEMENT })
+    await page.getByLabel('Choose the file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: STATEMENT })
     await expect(page.getByRole('status')).toContainText('0 transactions added, 6 already here')
 
     // Include: it counts, and the vendor is remembered.
@@ -87,11 +87,11 @@ test.describe('bank inbox', () => {
 
     // Always skip this vendor.
     const venmo = page.getByTestId('bank-item').filter({ hasText: 'Venmo' })
-    await venmo.getByRole('button', { name: 'Always skip this vendor' }).click()
+    await venmo.getByRole('button', { name: 'Always skip this one' }).click()
     await expect(page.getByRole('status')).toContainText('Future transactions from Venmo will be skipped')
     await expect(page.getByText('Always skip Venmo')).toBeVisible()
     await page.getByRole('tab', { name: /Skipped/ }).click()
-    await expect(page.getByText('Transactions from this vendor are skipped.')).toBeVisible()
+    await expect(page.getByText('Payments to this place are always skipped.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Include this one' })).toBeVisible()
 
     // Accept all, then undo.
@@ -119,21 +119,21 @@ test.describe('bank inbox', () => {
 
     await page.getByRole('switch').check()
     await expect(page.getByRole('status')).toContainText('added automatically')
-    await page.getByLabel('Choose CSV file').setInputFiles({ name: 'more.csv', mimeType: 'text/csv', buffer: csv(["Luigi's Trattoria,-23", 'Brand New Shop,-9', 'Venmo payment to J. Doe,-25']) })
+    await page.getByLabel('Choose the file').setInputFiles({ name: 'more.csv', mimeType: 'text/csv', buffer: csv(["Luigi's Trattoria,-23", 'Brand New Shop,-9', 'Venmo payment to J. Doe,-25']) })
     await expect(page.getByRole('status')).toContainText('3 transactions added, 1 included automatically, 1 skipped by your rules')
     await page.getByRole('tab', { name: /Included/ }).click()
     await expect(page.getByText(/added automatically/)).toBeVisible()
 
     // A rule she writes herself.
-    await page.getByRole('button', { name: 'Add a rule' }).click()
-    await page.getByLabel('If the description contains').fill('brand new')
+    await page.getByRole('button', { name: 'Add one' }).click()
+    await page.getByLabel('If the payment name has the word').fill('brand new')
     await page.getByLabel('Then').selectOption({ label: 'Always skip it' })
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText('Always skip Brand New')).toBeVisible()
     await page.getByRole('button', { name: 'Remove rule for Brand New' }).click()
     await expect(page.getByText('Always skip Brand New')).toHaveCount(0)
 
-    await page.getByLabel('Choose CSV file').setInputFiles({ name: 'odd.csv', mimeType: 'text/csv', buffer: Buffer.from('When,What\n1,2') })
+    await page.getByLabel('Choose the file').setInputFiles({ name: 'odd.csv', mimeType: 'text/csv', buffer: Buffer.from('When,What\n1,2') })
     await expect(page.getByRole('heading', { name: 'Couldn’t read that file' })).toBeVisible()
     await expect(page.getByText('Found: When, What.')).toBeVisible()
     await page.getByRole('button', { name: 'OK' }).click()

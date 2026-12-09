@@ -2,7 +2,7 @@
  * Money words, explained: a plain-language glossary for Learn.
  * General information, written to work in any country, not legal, tax or financial
  * advice. Examples use round numbers and are worked out exactly. To be reviewed by a
- * family lawyer and a financial counsellor before launch.
+ * family lawyer and a financial counselor before launch.
  */
 
 export interface GlossaryTerm {
@@ -40,7 +40,7 @@ const TERMS: GlossaryTerm[] = [
   t('APR (annual percentage rate)', 'The yearly cost of borrowing, shown as a percentage. It includes interest and most fees, so it’s the fairest way to compare loans and cards.', {
     aka: ['annual percentage rate', 'interest rate'],
     example: 'A card with a 22.9% APR costs much more to carry a balance on than one with 9.9%.',
-    inMona: 'You can enter the rate on each debt in My financial life.',
+    inMona: 'You can enter the rate on each debt on What’s mine.',
     lesson: 'paying-down-high-interest-debt',
   }),
   t('APY (annual percentage yield)', 'What savings really earn in a year once interest earns interest too. Some countries call it AER.', {
@@ -56,10 +56,10 @@ const TERMS: GlossaryTerm[] = [
   t('Asset', 'Something you own that has money value: cash in the bank, savings, a retirement account, a car, a home.', {
     aka: ['assets'],
     example: '$2,200 in checking plus $4,500 in savings is $6,700 of assets.',
-    inMona: '“What you own” on My financial life.',
+    inMona: '“What you own” on What’s mine.',
   }),
   t('Authorized user', 'Someone allowed to use another person’s credit card. The card owner is responsible for the debt, but it can still show on the authorized user’s credit report.', {
-    aka: ['authorised user', 'additional cardholder'],
+    aka: ['authorized user', 'additional cardholder'],
     lesson: 'reading-your-credit-report',
   }),
   t('Balance', 'How much is in an account, or how much is still owed on a debt, at a moment in time.', {
@@ -76,12 +76,12 @@ const TERMS: GlossaryTerm[] = [
     aka: ['bonds', 'fixed income'],
   }),
   t('Budget', 'A plan for your money each month: what comes in, what must go out, what you save, and what’s left to choose how to spend.', {
-    inMona: 'Your budget is on the Budget page. The headline number on Home is what’s left to spend this month.',
+    inMona: 'Your budget is on My month. The big number on Home is the spending money you have left.',
     lesson: 'your-first-solo-budget',
   }),
   t('Child support', 'Regular money one parent pays toward the costs of raising their children. The amount is usually set by agreement or by a court or agency.', {
     aka: ['child maintenance'],
-    inMona: 'Add it as income on My financial life, marked as support, and record each payment.',
+    inMona: 'Add it as income on What’s mine, marked as support, and record each payment.',
     lesson: 'tracking-support-payments',
   }),
   t('Collateral', 'Something you promise a lender they can take if you don’t repay, such as the car for a car loan or the home for a mortgage.', {
@@ -113,7 +113,7 @@ const TERMS: GlossaryTerm[] = [
     example: 'Owing $1,500 on a card with a $5,000 limit is 30% utilization.',
   }),
   t('Debt', 'Money you owe and have to pay back: credit cards, loans, a mortgage, money borrowed from family.', {
-    inMona: '“What you owe” on My financial life. Minimum payments on your own debts are part of your fixed bills.',
+    inMona: '“What you owe” on What’s mine. Minimum payments on your own debts are part of your fixed bills.',
   }),
   t('Debt-to-income ratio', 'How much of your monthly income goes to debt payments. Lenders use it to decide whether you can afford more borrowing.', {
     aka: ['DTI'],
@@ -139,12 +139,12 @@ const TERMS: GlossaryTerm[] = [
     example: 'A home worth $300,000 with $220,000 left on the mortgage has $80,000 of equity.',
   }),
   t('Essentials', 'What you need to live and must pay each month: housing, utilities, insurance, groceries, transport and minimum debt payments.', {
-    inMona: 'Essentials are your fixed bills plus variable essentials on the Budget page.',
+    inMona: 'Essentials are your fixed bills plus groceries and transport on My month.',
     lesson: 'fixed-versus-variable-costs',
   }),
   t('Financial disclosure', 'In a separation or divorce, each person listing their income, assets and debts so a fair settlement can be worked out.', {
     aka: ['disclosure', 'financial statement', 'Form E'],
-    inMona: 'The lawyer summary PDF on My financial life gathers most of it.',
+    inMona: 'The lawyer summary PDF on What’s mine gathers most of it.',
     lesson: 'documents-to-gather',
   }),
   t('Fixed costs', 'Bills that are the same, or nearly, every month, like rent, insurance or a loan payment.', {
@@ -176,7 +176,7 @@ const TERMS: GlossaryTerm[] = [
     aka: ['interest rate'],
   }),
   t('Joint account', 'An account two people both own. Either can usually take money out, and both may be responsible for any overdraft.', {
-    inMona: 'Mark it Joint on My financial life. Joint items are shown separately and never counted in your net position.',
+    inMona: 'Mark it Joint on What’s mine. Joint items are shown separately and never counted as yours.',
     lesson: 'joint-accounts-during-separation',
   }),
   t('Joint and several liability', 'When two people borrow together, the lender can ask either one for the whole amount, not just “their half”, whatever was agreed between them.', {
@@ -187,7 +187,7 @@ const TERMS: GlossaryTerm[] = [
   t('Liability', 'Something you owe: a debt or a bill you’re responsible for. The opposite of an asset.', {
     aka: ['liabilities'],
     example: 'A $1,500 credit card balance and a $2,000 car loan are $3,500 of liabilities.',
-    inMona: '“What you owe” on My financial life.',
+    inMona: '“What you owe” on What’s mine.',
   }),
   t('Lien', 'A lender’s legal claim on something you own until a debt is paid, such as a car loan lien on the car.', {}),
   t('Liquid', 'How quickly something can become cash without losing value. A savings account is liquid; a house is not.', {
@@ -243,7 +243,7 @@ const TERMS: GlossaryTerm[] = [
   }),
   t('Variable costs', 'Essentials that change month to month, like groceries, fuel or transport.', {
     aka: ['variable expenses', 'variable essentials'],
-    inMona: 'Variable essentials on the Budget page. Spending past their limit comes out of your flexible money.',
+    inMona: 'Groceries and transport on My month. Spending past their limit comes out of your spending money.',
     lesson: 'fixed-versus-variable-costs',
   }),
 ]

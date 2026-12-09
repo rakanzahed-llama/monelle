@@ -27,7 +27,7 @@ export interface SpendWords {
 
 /**
  * Words for Home's spending card, for each state: fine, almost used up, used up and over,
- * this week or this month. Never "You can still spend" a negative number.
+ * this week or this month. Never a negative amount to spend.
  */
 export function spendWords(st: SpendStatus, o: { until: string; monthLeft: number; month: string; today: IsoDate }, fmt: (n: number) => string): SpendWords {
   const left = fmt(Math.max(0, o.monthLeft))
@@ -71,7 +71,7 @@ export function spendWords(st: SpendStatus, o: { until: string; monthLeft: numbe
   if (st.state === 'close')
     return {
       chip: 'Almost used',
-      label: 'You can still spend',
+      label: 'Spending money left',
       amount: fmt(st.left),
       over: false,
       under: o.until,
@@ -82,11 +82,11 @@ export function spendWords(st: SpendStatus, o: { until: string; monthLeft: numbe
     }
   return {
     chip: null,
-    label: 'You can still spend',
+    label: 'Spending money left',
     amount: fmt(st.left),
     over: false,
     under: o.until,
-    note: { before: 'That’s part of the ', strong: left, after: ` you have left to spend in ${o.month}.` },
+    note: { before: 'You have ', strong: left, after: ` left for the rest of ${o.month}.` },
   }
 }
 

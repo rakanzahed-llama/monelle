@@ -59,7 +59,7 @@ export function Helpers() {
     return (
       <Card id="helpers" className="scroll-mt-20">
         <h2>Trusted helpers</h2>
-        <Muted className="mt-1.5">With your own account, you can let a counsellor, lawyer or friend see the parts of Monelle you choose, read-only.</Muted>
+        <Muted className="mt-1.5">With your own account, you can let a counselor, lawyer or friend see the parts of Monelle you choose, read-only.</Muted>
       </Card>
     )
 
@@ -67,7 +67,7 @@ export function Helpers() {
     <Card data-testid="helpers" id="helpers" className="scroll-mt-20">
       <h2>Trusted helpers</h2>
       <Muted className="mt-1.5">
-        Let someone you trust, like a counsellor, lawyer or friend, see the parts of Monelle you choose. They can only look, never change anything, and they need two-step sign-in. You can remove them at any time.
+        Let someone you trust, like a counselor, lawyer or friend, see the parts of Monelle you choose. They can only look, never change anything, and they need two-step sign-in. You can remove them at any time.
       </Muted>
       <ul className="m-0 mt-2 list-none p-0">
         {helpers.map((h) => (

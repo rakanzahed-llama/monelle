@@ -4,7 +4,7 @@ import { BigSumCard } from '~/components/BigSumCard'
 import { useChecklist } from '~/components/useChecklist'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Icon } from '~/components/Icon'
-import { Alert, Bar, Card, Head, Row, Stack, btn } from '~/components/ui'
+import { Alert, Card, Head, Row, Stack, btn } from '~/components/ui'
 import { CREDIT_KEYS } from '~/lib/credit'
 import { CHECKLIST, checklistTip } from '~/lib/content'
 import { STEP_LINK, pathFor, thingsToSort } from '~/lib/path'
@@ -71,7 +71,7 @@ function Path() {
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold">Things to sort</span>
             <span className="block text-sm text-soft">
-              {things.done} of {things.total} done{things.next ? ` · next: ${lowerFirst(things.next)}` : ''}
+              {things.next ? `Next: ${lowerFirst(things.next)}` : 'All done'}
             </span>
           </span>
           <Icon name="chevron" size={16} strokeWidth={2} />
@@ -82,7 +82,7 @@ function Path() {
             <h2 id="things-title" className="text-[24px]">
               Things to sort
             </h2>
-            <p className="mt-1 text-[15px] text-soft">{loaded ? `${things.done} of ${things.total} done. One step at a time is enough.` : 'One step at a time is enough.'}</p>
+            <p className="mt-1 text-[15px] text-soft">{things.next ? `Next: ${lowerFirst(things.next)}. One step at a time is enough.` : 'One step at a time is enough.'}</p>
           </div>
           {tip && (
             <Alert tone="info">
@@ -94,30 +94,35 @@ function Path() {
               <p>We couldn’t load your progress. Please refresh.</p>
             </Alert>
           )}
-          <Card aria-hidden="true">
-            <Bar spent={things.done} limit={things.total} height={12} />
-          </Card>
+          {/* One group open at a time: the one with her next task. The rest stay folded. */}
           {CHECKLIST.map((p) => {
             const d = p.tasks.filter((t) => done.has(t.key)).length
             return (
-              <Card key={p.key}>
-                <Row>
-                  <h3 className="text-[17px] font-semibold">{p.title}</h3>
-                  <span className="text-sm text-soft">
-                    {d}/{p.tasks.length}
+              <details key={p.key} open={p.key === things.nextGroup} className="group rounded-[26px] bg-card p-5 shadow-card">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] font-semibold">{p.title}</span>
+                    <span className="block text-sm text-soft">{p.sub}</span>
                   </span>
-                </Row>
-                <p className="mt-1 mb-2 text-sm text-soft">{p.sub}</p>
-                {p.tasks.map((t) => {
-                  const on = done.has(t.key)
-                  return (
-                    <label key={t.key} className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-line py-3 first-of-type:border-t-0">
-                      <input type="checkbox" className="mt-0.5 size-[22px] flex-none accent-sage" checked={on} disabled={!loaded} onChange={(e) => toggle(t.key, e.target.checked)} />
-                      <span className={on ? 'text-soft line-through' : ''}>{t.text}</span>
-                    </label>
-                  )
-                })}
-              </Card>
+                  <span className="text-sm text-soft">
+                    {d} of {p.tasks.length}
+                  </span>
+                  <span className="text-soft transition-transform group-open:rotate-90" aria-hidden="true">
+                    <Icon name="chevron" size={16} strokeWidth={2} />
+                  </span>
+                </summary>
+                <div className="mt-2">
+                  {p.tasks.map((t) => {
+                    const on = done.has(t.key)
+                    return (
+                      <label key={t.key} className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-line py-3">
+                        <input type="checkbox" className="mt-0.5 size-[22px] flex-none accent-sage" checked={on} disabled={!loaded} onChange={(e) => toggle(t.key, e.target.checked)} />
+                        <span className={on ? 'text-soft line-through' : ''}>{t.text}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </details>
             )
           })}
           <Card data-testid="credit-card">

@@ -14,7 +14,7 @@ import { useChange, type HouseholdData, type Row as DbRow } from '~/lib/househol
 import { recordMatchOps, supportMatches } from '~/lib/support-actions'
 
 export const Route = createFileRoute('/_app/bank')({
-  head: () => ({ meta: [{ title: 'New payments · Monelle' }] }),
+  head: () => ({ meta: [{ title: 'Bank payments · Monelle' }] }),
   component: Bank,
 })
 
@@ -107,10 +107,10 @@ function Bank() {
 
   function addRule() {
     openForm({
-      title: 'Add a rule',
+      title: 'Sort a place for next time',
       sub: 'Applies to bank and statement transactions whose description contains your words.',
       fields: [
-        { key: 'match', label: 'If the description contains', placeholder: 'e.g. Netflix' },
+        { key: 'match', label: 'If the payment name has the word', placeholder: 'For example, Netflix' },
         { key: 'action', label: 'Then', type: 'select', value: 'skip', options: [['skip', 'Always skip it'], ...spendCats.map((c): [string, string] => [c.id, `Put it in ${c.name}`])] },
       ],
       onSave: (v) => {
@@ -193,7 +193,7 @@ function Bank() {
                 if (r) change(r.ops, { message: `Future transactions from ${r.name} will be skipped` })
               }}
             >
-              Always skip this vendor
+              Always skip this one
             </button>
           )}
         </>
@@ -203,13 +203,13 @@ function Bank() {
       const rule = ruleFor(rules, it.description, 'skip')
       return (
         <>
-          <span className="text-sm text-soft">Transactions from this vendor are skipped.</span>
+          <span className="text-sm text-soft">Payments to this place are always skipped.</span>
           <button type="button" className={btn('ghost', 'sm')} onClick={() => (change(includeThisOneOps(data, it), { message: 'Moved to review. Check the category and tap Include.' }), setTab('review'))}>
             Include this one
           </button>
           {rule && (
             <button type="button" className={linkBtn} onClick={() => change([{ kind: 'remove', list: 'bankRules', ids: [rule.id] }], { message: 'Rule removed' })}>
-              Stop skipping this vendor
+              Stop skipping these
             </button>
           )}
         </>
@@ -227,7 +227,7 @@ function Bank() {
 
   return (
     <>
-      <Head title="New payments" sub="Nothing counts until you say so." back={{ to: '/more' }} action={<AddSpendingButton />} />
+      <Head title="Bank payments" sub="Nothing counts until you tap Include." back={{ to: '/more' }} action={<AddSpendingButton />} />
       <Stack>
         <div role="tablist" aria-label="Bank transactions" className="grid grid-cols-3 gap-1 rounded-full bg-card p-1 shadow-card">
           {TABS.map(([t, label]) => (
@@ -289,11 +289,11 @@ function Bank() {
             )
           })}
           {items.length === 0 && (
-            <p className="rounded-[22px] bg-card px-5 py-4 text-soft shadow-card">{tab === 'review' ? (data.bankItems.length ? 'All caught up.' : 'Nothing to check yet. Tap Choose CSV file below to bring in a bank statement.') : 'Nothing here yet.'}</p>
+            <p className="rounded-[22px] bg-card px-5 py-4 text-soft shadow-card">{tab === 'review' ? (data.bankItems.length ? 'All caught up.' : 'Nothing to check yet. You can bring in payments from your bank below.') : 'Nothing here yet.'}</p>
           )}
           {tab === 'review' && ruleSkipped > 0 && (
             <p className="px-1 text-sm text-soft">
-              {ruleSkipped} from vendors you always skip went straight to Skipped.{' '}
+              {ruleSkipped} from places you always skip went straight to Skipped.{' '}
               <button type="button" className={linkBtn} onClick={() => setTab('skipped')}>
                 See them
               </button>
@@ -302,13 +302,20 @@ function Bank() {
         </div>
 
         <Card>
-          <h2>Import a bank file</h2>
-          <p className="mt-1.5 mb-3.5 text-[15px] text-soft">On your bank’s website, download this month’s statement as a CSV file. Then tap Choose CSV file. Only {month} payments are read, and each one waits here for you.</p>
+          <h2>Bring in payments from your bank</h2>
+          <p className="mt-1.5 text-[15px] text-soft">Only {month} payments are read, and each one waits here for you. Nothing counts until you tap Include.</p>
+          <ol className="mt-2.5 mb-3.5 grid list-decimal gap-1 pl-5 text-[15px]">
+            <li>On a computer, sign in to your bank’s website.</li>
+            <li>Open your account and look for <b className="font-semibold">Download</b> or <b className="font-semibold">Export</b> near your list of payments.</li>
+            <li>Choose the file type called <b className="font-semibold">CSV</b> and save it.</li>
+            <li>Come back here and tap <b className="font-semibold">Choose the file</b>.</li>
+          </ol>
+          <p className="mb-3.5 text-sm text-soft">Can’t find it? Many banks call it a statement download. Their help page or phone line can tell you where it is. Or just tap I spent something when you buy things.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btn('solid', 'sm')} onClick={() => fileRef.current?.click()}>
-              Choose CSV file
+              Choose the file
             </button>
-            <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose CSV file" onChange={(e) => void onFile(e)} />
+            <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose the file" onChange={(e) => void onFile(e)} />
             <button type="button" className={btn('ghost', 'sm')} onClick={() => void importText(sampleCsv(today), 'sample-statement.csv', data)}>
               Try a sample file
             </button>
@@ -320,14 +327,14 @@ function Bank() {
               checked={data.profile.auto_include_known_vendors}
               onChange={(e) =>
                 change([{ kind: 'profile', patch: { auto_include_known_vendors: e.target.checked } }], {
-                  message: e.target.checked ? 'Vendors you’ve included before will be added automatically' : 'Everything will wait for review',
+                  message: e.target.checked ? 'Places you’ve included before will be added automatically' : 'Everything will wait for review',
                   undoable: false,
                 })
               }
               className="relative h-7 w-[46px] flex-none cursor-pointer appearance-none rounded-full bg-track transition-colors checked:bg-sage after:absolute after:top-[3px] after:left-[3px] after:size-[22px] after:rounded-full after:bg-white after:transition-[left] checked:after:left-[21px] motion-reduce:after:transition-none"
             />
             <span>
-              <b className="font-semibold">Add automatically from vendors I’ve included before</b>
+              <b className="font-semibold">Add payments automatically from places I’ve included before</b>
               <br />
               <span className="text-sm text-soft">Everything else still waits for you here. You can undo any of them.</span>
             </span>
@@ -338,9 +345,9 @@ function Bank() {
 
         <Card>
           <Row>
-            <h2>Your Rules ({data.bankRules.length})</h2>
+            <h2>Places you’ve sorted ({data.bankRules.length})</h2>
             <button type="button" className={btn('ghost', 'sm')} onClick={addRule}>
-              Add a rule
+              Add one
             </button>
           </Row>
           {data.bankRules.length ? (
@@ -366,7 +373,7 @@ function Bank() {
               ))}
             </ul>
           ) : (
-            <p className="mt-1.5 text-sm text-soft">No rules yet. Monelle adds one when you skip or include a vendor, or you can add your own.</p>
+            <p className="mt-1.5 text-sm text-soft">Nothing yet. When you tap Always skip this one, or include a payment, Monelle remembers the place for next time.</p>
           )}
         </Card>
       </Stack>
@@ -374,7 +381,7 @@ function Bank() {
       <Sheet open={unreadable !== null} onClose={() => setUnreadable(null)} label="Couldn’t read that file">
         <h2>Couldn’t read that file</h2>
         <p className="mt-2 mb-4 text-soft">
-          Monelle needs columns for date, description and amount (or debit and credit).
+          This doesn’t look like a bank payments file. Monelle needs one with a date, a description and an amount for each payment. Try downloading it again and choose CSV.
           {unreadable?.length ? ` Found: ${unreadable.join(', ')}.` : ' The file looks empty.'}
         </p>
         <button type="button" className={btn()} onClick={() => setUnreadable(null)}>

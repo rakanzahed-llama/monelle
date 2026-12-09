@@ -11,7 +11,7 @@ import { SafetySettings } from '~/components/profile/SafetySettings'
 import { Helpers } from '~/components/profile/Helpers'
 import { Reminders } from '~/components/profile/Reminders'
 import { TwoStep } from '~/components/profile/TwoStep'
-import { Amt, Card, Field, Head, Pill, Row, Sheet, Stack, btn, inputCls } from '~/components/ui'
+import { Amt, Card, Field, Head, Sheet, Stack, btn, inputCls } from '~/components/ui'
 import { deleteMyAccount } from '~/lib/account.functions'
 import { getDemoChecklist, leaveDemo, resetDemo } from '~/lib/demo'
 import { downloadFile, summaryText, transactionsCsv } from '~/lib/export'
@@ -167,7 +167,7 @@ function Profile() {
               <Amt className="text-[17px] font-semibold">{fmt(spending.plan.income)} a month</Amt>
             </div>
             <div>
-              <p className="text-sm text-soft">Your net position</p>
+              <p className="text-sm text-soft">What’s yours, after what you owe</p>
               <Amt className="text-[17px] font-semibold">{fmt(pos.net)}</Amt>
             </div>
           </div>
@@ -190,10 +190,10 @@ function Profile() {
                 {pdf.busy === 'summary' ? 'Making PDF…' : 'Summary for my lawyer (PDF)'}
               </button>
               <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportCsv()} disabled={busy}>
-                Transactions (CSV)
+                My spending (spreadsheet)
               </button>
               <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportJson()} disabled={busy}>
-                Everything (JSON)
+                A full copy of my data
               </button>
               <button type="button" className={btn('plain', 'sm')} onClick={() => void copySummary()}>
                 Copy a summary
@@ -227,14 +227,6 @@ function Profile() {
             ))}
           </div>
         </section>
-
-        <Card>
-          <Row>
-            <h2 className="text-[17px] font-semibold [font-family:inherit]">AI assistants</h2>
-            <Pill tone="quiet">Coming later</Pill>
-          </Row>
-          <p className="mt-1.5 text-sm text-soft">Soon you’ll be able to let an assistant like Claude read your Monelle numbers and suggest changes. Suggestions will wait for your Confirm here, just like Ask Monelle.</p>
-        </Card>
 
         <Card>
           <h2 className="text-[17px] font-semibold [font-family:inherit]">Account</h2>

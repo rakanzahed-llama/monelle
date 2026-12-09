@@ -43,6 +43,19 @@ export function pathFor(d: HouseholdData, today: IsoDate, done: ReadonlySet<stri
   }
 }
 
+/** Each step as something to do, for "Your next step" on Home. */
+export const STEP_TODO: Record<JourneyStep['key'], string> = {
+  bills_covered: 'Make sure all your bills are covered',
+  own_account: 'Open a bank account in your own name',
+  one_month: 'Put one month of bills aside',
+  own_and_owe: 'Write down what you own and owe',
+  support_record: 'Record each support payment',
+  credit_check: 'Check your credit report',
+  full_cushion: 'Build your full safety cushion',
+  first_goal: 'Reach your first goal',
+  three_months: 'Stay inside your plan for 3 months',
+}
+
 /** Where each step's next action is. */
 export const STEP_LINK: Record<JourneyStep['key'], '/budget' | '/money' | '/goals' | '/support' | '/credit' | '/goals/new'> = {
   bills_covered: '/budget',
@@ -66,17 +79,21 @@ export interface ThingsToSort {
   total: number
   /** The next task to suggest, or null when all are done. */
   next: string | null
+  /** The group that task is in, to open it and keep the rest folded. */
+  nextGroup: string | null
 }
 
 export function thingsToSort(done: ReadonlySet<string>, involvement: string | null): ThingsToSort {
   const n = [...done].filter((k) => CHECKLIST_KEYS.has(k)).length
   let next: string | null = null
+  let nextGroup: string | null = null
   for (const key of phaseOrder(involvement)) {
     const task = CHECKLIST.find((p) => p.key === key)?.tasks.find((t) => !done.has(t.key))
     if (task) {
       next = task.text
+      nextGroup = key
       break
     }
   }
-  return { done: n, total: CHECKLIST_KEYS.size, next }
+  return { done: n, total: CHECKLIST_KEYS.size, next, nextGroup }
 }

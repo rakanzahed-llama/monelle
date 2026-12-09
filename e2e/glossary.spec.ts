@@ -21,7 +21,7 @@ test('money words: find a word, read it in plain language, and follow it to a le
   expect(overflow).toBeLessThanOrEqual(0)
   if (process.env.MONA_SHOTS) await page.screenshot({ path: `${process.env.MONA_SHOTS}/${info.project.name}-glossary.png` })
   await page.getByTestId('glossary-term').first().getByRole('link', { name: /Read more/ }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paying down high-interest debt')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paying off cards and loans that cost the most')
 
   // A word can be linked to directly.
   await page.goto('/learn/glossary#liability')

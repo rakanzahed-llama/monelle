@@ -23,9 +23,9 @@ All numbers come from one pure TypeScript module (`src/lib/finance.ts`). The UI,
 2. `essentials = sum(fixed limits) + sum(variable limits)`
 3. `savings = sum(monthly contribution of all savings goals)`
 4. `flexibleAllowance = income - essentials - savings`
-5. "Left to spend this month" = `flexibleAllowance - flexible spending this month`. This is the headline number.
+5. "Spending money left" = `flexibleAllowance - flexible spending this month`. This is the headline number. On screen, `flexibleAllowance` is always called **spending money**: never "flexible money", "free to spend", "everyday choices" or "left to spend".
 6. Weekly flexible budget = `max(0, flexibleAllowance) * 12 / 52`. Weeks start Monday. "Left this week" = weekly budget minus flexible spending since Monday (or since the 1st, whichever is later), never more than the month's remainder.
-7. A transaction reduces only its own category. Variable spending past its category limit spills into flexible money. It is never double counted.
+7. A transaction reduces only its own category. Variable spending past its category limit spills into spending money. It is never double counted.
 8. Ownership. Every account, debt and income has an owner: `mine`, `joint` or `former_partner`. The user's net position = assets owned `mine` minus debts owned `mine`. Joint items are shown in their own section and are NEVER counted in her net position. Former-partner items are recorded for reference only.
 9. Emergency fund target = `3 x essentials` by default. She can set her own target on Goals (stored in the emergency fund goal's `target_amount`); blank goes back to automatic. Progress = sum of balances of `savings` accounts owned `mine`.
 10. A joint bill is entered as her share. `split_pct` is kept for display only.
@@ -121,7 +121,7 @@ Text contrast is at least 4.5:1 in both modes. Cards use the shadow `0 10px 30px
 - Desktop: a sidebar in the same order, with the More items listed under the same groups.
 - **Quick exit**: a small "Exit" chip at the top right of every screen (`QuickExit.tsx`). Page titles leave room for it.
 - **Plus badge**: a small amber-ink "PLUS" pill beside a title or row, only on Plus features.
-- "Add spending" is available from Home, My month, Can I afford it?, What's mine and New payments.
+- "Add spending" is available from Home, My month, Can I afford it?, What's mine and Bank payments.
 
 ## Working rules
 - Work in the phases in `docs/BUILD_PLAN.md`. Finish, test and commit each phase before starting the next.

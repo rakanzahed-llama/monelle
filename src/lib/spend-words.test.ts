@@ -30,14 +30,14 @@ describe('spendWords', () => {
   })
 
   it('almost used: a chip and a gentle line', () => {
-    expect(spendWords(st({ state: 'close', left: 20 }), o, fmt)).toMatchObject({ chip: 'Almost used', label: 'You can still spend', amount: '$20.00' })
+    expect(spendWords(st({ state: 'close', left: 20 }), o, fmt)).toMatchObject({ chip: 'Almost used', label: 'Spending money left', amount: '$20.00' })
     expect(text(spendWords(st({ state: 'close', left: 20, month: 'close' }), { ...o, monthLeft: 60 }, fmt))).toBe('Only $60.00 is left for the rest of December. Going gently will help it last.')
   })
 
   it('a calm week has no chip', () => {
     const w = spendWords(st({}), o, fmt)
     expect(w.chip).toBeNull()
-    expect(text(w)).toBe('That’s part of the $300.00 you have left to spend in December.')
+    expect(text(w)).toBe('You have $300.00 left for the rest of December.')
   })
 
   it('headlines follow the same status', () => {
