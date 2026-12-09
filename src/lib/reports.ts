@@ -68,7 +68,7 @@ export const SUPPORT_STATUS_LABEL: Record<SupportEntryStatus, string> = {
 }
 
 const OWNER_LABEL: Record<Owner, string> = { mine: 'Mine', joint: 'Joint', former_partner: 'Former partner' }
-const BUCKET_LABEL: Record<Bucket, string> = { fixed: 'Fixed bills', variable: 'Variable essentials', flexible: 'Flexible spending' }
+const BUCKET_LABEL: Record<Bucket, string> = { fixed: 'Bills', variable: 'Groceries and transport', flexible: 'Spending money' }
 const ACCOUNT_LABEL: Record<string, string> = { checking: 'Checking', savings: 'Savings', retirement: 'Retirement', investment: 'Investment', property: 'Property', other: 'Other' }
 
 const displayName = (d: HouseholdData) => d.profile.first_name.trim() || 'Not given'
@@ -96,8 +96,8 @@ function expensesSection(d: HouseholdData, today: IsoDate): ReportSection {
   const pl = s.plan
   const blocks: ReportBlock[] = [
     p(
-      `Monthly plan: income ${money(pl.income)}; fixed bills ${money(pl.fixed)}; variable essentials ${money(pl.variable)}; ` +
-        `saving ${money(pl.savings)}; left for flexible spending ${money(pl.flexibleAllowance)}.` +
+      `Monthly plan: money in ${money(pl.income)}; bills ${money(pl.fixed)}; groceries and transport ${money(pl.variable)}; ` +
+        `saving ${money(pl.savings)}; left as spending money ${money(pl.flexibleAllowance)}.` +
         (pl.shortfall > 0 ? ` The plan is ${money(pl.shortfall)} short each month.` : ''),
     ),
     p('Joint bills show her share only. "Spent" is spending recorded so far this month.'),
@@ -129,7 +129,7 @@ function expensesSection(d: HouseholdData, today: IsoDate): ReportSection {
 
 function assetsSection(d: HouseholdData): ReportSection {
   const pos = position(toHousehold(d))
-  const blocks: ReportBlock[] = [p(`Her net position (items marked Mine only): ${money(pos.assets)} owned minus ${money(pos.debts)} owed = ${money(pos.net)}. Joint and former partner items are listed separately and not counted.`)]
+  const blocks: ReportBlock[] = [p(`What is hers (items marked Mine only): ${money(pos.assets)} owned minus ${money(pos.debts)} owed = ${money(pos.net)}. Joint and former partner items are listed separately and not counted.`)]
   const groups: [Owner, number, number][] = [
     ['mine', pos.assets, pos.debts],
     ['joint', pos.jointAssets, pos.jointDebts],
@@ -138,7 +138,7 @@ function assetsSection(d: HouseholdData): ReportSection {
   for (const [owner, assetTotal, debtTotal] of groups) {
     const accounts = d.accounts.filter((a) => a.owner === owner)
     const debts = d.debts.filter((x) => x.owner === owner)
-    blocks.push(h3(owner === 'mine' ? 'Mine' : owner === 'joint' ? 'Joint (not counted in her net position)' : 'Former partner (for reference only)'))
+    blocks.push(h3(owner === 'mine' ? 'Mine' : owner === 'joint' ? 'Joint (not counted as hers)' : 'Former partner (for reference only)'))
     if (!accounts.length && !debts.length) {
       blocks.push(p('Nothing recorded.'))
       continue

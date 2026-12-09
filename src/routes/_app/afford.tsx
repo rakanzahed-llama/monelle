@@ -31,7 +31,7 @@ function Afford() {
       <>
         {head}
         <Card>
-          <p className="text-soft">Add a spending category first. Open My month and tap Add an essential.</p>
+          <p className="text-soft">First add what you spend money on. Open My month and tap Add a grocery or transport cost.</p>
         </Card>
       </>
     )

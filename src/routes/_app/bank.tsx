@@ -21,7 +21,7 @@ export const Route = createFileRoute('/_app/bank')({
 type Item = DbRow<'bank_items'>
 type Tab = 'review' | 'included' | 'skipped'
 const TABS: [Tab, string][] = [
-  ['review', 'To review'],
+  ['review', 'To check'],
   ['included', 'Included'],
   ['skipped', 'Skipped'],
 ]
@@ -77,10 +77,10 @@ function Bank() {
   function addRows(rows: ImportedRow[], connectionId: string | null, d: HouseholdData, outsideMonth = 0) {
     const plan = importOps(d, rows, connectionId)
     setTab('review')
-    if (connectionId && !plan.added) return toast.show('You’re up to date. No new transactions.')
-    const parts = [`${plan.added} transaction${plan.added === 1 ? '' : 's'} added`]
-    if (plan.autoIncluded) parts.push(`${plan.autoIncluded} included automatically`)
-    if (plan.skippedByRule) parts.push(`${plan.skippedByRule} skipped by your rules`)
+    if (connectionId && !plan.added) return toast.show('You’re up to date. No new payments.')
+    const parts = [`${plan.added} payment${plan.added === 1 ? '' : 's'} added`]
+    if (plan.autoIncluded) parts.push(`${plan.autoIncluded} added to your budget by themselves`)
+    if (plan.skippedByRule) parts.push(`${plan.skippedByRule} skipped, as you asked`)
     if (plan.alreadyImported && !connectionId) parts.push(`${plan.alreadyImported} already here`)
     if (outsideMonth) parts.push(`${outsideMonth} outside ${month} left out`)
     if (!plan.ops.length) return toast.show(`${parts.join(', ')}.`)
@@ -101,23 +101,23 @@ function Bank() {
 
   function include(item: Item) {
     const ops = includeOps(data, item, item.suggested_category_id)
-    if (!ops) return toast.show('Choose a category first.')
+    if (!ops) return toast.show('Choose what it was for first.')
     change(ops, { message: `Included in ${catName(item.suggested_category_id)}` })
   }
 
   function addRule() {
     openForm({
-      title: 'Sort a place for next time',
-      sub: 'Applies to bank and statement transactions whose description contains your words.',
+      title: 'Tell Monelle what to do next time',
+      sub: 'For payments from your bank whose name has these words in it.',
       fields: [
         { key: 'match', label: 'If the payment name has the word', placeholder: 'For example, Netflix' },
-        { key: 'action', label: 'Then', type: 'select', value: 'skip', options: [['skip', 'Always skip it'], ...spendCats.map((c): [string, string] => [c.id, `Put it in ${c.name}`])] },
+        { key: 'action', label: 'Then', type: 'select', value: 'skip', options: [['skip', 'Always skip it'], ...spendCats.map((c): [string, string] => [c.id, `Count it as ${c.name}`])] },
       ],
       onSave: (v) => {
         const skip = v.action === 'skip'
         const ops = addRuleOps(data, String(v.match), skip ? 'skip' : 'categorize', skip ? null : String(v.action))
         if (typeof ops === 'string') return ops
-        change(ops, { message: 'Rule added' })
+        change(ops, { message: 'Saved. Monelle will do this next time.' })
       },
     })
   }
@@ -156,8 +156,8 @@ function Bank() {
                 Record as support
               </button>
             )}
-            <button type="button" className={btn('plain', 'sm')} onClick={() => change(skipOps(it), { message: 'Dismissed. It won’t count.' })}>
-              Dismiss
+            <button type="button" className={btn('plain', 'sm')} onClick={() => change(skipOps(it), { message: 'Skipped. It won’t count.' })}>
+              Skip
             </button>
           </>
         )
@@ -166,12 +166,12 @@ function Bank() {
       return (
         <>
           <select
-            aria-label={`Category for ${it.description}`}
+            aria-label={`What ${it.description} was for`}
             className="min-h-11 w-full rounded-[14px] border border-line bg-bg px-3 py-2 text-[15px]"
             value={it.suggested_category_id ?? ''}
             onChange={(e) => change(setCategoryOps(it, e.target.value))}
           >
-            {!spendCats.some((c) => c.id === it.suggested_category_id) && <option value="">Choose a category</option>}
+            {!spendCats.some((c) => c.id === it.suggested_category_id) && <option value="">Choose what it was for</option>}
             {spendCats.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -190,7 +190,7 @@ function Bank() {
               className={linkBtn}
               onClick={() => {
                 const r = alwaysSkipOps(data, it)
-                if (r) change(r.ops, { message: `Future transactions from ${r.name} will be skipped` })
+                if (r) change(r.ops, { message: `Payments to ${r.name} will be skipped from now on` })
               }}
             >
               Always skip this one
@@ -204,11 +204,11 @@ function Bank() {
       return (
         <>
           <span className="text-sm text-soft">Payments to this place are always skipped.</span>
-          <button type="button" className={btn('ghost', 'sm')} onClick={() => (change(includeThisOneOps(data, it), { message: 'Moved to review. Check the category and tap Include.' }), setTab('review'))}>
+          <button type="button" className={btn('ghost', 'sm')} onClick={() => (change(includeThisOneOps(data, it), { message: 'Moved to To check. Choose what it was for and tap Include.' }), setTab('review'))}>
             Include this one
           </button>
           {rule && (
-            <button type="button" className={linkBtn} onClick={() => change([{ kind: 'remove', list: 'bankRules', ids: [rule.id] }], { message: 'Rule removed' })}>
+            <button type="button" className={linkBtn} onClick={() => change([{ kind: 'remove', list: 'bankRules', ids: [rule.id] }], { message: 'Done. These will wait for you to check.' })}>
               Stop skipping these
             </button>
           )}
@@ -218,8 +218,8 @@ function Bank() {
     return (
       <>
         <Pill tone={it.status === 'included' ? 'ok' : 'warn'}>{it.status === 'included' ? `Counted in ${catName(it.suggested_category_id) ?? 'spending'}` : 'Not counted'}</Pill>
-        <button type="button" className={linkBtn} onClick={() => change(reopenOps(it), { message: 'Moved back to review' })}>
-          Move back to review
+        <button type="button" className={linkBtn} onClick={() => change(reopenOps(it), { message: 'Moved back to To check' })}>
+          Move back to To check
         </button>
       </>
     )
@@ -229,7 +229,7 @@ function Bank() {
     <>
       <Head title="Bank payments" sub="Nothing counts until you tap Include." back={{ to: '/more' }} action={<AddSpendingButton />} />
       <Stack>
-        <div role="tablist" aria-label="Bank transactions" className="grid grid-cols-3 gap-1 rounded-full bg-card p-1 shadow-card">
+        <div role="tablist" aria-label="Bank payments" className="grid grid-cols-3 gap-1 rounded-full bg-card p-1 shadow-card">
           {TABS.map(([t, label]) => (
             <button
               key={t}
@@ -327,7 +327,7 @@ function Bank() {
               checked={data.profile.auto_include_known_vendors}
               onChange={(e) =>
                 change([{ kind: 'profile', patch: { auto_include_known_vendors: e.target.checked } }], {
-                  message: e.target.checked ? 'Places you’ve included before will be added automatically' : 'Everything will wait for review',
+                  message: e.target.checked ? 'Places you’ve included before will be added automatically' : 'Everything will wait for you to check',
                   undoable: false,
                 })
               }
@@ -366,7 +366,7 @@ function Bank() {
                     )}
                     {r.learned && <span className="block text-[13px] text-soft">Learned from what you did</span>}
                   </span>
-                  <button type="button" className={linkBtn} aria-label={`Remove rule for ${r.display_name}`} onClick={() => change([{ kind: 'remove', list: 'bankRules', ids: [r.id] }], { message: 'Rule removed' })}>
+                  <button type="button" className={linkBtn} aria-label={`Remove rule for ${r.display_name}`} onClick={() => change([{ kind: 'remove', list: 'bankRules', ids: [r.id] }], { message: 'Done. These will wait for you to check.' })}>
                     Remove
                   </button>
                 </li>

@@ -180,7 +180,7 @@ function AddSpending({ amount, categoryId, note, onDone }: { amount?: number; ca
     return (
       <>
         {header}
-        <p className="mb-4 text-soft">Add a spending category first. Open My month and tap Add an essential.</p>
+        <p className="mb-4 text-soft">First add what you spend money on. Open My month and tap Add a grocery or transport cost.</p>
         <button className={btn()} onClick={onDone}>
           Close
         </button>

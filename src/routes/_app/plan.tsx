@@ -56,7 +56,7 @@ function LookAheadCard() {
       <BalanceChart weeks={la.weeks} start={start} />
       {la.firstShortDate ? (
         <p className="mt-2.5 text-base" role="status">
-          <b className="font-semibold text-rose">Money looks tight around {shortDate(la.firstShortDate)}.</b> On this plan, your balance could dip below $0 then. Lowest point: <b className="font-semibold">{fmt(la.lowest)}</b>. Moving a bill’s date, spending a little
+          <b className="font-semibold text-rose">Money looks tight around {shortDate(la.firstShortDate)}.</b> If things go as planned, you could run out of money around then. The lowest it gets: <b className="font-semibold">{fmt(la.lowest)}</b>. Moving a bill’s date, spending a little
           less that week, or calling the company early can help.
         </p>
       ) : (
@@ -65,7 +65,7 @@ function LookAheadCard() {
         </p>
       )}
       <div className="mt-3 max-w-[260px]">
-        <Field label="Starting from" htmlFor="la-start" info="The money you have today, usually what’s in your everyday account. Monelle fills in your own everyday accounts; change it if you like." hint={own ? undefined : 'Add your everyday account on What’s mine to start from it.'}>
+        <Field label="Starting from" htmlFor="la-start" info="The money you have today, usually what’s in your everyday account. Monelle fills this in from What’s mine. You can change it." hint={own ? undefined : 'Add your everyday account on What’s mine to start from it.'}>
           <input id="la-start" className={inputCls} type="number" inputMode="decimal" step="any" value={startText} onChange={(e) => setStartText(e.target.value)} />
         </Field>
       </div>
@@ -250,7 +250,7 @@ function WhatIfCard() {
             </Field>
           )}
           {choice === 'oneoff' && (
-            <Field label="A one-off amount" htmlFor="wi-oneoff" hint="Money in, like a settlement (use a minus sign for money out, like legal fees). It goes to your savings." info="A single amount, not monthly. It changes your savings and your net position, not your monthly budget.">
+            <Field label="Money in or out just once" htmlFor="wi-oneoff" hint="Money that comes in once, like a settlement. For money going out, like legal fees, put a minus sign first: -2000. It goes to your savings." info="Money that comes in or goes out just once, not every month. It changes your savings and what’s yours, not your monthly budget.">
               <input id="wi-oneoff" className={inputCls} type="number" inputMode="decimal" step="any" placeholder="0" value={oneOff} onChange={(e) => setOneOff(e.target.value)} />
             </Field>
           )}
@@ -297,7 +297,7 @@ function WhatIfCard() {
           </button>
         </div>
       )}
-      <p className="text-center text-[13px] text-soft">A projection from your plan, not a promise. Support only counts if it arrives.</p>
+      <p className="text-center text-[13px] text-soft">A guess based on your plan, not a promise. Child support only counts once it arrives.</p>
     </section>
   )
 }

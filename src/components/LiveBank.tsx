@@ -35,7 +35,7 @@ function loadPlaid(): Promise<NonNullable<Window['Plaid']>> {
 const FAILED: Record<string, string> = {
   not_plus: 'Connecting a bank is part of Monelle Plus.',
   not_set_up: 'Bank connections aren’t set up yet. Uploading a statement works the same way.',
-  not_ready: 'Your bank is still sending your transactions. Try again in a minute.',
+  not_ready: 'Your bank is still sending your payments. Try again in a minute.',
   already: 'That bank is already connected.',
   signed_out: 'Please sign in again.',
   failed: 'Something went wrong talking to your bank. Please try again.',
@@ -138,8 +138,8 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
         </Row>
         <Muted className="mt-1.5">
           {plus.active
-            ? 'Live connections are coming to Monelle Plus soon: your transactions will arrive by themselves and wait here for review. Until then, uploading a statement works the same way.'
-            : 'Coming soon with Monelle Plus: your transactions arrive by themselves and wait here for review. Uploading a statement stays free.'}
+            ? 'Live connections are coming to Monelle Plus soon: your payments will arrive by themselves and wait here for you to check. Until then, uploading a statement works the same way.'
+            : 'Coming soon with Monelle Plus: your payments arrive by themselves and wait here for you to check. Uploading a statement stays free.'}
         </Muted>
       </Card>
     )
@@ -152,7 +152,7 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
         <PlusBadge />
       </Row>
       <Muted className="mt-1.5">
-        Your transactions come in by themselves and wait here for you to review, just like a statement. You sign in to your bank on a secure screen from Plaid. Monelle never sees your bank
+        Your payments come in by themselves and wait here for you to check, just like a statement. You sign in to your bank on a secure screen from Plaid. Monelle never sees your bank
         password and can’t move money.
       </Muted>
 
@@ -164,7 +164,7 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
           <div className="mt-2 flex flex-wrap gap-2">
             {plus.active && (
               <button type="button" className={btn('solid', 'sm')} disabled={!!busy} onClick={() => void getNew(c)}>
-                {busy === c.id ? 'Checking…' : 'Get new transactions'}
+                {busy === c.id ? 'Checking…' : 'Get new payments'}
               </button>
             )}
             <button type="button" className={btn('ghost', 'sm')} disabled={!!busy} onClick={() => void disconnect(c)}>

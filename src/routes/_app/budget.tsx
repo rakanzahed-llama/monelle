@@ -19,7 +19,7 @@ export const Route = createFileRoute('/_app/budget')({
 })
 
 type Cat = DbRow<'budget_categories'>
-const NOUN: Record<Bucket, string> = { fixed: 'bill', variable: 'grocery or transport cost', flexible: 'spending category' }
+const NOUN: Record<Bucket, string> = { fixed: 'bill', variable: 'grocery or transport cost', flexible: 'type of spending' }
 /** Common costs for children, for a quick "Add" on My month. */
 const KIDS_COSTS: [string, Bucket][] = [
   ['Childcare', 'fixed'],
@@ -89,8 +89,8 @@ function Budget() {
       onDelete:
         c && !auto
           ? () => {
-              if (c.bucket !== 'fixed' && (spentOf(c.id)?.spent ?? 0) > 0) return 'This category has spending logged this month, so it can’t be removed yet.'
-              if (c.bucket !== 'fixed' && data.categories.filter((x) => x.bucket !== 'fixed').length < 2) return 'You need at least one spending category.'
+              if (c.bucket !== 'fixed' && (spentOf(c.id)?.spent ?? 0) > 0) return 'You’ve already spent money on this this month, so it can’t be removed yet. Try again next month.'
+              if (c.bucket !== 'fixed' && data.categories.filter((x) => x.bucket !== 'fixed').length < 2) return 'Keep at least one type of spending, so you have somewhere to put what you spend.'
               change([{ kind: 'delete', list: 'categories', id: c.id }], { message: 'Removed' })
             }
           : undefined,
@@ -150,7 +150,7 @@ function Budget() {
         })}
         {cs.length === 0 && <p className="py-2.5 text-sm text-soft">None yet.</p>}
         <button type="button" className={btn('ghost', 'sm', 'mt-2.5')} onClick={() => edit(null, b)}>
-          {b === 'fixed' ? 'Add a bill' : b === 'variable' ? 'Add an essential' : 'Add a category'}
+          {b === 'fixed' ? 'Add a bill' : b === 'variable' ? 'Add a grocery or transport cost' : 'Add a type of spending'}
         </button>
       </Card>
     )

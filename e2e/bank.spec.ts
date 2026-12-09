@@ -64,22 +64,22 @@ test.describe('bank inbox', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank payments')
 
     await page.getByLabel('Choose the file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: STATEMENT })
-    await expect(page.getByRole('status')).toContainText('6 transactions added')
-    await expect(page.getByRole('tab', { name: 'To review (6)' })).toBeVisible()
+    await expect(page.getByRole('status')).toContainText('6 payments added')
+    await expect(page.getByRole('tab', { name: 'To check (6)' })).toBeVisible()
     await expect(page.getByText('Money in, not spending')).toBeVisible()
     await expect(page.getByText('Looks like a move between your own accounts')).toBeVisible()
     await expect(page.getByText('Already counted as a bill in your budget')).toBeVisible()
-    await expect(page.getByLabel('Category for Fresh Market #214')).toHaveValue(/.+/)
-    await expect(page.getByLabel('Category for Fresh Market #214').locator('option:checked')).toHaveText('Groceries')
+    await expect(page.getByLabel('What Fresh Market #214 was for')).toHaveValue(/.+/)
+    await expect(page.getByLabel('What Fresh Market #214 was for').locator('option:checked')).toHaveText('Groceries')
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-bank.png`, fullPage: true })
     await noSideScroll(page)
 
     // Uploading the same file again adds nothing.
     await page.getByLabel('Choose the file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: STATEMENT })
-    await expect(page.getByRole('status')).toContainText('0 transactions added, 6 already here')
+    await expect(page.getByRole('status')).toContainText('0 payments added, 6 already here')
 
     // Include: it counts, and the vendor is remembered.
-    await page.getByLabel("Category for Luigi's Trattoria").selectOption({ label: 'Dining out' })
+    await page.getByLabel("What Luigi's Trattoria was for").selectOption({ label: 'Dining out' })
     await page.getByRole('button', { name: "Include Luigi's Trattoria" }).click()
     await expect(page.getByRole('status')).toContainText('Included in Dining out')
     await expect(page.getByRole('tab', { name: 'Included (1)' })).toBeVisible()
@@ -88,24 +88,24 @@ test.describe('bank inbox', () => {
     // Always skip this vendor.
     const venmo = page.getByTestId('bank-item').filter({ hasText: 'Venmo' })
     await venmo.getByRole('button', { name: 'Always skip this one' }).click()
-    await expect(page.getByRole('status')).toContainText('Future transactions from Venmo will be skipped')
+    await expect(page.getByRole('status')).toContainText('Payments to Venmo will be skipped from now on')
     await expect(page.getByText('Always skip Venmo')).toBeVisible()
     await page.getByRole('tab', { name: /Skipped/ }).click()
     await expect(page.getByText('Payments to this place are always skipped.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Include this one' })).toBeVisible()
 
     // Accept all, then undo.
-    await page.getByRole('tab', { name: /To review/ }).click()
+    await page.getByRole('tab', { name: /To check/ }).click()
     await page.getByRole('button', { name: /Accept Monelle’s suggestions/ }).click()
-    await expect(page.getByRole('tab', { name: 'To review (0)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'To check (0)' })).toBeVisible()
     await expect(page.getByText('All caught up.')).toBeVisible()
     await page.getByRole('button', { name: 'Undo' }).click()
-    await expect(page.getByRole('tab', { name: 'To review (4)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'To check (4)' })).toBeVisible()
 
     // Home says what's waiting; the spending she included shows on My month, marked as from the bank.
     await saved(page)
     await page.reload()
-    await expect(page.getByRole('tab', { name: 'To review (4)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'To check (4)' })).toBeVisible()
     await page.getByRole('link', { name: 'Home', exact: true }).click()
     await expect(page.getByText('4 new payments to check.')).toBeVisible()
     await page.getByRole('link', { name: 'My month', exact: true }).click()
@@ -120,7 +120,7 @@ test.describe('bank inbox', () => {
     await page.getByRole('switch').check()
     await expect(page.getByRole('status')).toContainText('added automatically')
     await page.getByLabel('Choose the file').setInputFiles({ name: 'more.csv', mimeType: 'text/csv', buffer: csv(["Luigi's Trattoria,-23", 'Brand New Shop,-9', 'Venmo payment to J. Doe,-25']) })
-    await expect(page.getByRole('status')).toContainText('3 transactions added, 1 included automatically, 1 skipped by your rules')
+    await expect(page.getByRole('status')).toContainText('3 payments added, 1 added to your budget by themselves, 1 skipped, as you asked')
     await page.getByRole('tab', { name: /Included/ }).click()
     await expect(page.getByText(/added automatically/)).toBeVisible()
 

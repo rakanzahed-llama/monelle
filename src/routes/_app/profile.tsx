@@ -115,9 +115,9 @@ function Profile() {
     try {
       const all = await everything(demo, data)
       downloadFile(`my-spending-${today}.csv`, transactionsCsv(all.transactions as HouseholdData['transactions'], all.categories as HouseholdData['categories']), 'text/csv;charset=utf-8')
-      toast.show('Transactions saved')
+      toast.show('Spending file saved. Look in your Downloads.')
     } catch {
-      toast.show('Couldn’t export right now. Please try again.')
+      toast.show('Couldn’t make the file right now. Please try again.')
     }
     setBusy(false)
   }
@@ -127,9 +127,9 @@ function Profile() {
     try {
       const all = await everything(demo, data)
       downloadFile(`my-data-for-another-app-${today}.json`, JSON.stringify({ exported: today, ...all }, null, 2), 'application/json')
-      toast.show('Everything saved')
+      toast.show('File saved. Look in your Downloads.')
     } catch {
-      toast.show('Couldn’t export right now. Please try again.')
+      toast.show('Couldn’t make the file right now. Please try again.')
     }
     setBusy(false)
   }
@@ -318,8 +318,8 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
   return (
     <>
       <h2>Delete my data</h2>
-      <p className="mt-2 text-soft">This permanently deletes your account and everything in it: your budget, spending, accounts, bank imports, checklist and conversations with Monelle. It can’t be undone.</p>
-      <p className="mt-2 text-sm text-soft">If you’d like a copy first, use Export your data.</p>
+      <p className="mt-2 text-soft">This deletes your account and everything in it, for good: your plan, spending, accounts, goals, child support record, payments from your bank, documents and conversations with Monelle. It can’t be undone.</p>
+      <p className="mt-2 text-sm text-soft">Want a copy first? Tap Cancel, then use Summary for my lawyer (PDF) under Your data.</p>
       <div className="mt-4">
         <Field label="Type DELETE to confirm" htmlFor="del">
           <input id="del" className={inputCls} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" />

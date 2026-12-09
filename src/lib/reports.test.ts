@@ -30,7 +30,7 @@ describe('lawyer summary', () => {
   it('groups assets and debts as Mine, Joint and Former partner, and keeps joint out of her net position', () => {
     const blocks = r.sections.find((s) => s.heading === 'Assets and debts')!.blocks
     const subheads = blocks.filter((b) => b.kind === 'h3').map((b) => (b as { text: string }).text)
-    expect(subheads).toEqual(['Mine', 'Joint (not counted in her net position)', 'Former partner (for reference only)'])
+    expect(subheads).toEqual(['Mine', 'Joint (not counted as hers)', 'Former partner (for reference only)'])
     const t = tables(r, 'Assets and debts')
     expect(t[0]?.total).toEqual(['Total assets', '', '', '$10,700.00'])
     expect(t[2]?.total).toEqual(['Total assets', '', '', '$4,000.00'])
