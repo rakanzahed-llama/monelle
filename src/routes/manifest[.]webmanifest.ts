@@ -12,7 +12,7 @@ export const Route = createFileRoute('/manifest.webmanifest')({
       GET: () => {
         const discreet = getCookie(DISCREET_COOKIE) === '1'
         const name = discreet ? NEUTRAL_NAME : APP_NAME
-        const icon = discreet ? 'notes' : 'mona'
+        const icon = discreet ? 'notes' : 'monelle'
         const manifest = {
           name: discreet ? NEUTRAL_NAME : 'Monelle: money, one step at a time',
           short_name: name,
@@ -25,7 +25,8 @@ export const Route = createFileRoute('/manifest.webmanifest')({
           icons: [
             { src: `/icons/${icon}-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
             { src: `/icons/${icon}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: `/icons/${icon}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            // The monogram's maskable version keeps the M and sun inside the safe circle Android crops to.
+            { src: discreet ? '/icons/notes-512.png' : '/icons/monelle-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         }
         return new Response(JSON.stringify(manifest), {

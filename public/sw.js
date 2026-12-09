@@ -17,7 +17,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: discreet ? '/icons/notes-192.png' : '/icons/mona-192.png',
+      icon: discreet ? '/icons/notes-192.png' : '/icons/monelle-192.png',
       tag: 'mona-reminder',
       data: { url: '/home' },
     }),

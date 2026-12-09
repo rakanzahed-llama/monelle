@@ -32,7 +32,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', href: APP_ICON, id: 'app-icon' },
-      { rel: 'apple-touch-icon', href: '/icons/mona-180.png' },
+      { rel: 'apple-touch-icon', href: '/icons/monelle-180.png' },
       { rel: 'manifest', href: '/manifest.webmanifest' },
     ],
     // Run before the first paint: quick exit, the app lock cover and discreet mode.

@@ -5,12 +5,15 @@
  * It's saved on her profile, and in a cookie on this device so the very first paint
  * (even the sign-in page) is already neutral.
  */
+import appIconSvg from '../../public/icons/monelle.svg?raw'
+
 export const DISCREET_COOKIE = 'mona_discreet'
 export const APP_NAME = 'Monelle'
 export const NEUTRAL_NAME = 'Notes'
 
 const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`)}`
-export const APP_ICON = svg('<rect width="64" height="64" rx="14" fill="#4e7a62"/><text x="32" y="44" font-family="Georgia,serif" font-size="36" text-anchor="middle" fill="#ffffff">M</text>')
+/** The Monelle monogram (docs/design/logo), inline so the tab icon never needs its own request. */
+export const APP_ICON = `data:image/svg+xml,${encodeURIComponent(appIconSvg.trim())}`
 export const NEUTRAL_ICON = svg('<rect width="64" height="64" rx="14" fill="#f2f2f2"/><rect x="16" y="14" width="32" height="38" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="2.5"/><path d="M22 25h20M22 32h20M22 39h13" stroke="#9a9a9a" stroke-width="2.5" stroke-linecap="round"/>')
 
 export const appName = (discreet: boolean) => (discreet ? NEUTRAL_NAME : APP_NAME)
@@ -30,7 +33,7 @@ export function setDiscreetCookie(on: boolean): void {
 export function applyDiscreet(on: boolean): void {
   document.documentElement.toggleAttribute('data-discreet', on)
   for (const link of document.querySelectorAll('link[rel~="icon"]')) link.setAttribute('href', on ? NEUTRAL_ICON : APP_ICON)
-  for (const link of document.querySelectorAll('link[rel="apple-touch-icon"]')) link.setAttribute('href', on ? '/icons/notes-180.png' : '/icons/mona-180.png')
+  for (const link of document.querySelectorAll('link[rel="apple-touch-icon"]')) link.setAttribute('href', on ? '/icons/notes-180.png' : '/icons/monelle-180.png')
   for (const meta of document.querySelectorAll('meta[name="apple-mobile-web-app-title"]')) meta.setAttribute('content', on ? NEUTRAL_NAME : APP_NAME)
   // A different address makes the browser fetch the manifest again (it follows the cookie).
   for (const link of document.querySelectorAll('link[rel="manifest"]')) link.setAttribute('href', on ? '/manifest.webmanifest?d=1' : '/manifest.webmanifest')

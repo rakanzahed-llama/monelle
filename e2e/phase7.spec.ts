@@ -63,7 +63,7 @@ test.describe('public pages, headers and the app manifest', () => {
     expect(JSON.stringify(neutral.icons)).not.toContain('mona')
     // React may add its own copy of a head tag the discreet script changed; every copy must be neutral.
     const values = (sel: string, attr: string) => page.locator(sel).evaluateAll((els, a) => els.map((e) => e.getAttribute(a)), attr)
-    await expect.poll(() => values('link[rel="apple-touch-icon"]', 'href')).not.toContain('/icons/mona-180.png')
+    await expect.poll(() => values('link[rel="apple-touch-icon"]', 'href')).not.toContain('/icons/monelle-180.png')
     expect(await values('link[rel="apple-touch-icon"]', 'href')).toContain('/icons/notes-180.png')
     await expect.poll(() => values('meta[name="apple-mobile-web-app-title"]', 'content')).not.toContain('Monelle')
     expect(await values('link[rel="manifest"]', 'href')).not.toContain('/manifest.webmanifest')
