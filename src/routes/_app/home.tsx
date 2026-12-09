@@ -3,8 +3,10 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useSheets } from '~/components/Sheets'
 import { Icon, type IconName } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Alert, Bar, Card, Disclaimer, Stack, btn } from '~/components/ui'
-import { daysBetween, planShortfallMessage, shortfallWarning, sumMoney, supportState, supportStatusFor, upcoming, weekEnd, weekMood, type WeekMood } from '~/lib/finance'
+import { Alert, Bar, Card, Disclaimer, Pill, Stack, btn } from '~/components/ui'
+import { daysBetween, planShortfallMessage, shortfallWarning, spendStatus, sumMoney, supportState, supportStatusFor, upcoming, weekEnd } from '~/lib/finance'
+import { spendHeadline, spendWords } from '~/lib/spend-words'
+import { WhatHappened } from '~/components/WhatHappened'
 import { formatMoney as fmt } from '~/lib/format'
 import { inDays, monthName, ordinal, shortDate } from '~/lib/dates'
 import { useChange } from '~/lib/household'
@@ -19,13 +21,6 @@ export const Route = createFileRoute('/_app/home')({
   head: () => ({ meta: [{ title: 'Home · Mona' }] }),
   component: Home,
 })
-
-/** One encouraging line, chosen from how her week is going (DESIGN.md 4.1). */
-const HEADLINE: Record<WeekMood, string> = {
-  on_track: 'You’re doing well this week.',
-  tight: 'A careful week. You’ve got this.',
-  over: 'This week ran over. Here’s how the month still works.',
-}
 
 /** "Good morning" from her own clock; the server (which can't know her time) says "Hello". */
 function useGreeting(): string {
@@ -96,6 +91,8 @@ function Home() {
   const shortfall = shortfallWarning(p)
   const end = weekEnd(today)
   const until = end === today ? 'today' : new Date(`${end}T00:00:00`).getDay() === 0 ? 'until Sunday' : `until ${shortDate(end)}`
+  const st = spendStatus(s)
+  const words = spendWords(st, { until, monthLeft: s.leftThisMonth, month: monthName(today), today }, fmt)
 
   // "Good to know": at most three short items, the ones that need her first.
   const notes: ReactNode[] = []
@@ -174,7 +171,7 @@ function Home() {
             {greeting}
             {name ? `, ${name}` : ''}
           </p>
-          <h1 className="mt-0.5">{shortfall ? 'Let’s get your plan working.' : HEADLINE[weekMood(s)]}</h1>
+          <h1 className="mt-0.5">{shortfall ? 'Let’s get your plan working.' : spendHeadline(st)}</h1>
         </div>
 
         {shortfall && (
@@ -191,14 +188,29 @@ function Home() {
         )}
 
         <Card className="rounded-[28px] px-[22px]" data-testid="spend-card">
-          <p className="text-[17px] text-soft">You can still spend</p>
-          <p className="soft text-[60px] leading-[1.05]" data-testid="left-week">
-            {fmt(s.leftThisWeek)}
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[17px] text-soft" data-testid="spend-label">
+              {words.label}
+            </p>
+            {words.chip && <Pill tone={words.over ? 'over' : 'warn'}>{words.chip}</Pill>}
+          </div>
+          <p className={`soft text-[60px] leading-[1.05] ${words.over ? 'text-rose' : ''}`} data-testid="left-week">
+            {words.amount}
           </p>
-          <p className="text-[17px] text-soft">{until}</p>
-          <Bar spent={s.weekSpent} limit={s.weekly} />
+          {words.under && <p className="text-[17px] text-soft">{words.under}</p>}
+          {st.scope === 'month' ? (
+            <Bar spent={s.flexibleSpent} limit={p.flexibleAllowance} tone={st.state === 'over' ? 'over' : 'ahead'} />
+          ) : (
+            <Bar spent={s.weekSpent} limit={s.weekly} tone={st.state === 'over' ? 'over' : st.state === 'ok' ? 'ok' : 'ahead'} />
+          )}
           <p className="text-[15px] text-soft">
-            That’s part of the <b className="font-semibold text-ink" data-testid="left-month">{fmt(s.leftThisMonth)}</b> you have left to spend in {monthName(today)}.
+            {words.note.before}
+            {words.note.strong && (
+              <b className="font-semibold text-ink" data-testid="left-month">
+                {words.note.strong}
+              </b>
+            )}
+            {words.note.after}
           </p>
           <Breakdown title="How is this worked out?">
             <Line label="Money coming in" value={fmt(p.income)} />
@@ -217,6 +229,8 @@ function Home() {
             See my month
           </Link>
         </Card>
+
+        {(st.month === 'over' || st.month === 'spent') && <WhatHappened view={view} compact />}
 
         <CheckinCard view={view} />
 

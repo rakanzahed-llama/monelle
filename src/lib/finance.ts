@@ -376,6 +376,83 @@ export function paceStatus(spent: number, limit: number, today: IsoDate): PaceSt
   return 'ok'
 }
 
+/** Under this share of the budget left counts as "almost used up". */
+export const CLOSE_SHARE = 0.2
+
+export type SpendState = 'ok' | 'close' | 'spent' | 'over'
+
+export interface SpendStatus {
+  /** Which number tells the story: the month when it's used up or over, otherwise this week. */
+  scope: 'week' | 'month'
+  state: SpendState
+  /** What's left in that scope, never below 0. */
+  left: number
+  /** How far past it she went, or 0. */
+  overBy: number
+  /** The budget for that scope: the weekly budget, or the month's flexible money. */
+  budget: number
+  /** How the month itself stands, even when the week tells the story. */
+  month: SpendState
+}
+
+function stateOf(left: number, budget: number): SpendState {
+  const l = toCents(left)
+  if (l < 0) return 'over'
+  if (l === 0) return 'spent'
+  if (l < toCents(budget) * CLOSE_SHARE) return 'close'
+  return 'ok'
+}
+
+/**
+ * Where her spending money stands, for Home and My month. The month comes first: once the
+ * month's flexible money is used up or over, that's the story, not the week. Otherwise the
+ * week: over its share, used up, almost used up (under 20% left) or fine. A plan that is
+ * short each month (rule 11) has its own warning, so this only looks at spending.
+ */
+export function spendStatus(s: Pick<MonthSpending, 'plan' | 'leftThisMonth' | 'weekly' | 'weekSpent' | 'leftThisWeek'>): SpendStatus {
+  const allowance = Math.max(0, s.plan.flexibleAllowance)
+  const month = stateOf(s.leftThisMonth, allowance)
+  if (month === 'over' || month === 'spent') return { scope: 'month', state: month, left: Math.max(0, s.leftThisMonth), overBy: Math.max(0, -s.leftThisMonth), budget: allowance, month }
+  const weekLeft = sumMoney([s.weekly, -s.weekSpent])
+  const week = stateOf(weekLeft, s.weekly)
+  // When the month has less left than the week's share, the month's number is the honest one.
+  const left = Math.min(Math.max(0, weekLeft), s.leftThisMonth)
+  return { scope: 'week', state: week === 'ok' && month === 'close' ? 'close' : week, left, overBy: Math.max(0, -weekLeft), budget: s.weekly, month }
+}
+
+export interface OverspendCause {
+  categoryId: string
+  bucket: Bucket
+  spent: number
+  limit: number
+  /** Past its own budget: flexible categories by their limit, groceries or transport by their overspill. */
+  overBy: number
+}
+
+export interface OverspendCauses {
+  /** Categories past their own budget, most over first. */
+  categories: OverspendCause[]
+  /** Her everyday choices ask for more than the flexible money there is (their limits add up to more). */
+  planOverBy: number
+  /** The biggest flexible payments this month, to check they're right (a bill or a transfer counted by mistake). */
+  biggest: Transaction[]
+}
+
+/** Why the month's flexible money ran low or over: which budgets went past their limit, and the biggest payments. */
+export function overspendCauses(h: Household, today: IsoDate, n = 3): OverspendCauses {
+  const s = monthSpending(h, today)
+  const categories = s.categories
+    .map((c) => ({ categoryId: c.categoryId, bucket: c.bucket, spent: c.spent, limit: c.limit, overBy: c.bucket === 'variable' ? c.overspill : c.bucket === 'flexible' ? Math.max(0, sumMoney([c.spent, -c.limit])) : 0 }))
+    .filter((c) => c.overBy > 0)
+    .sort((a, b) => b.overBy - a.overBy)
+  const flexIds = new Set(h.categories.filter((c) => c.bucket === 'flexible').map((c) => c.id))
+  const biggest = monthTransactions(h.transactions, today)
+    .filter((t) => flexIds.has(t.categoryId))
+    .sort((a, b) => b.amount - a.amount || b.spentOn.localeCompare(a.spentOn))
+    .slice(0, n)
+  return { categories, planOverBy: Math.max(0, s.plan.flexibleOverAssigned), biggest }
+}
+
 // ---------------------------------------------------------------- ownership (rule 8)
 
 export interface Position {

@@ -4,7 +4,9 @@ import { useSheets, type FormValues } from '~/components/Sheets'
 import { Icon } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Bar, Card, Disclaimer, GroupLabel, Head, OwnerPill, Pill, Row, Stack, btn } from '~/components/ui'
-import { daysLeftInMonth, fullBillAmount, monthStart, paceStatus, planShortfallMessage, roundMoney, shortfallWarning, sumMoney, type Bucket } from '~/lib/finance'
+import { daysLeftInMonth, fullBillAmount, monthStart, paceStatus, planShortfallMessage, roundMoney, shortfallWarning, spendStatus, sumMoney, type Bucket } from '~/lib/finance'
+import { nextMonthStart } from '~/lib/spend-words'
+import { WhatHappened } from '~/components/WhatHappened'
 import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
 import { monthName, ordinal, shortDate } from '~/lib/dates'
@@ -113,7 +115,7 @@ function Budget() {
                       : `${fmt(c.monthly_limit)} a month, due on the ${ordinal(c.due_day ?? 1)}`
                   : (
                       <>
-                        {fmt(sp)} spent of your <b className="font-semibold text-ink">{fmt(c.monthly_limit)}</b> budget · {fmt(cs2?.left ?? c.monthly_limit)} left
+                        {fmt(sp)} spent of your <b className="font-semibold text-ink">{fmt(c.monthly_limit)}</b> budget · {(cs2?.left ?? 0) < 0 ? `${fmt(-(cs2?.left ?? 0))} over` : `${fmt(cs2?.left ?? c.monthly_limit)} left`}
                       </>
                     )}
               </div>
@@ -134,7 +136,20 @@ function Budget() {
   const gap = p.flexibleOverAssigned
   const daysLeft = daysLeftInMonth(today)
   const pace = paceStatus(s.flexibleSpent, p.flexibleAllowance, today)
-  const paceLine = p.flexibleAllowance < 0 ? 'Your plan needs a change before there’s money to spend freely.' : pace === 'ok' ? 'Right on pace. Nicely done.' : pace === 'ahead' ? 'A little ahead of pace. Going gently for a few days will help the month last.' : 'This month ran over. Your bills and essentials are still set aside.'
+  const month = spendStatus(s).month
+  const allowance = Math.max(0, p.flexibleAllowance)
+  const paceLine =
+    p.flexibleAllowance < 0
+      ? 'Your plan needs a change before there’s money to spend freely.'
+      : month === 'over'
+        ? `You’ve spent ${fmt(s.flexibleSpent)} of ${fmt(allowance)}. What happened is just below.`
+        : month === 'spent'
+          ? `It’s all used. Spending money starts again on ${nextMonthStart(today)}.`
+          : month === 'close'
+            ? `Almost used. Only ${fmt(s.leftThisMonth)} is left, so going gently will help it last.`
+            : pace === 'ok'
+              ? 'Right on pace. Nicely done.'
+              : 'A little ahead of pace. Going gently for a few days will help the month last.'
   const bills = data.categories.filter((c) => c.bucket === 'fixed' && c.monthly_limit > 0)
   const billsPaid = bills.filter((c) => (spentOf(c.id)?.spent ?? 0) >= c.monthly_limit).length
   const variable = s.categories.filter((c) => c.bucket === 'variable')
@@ -163,14 +178,35 @@ function Budget() {
       <Head title="My month" sub={`${monthName(today)} · ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go`} />
       <Stack className="max-w-[640px]">
         <Card className="rounded-[28px] px-[22px]" data-testid="month-hero">
-          <p className="text-base text-soft">Free to spend this month</p>
-          <div className="flex flex-wrap items-baseline gap-2">
-            <p className="soft text-[48px] leading-[1.1]">{fmt(s.leftThisMonth)}</p>
-            <p className="text-base text-soft">of {fmt(Math.max(0, p.flexibleAllowance))}</p>
-          </div>
-          <Bar spent={s.flexibleSpent} limit={p.flexibleAllowance} today={today} pace />
-          <p className="text-[15px] text-sage-dark">{paceLine}</p>
+          {month === 'over' ? (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-base text-soft">This month ran over by</p>
+                <Pill tone="over">Over this month</Pill>
+              </div>
+              <p className="soft text-[48px] leading-[1.1] text-rose" data-testid="month-left">
+                {fmt(-s.leftThisMonth)}
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-base text-soft">Free to spend this month</p>
+                {month !== 'ok' && p.flexibleAllowance >= 0 && <Pill tone="warn">{month === 'spent' ? 'All used' : 'Almost used'}</Pill>}
+              </div>
+              <div className="flex flex-wrap items-baseline gap-2">
+                <p className="soft text-[48px] leading-[1.1]" data-testid="month-left">
+                  {fmt(Math.max(0, s.leftThisMonth))}
+                </p>
+                <p className="text-base text-soft">of {fmt(allowance)}</p>
+              </div>
+            </>
+          )}
+          <Bar spent={s.flexibleSpent} limit={p.flexibleAllowance} today={today} pace={month === 'ok'} tone={month === 'over' ? 'over' : month === 'ok' ? undefined : 'ahead'} />
+          <p className={`text-[15px] ${month === 'ok' ? 'text-sage-dark' : 'text-ink'}`}>{paceLine}</p>
         </Card>
+
+        <WhatHappened view={view} />
 
         {shortfallWarning(p) && (
           <Alert tone="over">
@@ -200,7 +236,7 @@ function Budget() {
             </>,
             `${fmt(varLeft)} left`,
           )}
-          {summaryRow('#plan-flexible', 'Everyday choices', `${fmt(s.flexibleSpent)} spent so far`, fmt(Math.max(0, p.flexibleAllowance)))}
+          {summaryRow('#plan-flexible', 'Everyday choices', `${fmt(s.flexibleSpent)} of ${fmt(allowance)} spent`, s.leftThisMonth < 0 ? `${fmt(-s.leftThisMonth)} over` : `${fmt(s.leftThisMonth)} left`)}
           <Link to="/goals" className="flex min-h-[56px] items-center gap-3 py-3 text-ink no-underline">
             <span className="min-w-0 flex-1">
               <span className="block text-base">Saving for your goals</span>

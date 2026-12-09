@@ -137,8 +137,8 @@ export function Row({ className, ...p }: ComponentProps<'div'>) {
 }
 
 /** Progress bar. With `today`, colours by pace and can show the even-pace marker. */
-export function Bar({ spent, limit, today, pace, height = 12 }: { spent: number; limit: number; today?: IsoDate; pace?: boolean; height?: number }) {
-  const status = today ? paceStatus(spent, limit, today) : 'ok'
+export function Bar({ spent, limit, today, pace, height = 12, tone }: { spent: number; limit: number; today?: IsoDate; pace?: boolean; height?: number; tone?: 'ok' | 'ahead' | 'over' }) {
+  const status = tone ?? (today ? paceStatus(spent, limit, today) : 'ok')
   const pct = Math.min(100, limit > 0 ? (spent / limit) * 100 : spent > 0 ? 100 : 0)
   return (
     <div className="relative mt-3 mb-2 rounded-full bg-track" style={{ height }}>
