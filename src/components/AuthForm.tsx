@@ -99,7 +99,9 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
     if (err) {
       // Keep the message general so it doesn't reveal whether an account exists.
       if (err.status === 429) setError('Too many tries in a short time. Please wait a few minutes and try again.')
-      else setError(mode === 'login' ? 'That email and password don’t match. Please try again.' : signupError(err.message))
+      // Supabase only says "not confirmed" once the password is right.
+      else if (mode === 'login' && err.code === 'email_not_confirmed') setError('Please confirm your email first. Open the email from Monelle and tap the link inside, then sign in here.')
+      else setError(mode === 'login' ? 'That email and password don’t match. Check for a typo, or tap Forgot your password? to choose a new one.' : signupError(err.message))
       return
     }
     if (!data.session) {
@@ -181,7 +183,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
           </>
         ) : (
           <>
-            New here? <Link to="/signup" search={{ next }}>Create an account</Link>
+            New to Monelle? <Link to="/signup" search={{ next }}>Create an account</Link>
           </>
         )}
       </p>

@@ -15,7 +15,7 @@ export const Route = createFileRoute('/login')({
 function Login() {
   const { next } = Route.useSearch()
   return (
-    <AuthShell title="Welcome back" sub={next ? 'Sign in to see what was shared with you.' : 'Sign in to see where things stand.'}>
+    <AuthShell title="Welcome back" sub={next ? 'Sign in to see what was shared with you.' : 'Use the email and password you chose when you made your account.'}>
       <AuthForm mode="login" next={next} />
     </AuthShell>
   )
