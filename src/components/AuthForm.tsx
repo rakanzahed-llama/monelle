@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
+import { Logo } from '~/components/Logo'
 import { leaveDemo } from '~/lib/demo'
 import { nextPath, type NextPlace } from '~/lib/next'
 import { getBrowserSupabase } from '~/lib/supabase/client'
@@ -29,6 +30,7 @@ export function AuthShell({ title, sub, back = '/', children }: { title: string;
   return (
     <main className="grid min-h-screen justify-items-center px-5 pt-[calc(30px+env(safe-area-inset-top))] pb-10 md:pt-16">
       <div className="flex w-full max-w-[440px] flex-col">
+        <Logo className="mb-5" />
         <div className="flex items-center gap-3">
           <Link to={back} aria-label="Back" className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">

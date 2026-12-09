@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { LegalLinks } from '~/components/LegalPage'
+import { Logo } from '~/components/Logo'
 import { btn } from '~/components/ui'
 
 export const Route = createFileRoute('/')({
@@ -21,7 +22,7 @@ function Landing() {
         </svg>
       </div>
       <div className="relative -mt-8 flex flex-1 flex-col gap-3.5 rounded-t-[32px] bg-bg px-6 pt-8 pb-[calc(34px+env(safe-area-inset-bottom))]">
-        <p className="soft text-[22px] text-sage">Monelle</p>
+        <Logo />
         <h1 className="text-[38px] leading-[1.08]">Money, calmly. On your own terms.</h1>
         <p className="text-[17px] leading-[1.45] text-soft">For women managing money on their own after a big change. One small step at a time.</p>
         <div className="min-h-4 flex-1" />

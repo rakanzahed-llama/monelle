@@ -127,3 +127,8 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 
 
 /* App lock: hide everything but quick exit and the unlock screen until she unlocks. */
 html[data-locked] body > :not([data-quick-exit]):not(#app-lock):not(script) { visibility: hidden !important; }
+
+/* The logo (Logo.tsx): in discreet mode, no icon and the neutral name. */
+.brand-neutral { display: none; }
+html[data-discreet] .brand-icon, html[data-discreet] .brand-name { display: none; }
+html[data-discreet] .brand-neutral { display: inline; }

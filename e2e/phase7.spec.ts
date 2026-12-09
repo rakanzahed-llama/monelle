@@ -60,7 +60,10 @@ test.describe('public pages, headers and the app manifest', () => {
     await ready(page)
     const neutral = await page.evaluate(async () => (await fetch('/manifest.webmanifest')).json())
     expect(neutral).toMatchObject({ name: 'Notes', short_name: 'Notes' })
-    expect(JSON.stringify(neutral.icons)).not.toContain('mona')
+    expect(JSON.stringify(neutral.icons)).not.toContain('monelle')
+    // The logo on the sign-in page: no icon, and the neutral name.
+    await expect(page.getByTestId('logo')).toHaveText('Notes', { useInnerText: true })
+    await expect(page.getByTestId('logo').locator('img')).toBeHidden()
     // React may add its own copy of a head tag the discreet script changed; every copy must be neutral.
     const values = (sel: string, attr: string) => page.locator(sel).evaluateAll((els, a) => els.map((e) => e.getAttribute(a)), attr)
     await expect.poll(() => values('link[rel="apple-touch-icon"]', 'href')).not.toContain('/icons/monelle-180.png')
