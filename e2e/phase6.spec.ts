@@ -234,13 +234,13 @@ test.describe('checklist, profile and delete my data', () => {
     const csv = page.waitForEvent('download')
     await page.getByRole('button', { name: 'My spending (spreadsheet)' }).click()
     const file = await csv
-    expect(file.suggestedFilename()).toBe('mona-transactions.csv')
+    expect(file.suggestedFilename()).toMatch(/^my-spending-\d{4}-\d{2}-\d{2}\.csv$/)
     const text = readFileSync((await file.path())!, 'utf8')
     expect(text.split('\r\n')[0]).toBe('date,category,bucket,amount,note,source')
     expect(text).toContain(",Groceries,variable,12.5,'=SUM(A1),Added by you")
 
     const json = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'A full copy of my data' }).click()
+    await page.getByRole('button', { name: 'download everything as a technical file' }).click()
     const all = JSON.parse(readFileSync((await (await json).path())!, 'utf8'))
     expect(all.profile.first_name).toBe('Dee')
     expect(all.transactions).toHaveLength(1)

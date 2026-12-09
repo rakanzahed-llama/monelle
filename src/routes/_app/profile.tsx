@@ -114,7 +114,7 @@ function Profile() {
     setBusy(true)
     try {
       const all = await everything(demo, data)
-      downloadFile('mona-transactions.csv', transactionsCsv(all.transactions as HouseholdData['transactions'], all.categories as HouseholdData['categories']), 'text/csv;charset=utf-8')
+      downloadFile(`my-spending-${today}.csv`, transactionsCsv(all.transactions as HouseholdData['transactions'], all.categories as HouseholdData['categories']), 'text/csv;charset=utf-8')
       toast.show('Transactions saved')
     } catch {
       toast.show('Couldn’t export right now. Please try again.')
@@ -126,7 +126,7 @@ function Profile() {
     setBusy(true)
     try {
       const all = await everything(demo, data)
-      downloadFile('mona-export.json', JSON.stringify({ exported: today, ...all }, null, 2), 'application/json')
+      downloadFile(`my-data-for-another-app-${today}.json`, JSON.stringify({ exported: today, ...all }, null, 2), 'application/json')
       toast.show('Everything saved')
     } catch {
       toast.show('Couldn’t export right now. Please try again.')
@@ -192,13 +192,18 @@ function Profile() {
               <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportCsv()} disabled={busy}>
                 My spending (spreadsheet)
               </button>
-              <button type="button" className={btn('ghost', 'sm')} onClick={() => void exportJson()} disabled={busy}>
-                A full copy of my data
-              </button>
               <button type="button" className={btn('plain', 'sm')} onClick={() => void copySummary()}>
                 Copy a summary
               </button>
             </div>
+            {/* The full copy is for moving to another app. It isn't meant to be read, so it sits apart. */}
+            <p className="mt-4 border-t border-line pt-3 text-sm text-soft">
+              Moving to another app? You can{' '}
+              <button type="button" className="font-semibold text-sage underline-offset-2 hover:underline" onClick={() => void exportJson()} disabled={busy}>
+                download everything as a technical file
+              </button>
+              . It’s made for other apps to read, not for reading yourself, so most people never need it.
+            </p>
           </Card>
         </section>
 
