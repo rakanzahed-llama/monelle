@@ -17,13 +17,27 @@ export const btnCls =
 const ghostCls =
   'inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-card px-5 py-2.5 text-[17px] font-semibold text-ink shadow-card disabled:opacity-45'
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+/** A labelled input. A hint sits under the label, linked to the input with `hintId`. */
+function Field({ label, hint, hintId, children }: { label: string; hint?: string; hintId?: string; children: ReactNode }) {
   return (
     <label className="mb-3.5 grid gap-1.5">
       <span className="text-base font-semibold">{label}</span>
+      {hint && (
+        <span id={hintId} className="-mt-1 text-sm text-soft">
+          {hint}
+        </span>
+      )}
       {children}
     </label>
   )
+}
+
+/** Sign-up errors from Supabase, in plain words. Kept general so they don't say whether an account exists. */
+function signupError(message: string): string {
+  const m = message.toLowerCase()
+  if (m.includes('password')) return 'Please choose a longer password that isn’t easy to guess.'
+  if (m.includes('email') && (m.includes('invalid') || m.includes('format'))) return 'That email address doesn’t look right. Please check it.'
+  return 'We couldn’t create an account with that email. If you already have one, tap Sign in below.'
 }
 
 export function AuthShell({ title, sub, back = '/', children }: { title: string; sub: string; back?: '/' | '/login'; children: ReactNode }) {
@@ -85,11 +99,13 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
     if (err) {
       // Keep the message general so it doesn't reveal whether an account exists.
       if (err.status === 429) setError('Too many tries in a short time. Please wait a few minutes and try again.')
-      else setError(mode === 'login' ? 'That email and password don’t match. Please try again.' : err.message)
+      else setError(mode === 'login' ? 'That email and password don’t match. Please try again.' : signupError(err.message))
       return
     }
     if (!data.session) {
-      setNotice(next ? 'Check your email for a link to confirm your account. Once confirmed, open the invite link again.' : 'Check your email for a link to confirm your account. You can close this page.')
+      setNotice(
+        `We’ve sent an email to ${parsed.data.email}. Open it and tap the link inside to finish. It can take a minute, so check your spam folder too. ${next ? 'After that, open the invite link again.' : 'You can close this page.'}`,
+      )
       return
     }
     leaveDemo() // her own account replaces the example household
@@ -112,15 +128,16 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
     <>
       <form onSubmit={onSubmit} noValidate>
         {mode === 'signup' && (
-          <Field label="First name">
-            <input className={inputCls} value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
+          <Field label="First name" hint="So Monelle knows what to call you. A nickname is fine." hintId="hint-name">
+            <input className={inputCls} value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" aria-describedby="hint-name" />
           </Field>
         )}
-        <Field label="Email">
-          <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <Field label="Email" hint={mode === 'signup' ? 'Use an email only you can open. We’ll send a link there to confirm it.' : undefined} hintId="hint-email">
+          <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" aria-describedby={mode === 'signup' ? 'hint-email' : undefined} />
         </Field>
-        <Field label="Password">
+        <Field label="Password" hint={mode === 'signup' ? 'At least 10 characters. Choose a new one that nobody else knows.' : undefined} hintId="hint-password">
           <input
+            aria-describedby={mode === 'signup' ? 'hint-password' : undefined}
             className={inputCls}
             type="password"
             value={password}
