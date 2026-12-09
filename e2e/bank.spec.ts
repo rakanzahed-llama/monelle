@@ -148,6 +148,8 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/home$/)
+  // Let Home finish loading, so the next page.goto doesn't collide with it.
+  await expect(page.getByTestId('home-greeting')).toBeVisible()
 }
 
 /** Waits until every change has been saved. */
