@@ -145,7 +145,7 @@ test.describe('demo mode', () => {
     if (mobile) await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^More/ }).click()
     await page.getByRole('button', { name: 'Leave example' }).click()
     await expect(page).toHaveURL(/localhost:3100\/$/)
-    await expect(page.getByRole('heading', { name: 'Money, calmly. On your own terms.' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Looking after the money on your own for the first time?' })).toBeVisible()
     await ready(page)
     await page.goto('/home')
     await expect(page).toHaveURL(/\/login$/)

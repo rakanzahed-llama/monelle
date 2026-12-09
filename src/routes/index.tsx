@@ -5,7 +5,7 @@ import { btn } from '~/components/ui'
 import { SampleQr } from '~/components/SampleQr'
 
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [{ title: 'Monelle · Money, calmly' }] }),
+  head: () => ({ meta: [{ title: 'Monelle · Your household money, made simple' }] }),
   component: Landing,
 })
 
@@ -24,11 +24,23 @@ function Landing() {
       </div>
       <div className="relative -mt-8 flex flex-1 flex-col gap-3.5 rounded-t-[32px] bg-bg px-6 pt-8 pb-[calc(34px+env(safe-area-inset-bottom))]">
         <Logo />
-        <h1 className="text-[38px] leading-[1.08]">Money, calmly. On your own terms.</h1>
-        <p className="text-[17px] leading-[1.45] text-soft">For women managing money on their own after a big change. One small step at a time.</p>
+        <h1 className="text-[34px] leading-[1.1]">Looking after the money on your own for the first time?</h1>
+        <p className="text-[17px] leading-[1.45] text-soft">Monelle is for women after a separation, a divorce or the loss of a partner. You don’t need to know anything about money to start.</p>
+        <ul className="grid gap-2 text-[16px]" data-testid="welcome-points">
+          {['See what you can spend this week', 'Keep track of bills and child support', 'Put a little aside, step by step'].map((t) => (
+            <li key={t} className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="grid size-6 flex-none place-items-center rounded-full bg-sage-bg text-sage">
+                <svg width="14" height="14" viewBox="0 0 24 24">
+                  <path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              {t}
+            </li>
+          ))}
+        </ul>
         <div className="min-h-4 flex-1" />
         <Link to="/signup" className={btn('solid', 'md', 'min-h-14 text-[17px]')}>
-          Get started
+          Get started, it’s free
         </Link>
         {/* A full page load: /demo turns on demo mode on the server, then opens Home. */}
         <a href="/demo" className={btn('plain', 'md', 'min-h-14 text-[17px]')}>
