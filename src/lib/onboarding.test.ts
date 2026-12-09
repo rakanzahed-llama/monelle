@@ -60,7 +60,8 @@ describe('onboarding', () => {
       ["Kids' activities", 140],
       ['Clothing', 105],
       ['Personal care', 105],
-      ['Gifts & other', 175],
+      ['Fun and hobbies', 70],
+      ['Gifts & other', 105],
     ])
   })
 

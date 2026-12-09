@@ -386,7 +386,7 @@ describe('helpers', () => {
 
   it('default flexible categories add up to the allowance', () => {
     const withKids = defaultFlexibleCategories(700, true)
-    expect(withKids.map((c) => c.monthlyLimit)).toEqual([175, 140, 105, 105, 175])
+    expect(withKids.map((c) => c.monthlyLimit)).toEqual([175, 140, 105, 105, 70, 105])
     const noKids = defaultFlexibleCategories(700, false)
     expect(noKids.map((c) => c.name)).not.toContain("Kids' activities")
     expect(noKids.reduce((t, c) => t + c.monthlyLimit, 0)).toBe(700)

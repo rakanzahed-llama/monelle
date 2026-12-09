@@ -70,10 +70,14 @@ test.describe('onboarding and core pages', () => {
     await page.getByLabel('Rent or mortgage').fill('900')
     await page.getByLabel('Utilities').fill('140')
     await page.getByLabel('Insurance').fill('120')
-    await page.getByLabel('Phone & subscriptions').fill('80')
+    await page.getByLabel('Phone', { exact: true }).fill('80')
     await next()
     await page.getByLabel('Groceries').fill('450')
     await page.getByLabel('Transport').fill('200')
+    await next()
+    // "Anything else you pay for?" is optional: Sarah leaves it empty.
+    await expect(page.getByRole('heading', { name: 'Anything else you pay for?' })).toBeVisible()
+    await shot(page, '07-other', p)
     await next()
 
     await page.getByLabel('Account 1 balance').fill('2200')

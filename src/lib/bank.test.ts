@@ -129,6 +129,30 @@ describe('suggestions', () => {
     expect(s('Little Stars Childcare', 400, '2026-11-10', kids)).toMatchObject({ skip: true, reason: REASON.bill })
   })
 
+  it('suggests health, pets, legal and moving, household, and fun and hobbies when she has them', () => {
+    const more: SuggestContext = {
+      ...ctx,
+      categories: [
+        ...ctx.categories,
+        { id: 'health', name: 'Health', bucket: 'variable' },
+        { id: 'pets', name: 'Pets', bucket: 'variable' },
+        { id: 'legal', name: 'Legal and moving', bucket: 'variable' },
+        { id: 'home', name: 'Household', bucket: 'variable' },
+        { id: 'fun', name: 'Fun and hobbies', bucket: 'flexible' },
+      ],
+    }
+    const cat = (d: string) => s(d, 25, '2026-11-10', more).categoryId
+    expect(cat('Main Street Pharmacy')).toBe('health')
+    expect(cat('Bright Smile Dental')).toBe('health')
+    expect(cat('PETSMART #212')).toBe('pets')
+    expect(cat('Hart & Cole Law Office')).toBe('legal')
+    expect(cat('Public Storage 0381')).toBe('legal')
+    expect(cat('The Home Depot')).toBe('home')
+    expect(cat('AMC Theatres')).toBe('fun')
+    // Without those categories, nothing changes.
+    expect(s('Main Street Pharmacy').categoryId).toBe('other')
+  })
+
   it('suggests skipping money in, transfers, bills and likely duplicates, with a reason', () => {
     expect(s('Payroll Riverside', -2400)).toMatchObject({ skip: true, reason: REASON.moneyIn })
     expect(s('Transfer to Emergency savings', 150)).toMatchObject({ skip: true, reason: REASON.transfer })

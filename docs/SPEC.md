@@ -33,7 +33,7 @@ A demo mode ("Sarah") runs fully in memory with the same UI and shows a banner: 
 8. Debts: name, balance, rate, minimum, Mine/Joint/Former partner. Minimums on debts that are hers become the fixed bill "Minimum debt payments".
 9. Goals: safety cushion monthly amount ("a monthly amount, not the total"; show the automatic target and time to reach it), optional custom goal. Live preview of flexible money and of any shortfall.
 
-Flexible categories are created from the allowance: Dining out 25%, Kids' activities 20% (if children), Clothing 15%, Personal care 15%, Gifts & other the remainder.
+Flexible categories are created from the allowance: Dining out 25%, Kids' activities 20% (if children), Clothing 15%, Personal care 15%, Fun and hobbies 10%, Gifts & other the remainder.
 
 ## Data model
 See `supabase/migrations/0001_init.sql`. Fixed bills live in `budget_categories` with `bucket = 'fixed'` and a `due_day`. This replaces the separate `recurring_expenses` table from the original brief, so there is one source of truth.

@@ -286,6 +286,12 @@ export const REASON = {
 const TRANSFER = /\btransfer\b|\bxfer\b|to savings|from savings|zelle to self|own account|internal/i
 const BILL = /rent|property|mortgage|electric|water|utility|utilities|dewa|insurance|verizon|t-mobile|at&t|etisalat|\bdu\b|phone|loan payment|autolend|card payment|credit card payment|netflix|spotify|subscription|disney\+/i
 const KEYWORDS: [RegExp, string][] = [
+  // The more specific places first, so a pharmacy is Health before Personal care.
+  [/pharmacy|prescription|\brx\b|doctor|medical|clinic|dental|dentist|orthodont|optician|optometr|therap|counsel|hospital|urgent care|copay/i, 'health'],
+  [/petco|petsmart|chewy|\bvet\b|veterinar|animal hospital|pet supplies|pet food/i, 'pets'],
+  [/attorney|lawyer|law office|law firm|legal|mediat|\bcourts?\b|u-haul|uhaul|movers|moving co|public storage|extra space|self storage|storage unit/i, 'legal and moving'],
+  [/home depot|lowe'?s|hardware|cleaning|laundr|dry clean|bed bath|household/i, 'household'],
+  [/cinema|movie|theat(er|re)|amc\b|regal|ticketmaster|eventbrite|museum|bowling|steam games|playstation|xbox|nintendo|craft|hobby|michaels|gym|fitness|yoga/i, 'fun and hobbies'],
   [/amazon|target|walmart|noon\.com|ikea/i, 'gifts & other'],
   [/grocer|market|foods|supermarket|aldi|kroger|safeway|trader joe|whole foods|carrefour|lulu|costco/i, 'groceries'],
   [/\bgas\b|shell|exxon|chevron|\bbp\b|fuel|uber|lyft|transit|metro|parking|taxi|careem|salik|\bbus\b|fare|train/i, 'transport'],

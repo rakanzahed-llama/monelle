@@ -44,9 +44,15 @@ export const Answers = z.object({
   /** Child costs, asked only when she has children. Left out: 0. */
   childcare: Money.default(0),
   supportPaid: Money.default(0),
+  streaming: Money.default(0),
   groceries: Money,
   transport: Money,
   kidsCosts: Money.default(0),
+  /** "Anything else you pay for?" Left out: 0. */
+  health: Money.default(0),
+  household: Money.default(0),
+  pets: Money.default(0),
+  legal: Money.default(0),
   accounts: z
     .array(z.object({ name: Name, type: z.enum(ONBOARDING_ACCOUNT_TYPES), balance: z.number().finite().min(-10_000_000).max(100_000_000).transform(roundMoney), owner: z.enum(['mine', 'joint']) }))
     .max(30),
@@ -72,9 +78,17 @@ const FIXED_BILLS = [
   ['rent', 'Rent or mortgage', 1],
   ['utilities', 'Utilities', 12],
   ['insurance', 'Insurance', 15],
-  ['phone', 'Phone & subscriptions', 20],
+  ['phone', 'Phone', 20],
+  ['streaming', 'Streaming and apps', 15],
   ['childcare', 'Childcare', 1],
   ['supportPaid', 'Child support I pay', 1],
+] as const
+/** "Anything else you pay for?": needed every month, so set aside like groceries. */
+export const OTHER_COSTS = [
+  ['health', 'Health'],
+  ['household', 'Household'],
+  ['pets', 'Pets'],
+  ['legal', 'Legal and moving'],
 ] as const
 /** The everyday child costs from step 6: uniforms, school things, clothes. */
 export const KIDS_COSTS_NAME = 'School and kids’ clothes'
@@ -115,6 +129,7 @@ export function buildStartingPlan(a: Answers): StartingPlan {
   if (minimums > 0) categories.push(cat('debtmin', DEBT_MINIMUMS_NAME, 'fixed', minimums, DEBT_MINIMUMS_DAY, 'debt_minimums'))
   categories.push(cat('groc', 'Groceries', 'variable', a.groceries), cat('trans', 'Transport', 'variable', a.transport))
   if (a.kidsCosts > 0) categories.push(cat('kids', KIDS_COSTS_NAME, 'variable', a.kidsCosts))
+  for (const [key, name] of OTHER_COSTS) if (a[key] > 0) categories.push(cat(key, name, 'variable', a[key]))
 
   const income: IncomeSource[] = [{ id: 'pay', name: 'Take-home pay', amount: a.pay, owner: 'mine', payDay: 1 }]
   if (a.support && a.support.amount > 0)

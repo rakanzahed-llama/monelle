@@ -11,7 +11,7 @@ import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
 import { monthName, ordinal, shortDate } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
-import { KIDS_COSTS_NAME } from '~/lib/onboarding'
+import { KIDS_COSTS_NAME, OTHER_COSTS } from '~/lib/onboarding'
 
 export const Route = createFileRoute('/_app/budget')({
   head: () => ({ meta: [{ title: 'My month · Monelle' }] }),
@@ -25,6 +25,12 @@ const KIDS_COSTS: [string, Bucket][] = [
   ['Childcare', 'fixed'],
   [KIDS_COSTS_NAME, 'variable'],
   ['Child support I pay', 'fixed'],
+]
+/** Other common costs she may not have in her plan yet. */
+const MORE_COSTS: [string, Bucket][] = [
+  ...OTHER_COSTS.map(([, name]): [string, Bucket] => [name, 'variable']),
+  ['Streaming and apps', 'fixed'],
+  ['Fun and hobbies', 'flexible'],
 ]
 const dayN = (v: number) => Math.min(28, Math.max(1, Math.round(v) || 1))
 
@@ -45,6 +51,7 @@ function Budget() {
   const names = new Set(data.categories.map((c) => c.name.toLowerCase()))
   const hasKids = data.profile.shares_child_costs || data.income.some((i) => i.is_support) || data.categories.some((c) => /kid|child/i.test(c.name))
   const kidsToAdd = hasKids ? KIDS_COSTS.filter(([label]) => !names.has(label.toLowerCase())) : []
+  const moreToAdd = MORE_COSTS.filter(([label]) => !names.has(label.toLowerCase()))
 
 
   function edit(c: Cat | null, bucket: Bucket, preset?: string) {
@@ -307,7 +314,12 @@ function Budget() {
           </button>
         ) : (
           <div id="plan" className="grid gap-3.5">
-            <p className="px-1 text-[15px] text-soft">Each amount is your budget for the month. To change one, tap Edit budget under it.</p>
+            <div className="flex items-start justify-between gap-3 px-1">
+              <p className="text-[15px] text-soft">Each amount is your budget for the month. To change one, tap Edit budget under it.</p>
+              <button type="button" className={btn('ghost', 'sm', 'flex-none')} onClick={() => setPlanOpen(false)} aria-expanded="true" aria-controls="plan">
+                Hide my plan
+              </button>
+            </div>
             {group('fixed', 'Bills', 'Rent, power, insurance, phone, and the least you must pay each month on cards and loans. Set aside first.')}
             {group('variable', 'Groceries and transport', 'Needed every month, but the amount changes a little.')}
             {group('flexible', 'Spending money', 'Eating out, clothes, gifts and fun. Split it however suits you.')}
@@ -318,6 +330,19 @@ function Budget() {
                 <p className="mt-1 text-sm text-soft">If you pay for any of these, add them so they’re in your plan. Tap one, then type what you pay each month.</p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {kidsToAdd.map(([label, b]) => (
+                    <button key={label} type="button" className={btn('ghost', 'sm')} onClick={() => edit(null, b, label)}>
+                      Add {label.charAt(0).toLowerCase() + label.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            )}
+            {moreToAdd.length > 0 && (
+              <Card data-testid="more-costs">
+                <h3>Other things you might pay for</h3>
+                <p className="mt-1 text-sm text-soft">If you pay for any of these, add them so they’re in your plan. Tap one, then type what you pay each month.</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {moreToAdd.map(([label, b]) => (
                     <button key={label} type="button" className={btn('ghost', 'sm')} onClick={() => edit(null, b, label)}>
                       Add {label.charAt(0).toLowerCase() + label.slice(1)}
                     </button>

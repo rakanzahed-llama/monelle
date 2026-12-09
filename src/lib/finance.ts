@@ -672,7 +672,7 @@ export interface FlexibleSplit {
 
 /**
  * Starting flexible categories from the allowance (SPEC onboarding):
- * Dining out 25%, Kids' activities 20% (if children), Clothing 15%, Personal care 15%,
+ * Dining out 25%, Kids' activities 20% (if children), Clothing 15%, Personal care 15%, Fun and hobbies 10%,
  * Gifts & other the remainder. Whole dollars; the remainder absorbs rounding so the
  * categories add up to the allowance exactly.
  */
@@ -683,6 +683,7 @@ export function defaultFlexibleCategories(flexibleAllowance: number, hasChildren
     ...(hasChildren ? ([["Kids' activities", 0.2]] as [string, number][]) : []),
     ['Clothing', 0.15],
     ['Personal care', 0.15],
+    ['Fun and hobbies', 0.1],
   ]
   const out = shares.map(([name, pct]) => ({ name, monthlyLimit: Math.floor(total * pct) }))
   const used = out.reduce((t, c) => t + c.monthlyLimit, 0)

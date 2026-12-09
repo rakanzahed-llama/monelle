@@ -108,6 +108,12 @@ test('child support at a glance on Home, child costs in the plan, and who pays f
   await kids.getByRole('button', { name: 'Add childcare' }).click()
   await expect(page.getByLabel('Name')).toHaveValue('Childcare')
   await page.keyboard.press('Escape')
+  const more = page.getByTestId('more-costs')
+  await expect(more).toContainText('Other things you might pay for')
+  for (const name of ['Add health', 'Add household', 'Add pets', 'Add legal and moving', 'Add streaming and apps', 'Add fun and hobbies'])
+    await expect(more.getByRole('button', { name })).toBeVisible()
+  await kids.scrollIntoViewIfNeeded()
+  await shot(page, 'month-add-costs', info.project.name)
 
   // Shared costs: one tap says who pays, and tapping it again clears it.
   await page.goto('/agreements')

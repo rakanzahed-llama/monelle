@@ -43,6 +43,11 @@ interface Draft {
   phone: string
   childcare: string
   supportPaid: string
+  streaming: string
+  health: string
+  household: string
+  pets: string
+  legal: string
   groceries: string
   transport: string
   kidsCosts: string
@@ -70,6 +75,11 @@ const fresh = (): Draft => ({
   phone: '',
   childcare: '',
   supportPaid: '',
+  streaming: '',
+  health: '',
+  household: '',
+  pets: '',
+  legal: '',
   groceries: '',
   transport: '',
   kidsCosts: '',
@@ -105,6 +115,11 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     // Child costs only count while she says she has children.
     childcare: d.kids && d.kids !== 'none' ? Math.max(0, n(d.childcare)) : 0,
     supportPaid: d.kids && d.kids !== 'none' ? Math.max(0, n(d.supportPaid)) : 0,
+    streaming: Math.max(0, n(d.streaming)),
+    health: Math.max(0, n(d.health)),
+    household: Math.max(0, n(d.household)),
+    pets: Math.max(0, n(d.pets)),
+    legal: Math.max(0, n(d.legal)),
     groceries: Math.max(0, n(d.groceries)),
     transport: Math.max(0, n(d.transport)),
     kidsCosts: d.kids && d.kids !== 'none' ? Math.max(0, n(d.kidsCosts)) : 0,
@@ -120,7 +135,7 @@ const EMPTY = toAnswers(fresh(), '')!
 /** Account kinds in everyday words. */
 const KIND = { checking: 'Everyday account', savings: 'Savings', retirement: 'Retirement or pension', other: 'Something else' } as const
 
-const STEPS = ['situation', 'involve', 'kids', 'income', 'fixed', 'variable', 'accounts', 'debts', 'goals'] as const
+const STEPS = ['situation', 'involve', 'kids', 'income', 'fixed', 'variable', 'other', 'accounts', 'debts', 'goals'] as const
 
 function Onboarding() {
   const { user } = Route.useRouteContext()
@@ -315,7 +330,8 @@ function Onboarding() {
         <MoneyRow id="rent" label="Rent or mortgage" value={d.rent} onChange={(v) => set({ rent: v })} />
         <MoneyRow id="utilities" label="Utilities" hint="Power, water, internet" value={d.utilities} onChange={(v) => set({ utilities: v })} />
         <MoneyRow id="insurance" label="Insurance" hint="Car, home, health" value={d.insurance} onChange={(v) => set({ insurance: v })} />
-        <MoneyRow id="phone" label="Phone & subscriptions" value={d.phone} onChange={(v) => set({ phone: v })} />
+        <MoneyRow id="phone" label="Phone" value={d.phone} onChange={(v) => set({ phone: v })} />
+        <MoneyRow id="streaming" label="Streaming and apps" hint="Netflix, Spotify, apps you pay for" value={d.streaming} onChange={(v) => set({ streaming: v })} />
         {hasKids && (
           <>
             <MoneyRow id="childcare" label="Childcare" hint="Daycare, after-school care, a sitter" value={d.childcare} onChange={(v) => set({ childcare: v })} />
@@ -333,6 +349,17 @@ function Onboarding() {
         <MoneyRow id="groceries" label="Groceries" value={d.groceries} onChange={(v) => set({ groceries: v })} />
         <MoneyRow id="transport" label="Transport" hint="Gas, bus or train, parking" value={d.transport} onChange={(v) => set({ transport: v })} />
         {hasKids && <MoneyRow id="kidsCosts" label="School and kids’ clothes" hint="Uniforms, school things, lunches, diapers" value={d.kidsCosts} onChange={(v) => set({ kidsCosts: v })} />}
+      </>
+    )
+  } else if (k === 'other') {
+    title = 'Anything else you pay for?'
+    sub = 'Roughly, in a normal month. Leave a box empty if it doesn’t apply to you.'
+    body = (
+      <>
+        <MoneyRow id="health" label="Health" hint="Doctor, dentist, medicine, therapy" value={d.health} onChange={(v) => set({ health: v })} />
+        <MoneyRow id="household" label="Household" hint="Cleaning things, toiletries, small repairs" value={d.household} onChange={(v) => set({ household: v })} />
+        <MoneyRow id="pets" label="Pets" hint="Food, vet, pet insurance" value={d.pets} onChange={(v) => set({ pets: v })} />
+        <MoneyRow id="legal" label="Legal and moving" hint="Lawyer, court, mediation, movers, storage" value={d.legal} onChange={(v) => set({ legal: v })} />
       </>
     )
   } else if (k === 'accounts') {
