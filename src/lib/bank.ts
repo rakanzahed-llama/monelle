@@ -291,6 +291,7 @@ const KEYWORDS: [RegExp, string][] = [
   [/\bgas\b|shell|exxon|chevron|\bbp\b|fuel|uber|lyft|transit|metro|parking|taxi|careem|salik|\bbus\b|fare|train/i, 'transport'],
   [/caf[eé]|coffee|starbucks|restaurant|trattoria|pizza|grill|kitchen|doordash|deliveroo|talabat|bistro|burger|diner/i, 'dining out'],
   [/salon|spa|pharmacy|beauty|barber|cvs|walgreens/i, 'personal care'],
+  [/uniform|school suppl|school shop|school store|diaper|nappies|pampers|huggies|kids'? ?clothes|children'?s ?place|carter'?s/i, 'school and kids’ clothes'],
   [/zara|h&m|\bgap\b|uniqlo|clothing|clothes|shoes|apparel/i, 'clothing'],
   [/swim|school|tutor|camp|art club|lesson|daycare/i, "kids' activities"],
 ]

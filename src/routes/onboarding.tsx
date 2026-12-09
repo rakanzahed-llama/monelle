@@ -41,8 +41,11 @@ interface Draft {
   utilities: string
   insurance: string
   phone: string
+  childcare: string
+  supportPaid: string
   groceries: string
   transport: string
+  kidsCosts: string
   accounts: { name: string; type: AccountType; balance: string; owner: 'mine' | 'joint' }[]
   debts: { name: string; balance: string; rate: string; minimum: string; owner: DebtOwner }[]
   efMonthly: string
@@ -65,8 +68,11 @@ const fresh = (): Draft => ({
   utilities: '',
   insurance: '',
   phone: '',
+  childcare: '',
+  supportPaid: '',
   groceries: '',
   transport: '',
+  kidsCosts: '',
   accounts: [{ name: 'Everyday account', type: 'checking', balance: '', owner: 'mine' }],
   debts: [],
   efMonthly: '100',
@@ -96,8 +102,12 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     utilities: Math.max(0, n(d.utilities)),
     insurance: Math.max(0, n(d.insurance)),
     phone: Math.max(0, n(d.phone)),
+    // Child costs only count while she says she has children.
+    childcare: d.kids && d.kids !== 'none' ? Math.max(0, n(d.childcare)) : 0,
+    supportPaid: d.kids && d.kids !== 'none' ? Math.max(0, n(d.supportPaid)) : 0,
     groceries: Math.max(0, n(d.groceries)),
     transport: Math.max(0, n(d.transport)),
+    kidsCosts: d.kids && d.kids !== 'none' ? Math.max(0, n(d.kidsCosts)) : 0,
     accounts: d.accounts.map((a) => ({ name: a.name.trim().slice(0, 60), type: a.type, balance: n(a.balance), owner: a.owner })),
     debts: d.debts.map((x) => ({ name: x.name.trim().slice(0, 60), balance: Math.max(0, n(x.balance)), rate: x.rate.trim() ? Math.min(100, Math.max(0, n(x.rate))) : null, minimum: Math.max(0, n(x.minimum)), owner: x.owner })),
     emergencyMonthly: Math.max(0, n(d.efMonthly)),
@@ -213,6 +223,7 @@ function Onboarding() {
       </Solo>
     )
 
+  const hasKids = d.kids === 'shared' || d.kids === 'own'
   let title: ReactNode = ''
   let sub = ''
   let body: ReactNode = null
@@ -305,16 +316,23 @@ function Onboarding() {
         <MoneyRow id="utilities" label="Utilities" hint="Power, water, internet" value={d.utilities} onChange={(v) => set({ utilities: v })} />
         <MoneyRow id="insurance" label="Insurance" hint="Car, home, health" value={d.insurance} onChange={(v) => set({ insurance: v })} />
         <MoneyRow id="phone" label="Phone & subscriptions" value={d.phone} onChange={(v) => set({ phone: v })} />
+        {hasKids && (
+          <>
+            <MoneyRow id="childcare" label="Childcare" hint="Daycare, after-school care, a sitter" value={d.childcare} onChange={(v) => set({ childcare: v })} />
+            <MoneyRow id="supportPaid" label="Child support I pay" hint="Only if you pay it to your former partner" value={d.supportPaid} onChange={(v) => set({ supportPaid: v })} />
+          </>
+        )}
         <p className="mt-2 text-sm text-soft">Payments on cards or loans come in a later step.</p>
       </>
     )
   } else if (k === 'variable') {
-    title = 'Groceries and getting around'
+    title = hasKids ? 'Groceries, getting around and the kids' : 'Groceries and getting around'
     sub = 'Roughly what you spend in a normal month. A guess is fine.'
     body = (
       <>
         <MoneyRow id="groceries" label="Groceries" value={d.groceries} onChange={(v) => set({ groceries: v })} />
         <MoneyRow id="transport" label="Transport" hint="Gas, bus or train, parking" value={d.transport} onChange={(v) => set({ transport: v })} />
+        {hasKids && <MoneyRow id="kidsCosts" label="School and kids’ clothes" hint="Uniforms, school things, lunches, diapers" value={d.kidsCosts} onChange={(v) => set({ kidsCosts: v })} />}
       </>
     )
   } else if (k === 'accounts') {

@@ -88,3 +88,40 @@ test('form terms have a circled i that explains them', async ({ page }, info) =>
     await d.getByRole('button', { name: 'Cancel' }).click()
   }
 })
+
+test('child support at a glance on Home, child costs in the plan, and who pays for the kids', async ({ page }, info) => {
+  await demo(page)
+  // Home: the last months of child support, and what's still owed.
+  const card = page.getByTestId('support-card')
+  await expect(card.getByRole('listitem')).toHaveCount(5)
+  await expect(card.getByRole('listitem').first()).toHaveAttribute('aria-label', /: arrived$/)
+  await expect(card.getByTestId('support-owed')).toContainText('Still owed to you: $250.')
+  await expect(card.getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/support')
+  await card.scrollIntoViewIfNeeded()
+  await shot(page, 'home-support', info.project.name)
+
+  // My month: costs for her children she can add in one tap.
+  await page.goto('/budget')
+  await page.getByRole('button', { name: 'See or change my plan' }).click()
+  const kids = page.getByTestId('kids-costs')
+  await expect(kids).toContainText('Costs for your children')
+  await kids.getByRole('button', { name: 'Add childcare' }).click()
+  await expect(page.getByLabel('Name')).toHaveValue('Childcare')
+  await page.keyboard.press('Escape')
+
+  // Shared costs: one tap says who pays, and tapping it again clears it.
+  await page.goto('/agreements')
+  const care = page.getByRole('group', { name: 'Childcare', exact: true })
+  await care.getByRole('button', { name: 'Me', exact: true }).click()
+  await expect(care.getByRole('button', { name: 'Me', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  const uniforms = page.getByRole('group', { name: 'School uniforms and supplies' })
+  await uniforms.getByRole('button', { name: 'We split' }).click()
+  await expect(uniforms.getByLabel('Your part')).toHaveValue('50')
+  await expect(page.getByTestId('kids-who-pays')).toContainText('2 of 8 answered.')
+  // Shown once: not repeated under Agreements.
+  await expect(page.getByTestId('arrangements')).not.toContainText('Childcare')
+  await page.getByTestId('kids-who-pays').scrollIntoViewIfNeeded()
+  await shot(page, 'kids-who-pays', info.project.name)
+  await care.getByRole('button', { name: 'Me', exact: true }).click()
+  await expect(care.getByRole('button', { name: 'Me', exact: true })).toHaveAttribute('aria-pressed', 'false')
+})

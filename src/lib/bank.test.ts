@@ -119,6 +119,16 @@ describe('suggestions', () => {
   }
   const s = (description: string, amount = 10, postedOn = '2026-11-10', c: SuggestContext = ctx) => suggest({ description, amount, postedOn }, c)
 
+  it('puts uniforms and diapers in the kids’ costs category, and treats childcare as a bill', () => {
+    const kids: SuggestContext = {
+      ...ctx,
+      categories: [...ctx.categories, { id: 'care', name: 'Childcare', bucket: 'fixed' }, { id: 'kids', name: 'School and kids’ clothes', bucket: 'variable' }],
+    }
+    expect(s('Lakeside School Uniform Shop', 45, '2026-11-10', kids).categoryId).toBe('kids')
+    expect(s('PAMPERS ONLINE', 30, '2026-11-10', kids).categoryId).toBe('kids')
+    expect(s('Little Stars Childcare', 400, '2026-11-10', kids)).toMatchObject({ skip: true, reason: REASON.bill })
+  })
+
   it('suggests skipping money in, transfers, bills and likely duplicates, with a reason', () => {
     expect(s('Payroll Riverside', -2400)).toMatchObject({ skip: true, reason: REASON.moneyIn })
     expect(s('Transfer to Emergency savings', 150)).toMatchObject({ skip: true, reason: REASON.transfer })

@@ -9,6 +9,7 @@ import { toHousehold, useChange, type HouseholdData, type Row as DbRow } from '~
 import { toArrangementPayments, toArrangements } from '~/lib/household-data'
 import { markArrangementPaidOps } from '~/lib/support-actions'
 import { DocLink, useLinkedDocs } from './DocLink'
+import { fromKidsList } from './KidsWhoPays'
 
 type Arrangement = DbRow<'arrangements'>
 const PAYERS: [string, string][] = [
@@ -33,6 +34,8 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
   const check = (id: string) => checks.find((c) => c.id === id)
   const bills = data.categories.filter((c) => c.bucket === 'fixed')
   const linked = useLinkedDocs()
+  // Answers from the kids list are shown there, not again here.
+  const shown = data.arrangements.filter((a) => !fromKidsList(a))
 
   function edit(x: Arrangement | null) {
     const link = x?.category_id ? `cat:${x.category_id}` : x?.debt_id ? `debt:${x.debt_id}` : 'none'
@@ -89,12 +92,12 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
           Add an agreement
         </button>
       </Row>
-      {data.arrangements.length === 0 && (
+      {shown.length === 0 && (
         <p className="rounded-[22px] border-2 border-dashed border-sand px-[18px] py-4 text-[15px] text-soft">
           Nothing added yet. For example: “Former partner pays the car loan until the house is sold.”
         </p>
       )}
-      {data.arrangements.map((a) => {
+      {shown.map((a) => {
         const c = check(a.id)
         const st = c ? STATE[c.state] : undefined
         const docs = linked('arrangement_id', a.id)

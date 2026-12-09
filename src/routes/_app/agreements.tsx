@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Arrangements } from '~/components/money/Arrangements'
 import { ChildCosts } from '~/components/money/ChildCosts'
+import { KidsWhoPays } from '~/components/money/KidsWhoPays'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Head, Stack } from '~/components/ui'
 
@@ -18,6 +19,7 @@ function Agreements() {
     <>
       <Head title="Shared costs" sub="And who pays what, for now" back={{ to: '/more' }} />
       <Stack className="max-w-[640px]">
+        <KidsWhoPays data={data} today={today} />
         <ChildCosts data={data} today={today} />
         <Arrangements data={data} today={today} />
         <p className="text-center text-[13px] text-soft">Keep a copy of anything you agreed in writing. General information, not legal advice.</p>

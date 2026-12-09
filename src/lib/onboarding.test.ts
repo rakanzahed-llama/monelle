@@ -74,6 +74,17 @@ describe('onboarding', () => {
     expect(kids({ sharesChildCosts: false })).toBe(false) // older answers without hasChildren
   })
 
+  it('adds childcare, child support she pays and school costs as their own categories', () => {
+    const plan = buildStartingPlan(Answers.parse({ ...sarahAnswers, childcare: 400, supportPaid: 250, kidsCosts: 80 }))
+    const byName = (n: string) => plan.categories.find((c) => c.name === n)
+    expect(byName('Childcare')).toMatchObject({ bucket: 'fixed', monthlyLimit: 400, dueDay: 1 })
+    expect(byName('Child support I pay')).toMatchObject({ bucket: 'fixed', monthlyLimit: 250 })
+    expect(byName('School and kids’ clothes')).toMatchObject({ bucket: 'variable', monthlyLimit: 80 })
+    // Left out (older answers) or 0: no categories, and Sarah's numbers don't move.
+    expect(buildStartingPlan(a).categories.map((c) => c.name)).not.toContain('Childcare')
+    expect(previewPlan(Answers.parse({ ...sarahAnswers, childcare: 0, supportPaid: 0, kidsCosts: 0 })).flexibleAllowance).toBe(700)
+  })
+
   it('leaves out blank bills and unnamed accounts', () => {
     const rows = onboardingRows(Answers.parse({ ...sarahAnswers, insurance: 0 }))
     expect(rows.p_categories.map((c) => c.name)).not.toContain('Insurance')

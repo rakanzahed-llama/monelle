@@ -41,8 +41,12 @@ export const Answers = z.object({
   utilities: Money,
   insurance: Money,
   phone: Money,
+  /** Child costs, asked only when she has children. Left out: 0. */
+  childcare: Money.default(0),
+  supportPaid: Money.default(0),
   groceries: Money,
   transport: Money,
+  kidsCosts: Money.default(0),
   accounts: z
     .array(z.object({ name: Name, type: z.enum(ONBOARDING_ACCOUNT_TYPES), balance: z.number().finite().min(-10_000_000).max(100_000_000).transform(roundMoney), owner: z.enum(['mine', 'joint']) }))
     .max(30),
@@ -69,7 +73,11 @@ const FIXED_BILLS = [
   ['utilities', 'Utilities', 12],
   ['insurance', 'Insurance', 15],
   ['phone', 'Phone & subscriptions', 20],
+  ['childcare', 'Childcare', 1],
+  ['supportPaid', 'Child support I pay', 1],
 ] as const
+/** The everyday child costs from step 6: uniforms, school things, clothes. */
+export const KIDS_COSTS_NAME = 'School and kids’ clothes'
 const DEBT_MINIMUMS_DAY = 22
 export const DEBT_MINIMUMS_NAME = 'Minimum debt payments'
 
@@ -106,6 +114,7 @@ export function buildStartingPlan(a: Answers): StartingPlan {
   const minimums = minimumDebtPayments(debts)
   if (minimums > 0) categories.push(cat('debtmin', DEBT_MINIMUMS_NAME, 'fixed', minimums, DEBT_MINIMUMS_DAY, 'debt_minimums'))
   categories.push(cat('groc', 'Groceries', 'variable', a.groceries), cat('trans', 'Transport', 'variable', a.transport))
+  if (a.kidsCosts > 0) categories.push(cat('kids', KIDS_COSTS_NAME, 'variable', a.kidsCosts))
 
   const income: IncomeSource[] = [{ id: 'pay', name: 'Take-home pay', amount: a.pay, owner: 'mine', payDay: 1 }]
   if (a.support && a.support.amount > 0)

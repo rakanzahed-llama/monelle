@@ -4,11 +4,12 @@ import { useSheets } from '~/components/Sheets'
 import { Icon, type IconName } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Bar, Card, Disclaimer, Pill, Stack, btn } from '~/components/ui'
-import { daysBetween, planShortfallMessage, shortfallWarning, spendStatus, sumMoney, supportState, supportStatusFor, upcoming, weekEnd } from '~/lib/finance'
+import { daysBetween, planShortfallMessage, shortfallWarning, spendStatus, sumMoney, upcoming, weekEnd } from '~/lib/finance'
 import { spendHeadline, spendWords } from '~/lib/spend-words'
 import { WhatHappened } from '~/components/WhatHappened'
+import { SupportCard } from '~/components/SupportCard'
 import { formatMoney as fmt } from '~/lib/format'
-import { inDays, monthName, ordinal, shortDate } from '~/lib/dates'
+import { inDays, monthName, shortDate } from '~/lib/dates'
 import { useChange } from '~/lib/household'
 import { useChecklist } from '~/components/useChecklist'
 import { SteadyScreen } from '~/components/SteadyScreen'
@@ -78,7 +79,6 @@ const noteLink = 'inline-flex min-h-11 items-center text-[15px] font-semibold te
 function Home() {
   const { view, error } = useMoney()
   const { openAddSpending } = useSheets()
-  const { change } = useChange()
   const greeting = useGreeting()
   const checklist = useChecklist()
   if (!view) return <PageLoading error={error} />
@@ -96,52 +96,7 @@ function Home() {
 
   // "Good to know": at most three short items, the ones that need her first.
   const notes: ReactNode[] = []
-  for (const i of data.income.filter((x) => x.is_support)) {
-    const receipt = data.receipts.find((r) => r.income_source_id === i.id && r.month === data.month && r.status !== 'missed')
-    const state = supportState(i.pay_day, today, !!receipt)
-    if (state === 'late')
-      notes.push(
-        <Note
-          key={i.id}
-          icon="support"
-          warm
-          action={
-            <>
-              <button
-                type="button"
-                className={noteLink}
-                onClick={() =>
-                  change([{ kind: 'insert', list: 'receipts', row: { id: crypto.randomUUID(), income_source_id: i.id, month: data.month, received_on: today, amount: i.amount, expected_amount: i.amount, status: supportStatusFor(i.amount, i.amount, today, `${data.month.slice(0, 8)}${String(i.pay_day).padStart(2, '0')}`) } }], {
-                    message: 'Marked as received',
-                  })
-                }
-              >
-                It’s arrived
-              </button>
-              <Link to="/mona" state={{ ask: 'My support payment hasn’t arrived this month. What should I do?' }} className={noteLink}>
-                Ask what to do
-              </Link>
-            </>
-          }
-        >
-          <span className="text-[light-dark(#4a3326,var(--ink))]">
-            {i.name} hasn’t come yet. {fmt(i.amount)} was due on the {ordinal(i.pay_day)}.
-          </span>
-        </Note>,
-      )
-    else if (state === 'expected')
-      notes.push(
-        <Note key={i.id} icon="support">
-          {i.name} expected {inDays(i.pay_day - Number(today.slice(8))).toLowerCase()}. {fmt(i.amount)} due on the {ordinal(i.pay_day)}.
-        </Note>,
-      )
-    else if (receipt?.status === 'partial')
-      notes.push(
-        <Note key={i.id} icon="support" action={<Link to="/support" className={noteLink}>See the support record</Link>}>
-          {i.name}: part of it arrived. {fmt(receipt.amount ?? 0)} of {fmt(receipt.expected_amount ?? i.amount)} this month.
-        </Note>,
-      )
-  }
+  // Support payments have their own card under the headline (SupportCard).
   if (data.reviewCount > 0)
     notes.push(
       <Note key="review" icon="payments" warm action={<Link to="/bank" className={noteLink}>Check them</Link>}>
@@ -231,6 +186,8 @@ function Home() {
         </Card>
 
         {(st.month === 'over' || st.month === 'spent') && <WhatHappened view={view} compact />}
+
+        <SupportCard data={data} today={today} />
 
         <CheckinCard view={view} />
 

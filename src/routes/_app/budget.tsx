@@ -11,6 +11,7 @@ import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
 import { monthName, ordinal, shortDate } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
+import { KIDS_COSTS_NAME } from '~/lib/onboarding'
 
 export const Route = createFileRoute('/_app/budget')({
   head: () => ({ meta: [{ title: 'My month · Monelle' }] }),
@@ -19,6 +20,12 @@ export const Route = createFileRoute('/_app/budget')({
 
 type Cat = DbRow<'budget_categories'>
 const NOUN: Record<Bucket, string> = { fixed: 'bill', variable: 'grocery or transport cost', flexible: 'spending category' }
+/** Common costs for children, for a quick "Add" on My month. */
+const KIDS_COSTS: [string, Bucket][] = [
+  ['Childcare', 'fixed'],
+  [KIDS_COSTS_NAME, 'variable'],
+  ['Child support I pay', 'fixed'],
+]
 const dayN = (v: number) => Math.min(28, Math.max(1, Math.round(v) || 1))
 
 function Budget() {
@@ -34,12 +41,16 @@ function Budget() {
   const { data, today, spending: s } = view
   const p = s.plan
   const spentOf = (id: string) => s.categories.find((c) => c.categoryId === id)
+  // Child costs she may not have in her plan yet, offered only when she has children.
+  const names = new Set(data.categories.map((c) => c.name.toLowerCase()))
+  const hasKids = data.profile.shares_child_costs || data.income.some((i) => i.is_support) || data.categories.some((c) => /kid|child/i.test(c.name))
+  const kidsToAdd = hasKids ? KIDS_COSTS.filter(([label]) => !names.has(label.toLowerCase())) : []
 
 
-  function edit(c: Cat | null, bucket: Bucket) {
+  function edit(c: Cat | null, bucket: Bucket, preset?: string) {
     const b = c?.bucket ?? bucket
     const auto = c?.system_key === 'debt_minimums'
-    const name = { key: 'name', label: 'Name', value: c?.name, placeholder: b === 'fixed' ? 'e.g. Childcare' : b === 'variable' ? 'e.g. Pet food' : 'e.g. Hobbies' }
+    const name = { key: 'name', label: 'Name', value: c?.name ?? preset, placeholder: b === 'fixed' ? 'e.g. Childcare' : b === 'variable' ? 'e.g. Pet food' : 'e.g. Hobbies' }
     const limit = { key: 'limit', label: b === 'fixed' ? 'Amount each month' : 'Your budget each month', type: 'number' as const, value: c?.monthly_limit, info: b === 'fixed' ? HELP.fixedAmount : HELP.monthlyLimit }
     // Changing a budget: the amount comes first. Adding one: the name first.
     const fields = [
@@ -301,6 +312,19 @@ function Budget() {
             {group('variable', 'Groceries and transport', 'Needed every month, but the amount changes a little.')}
             {group('flexible', 'Spending money', 'Eating out, clothes, gifts and fun. Split it however suits you.')}
             {gap < 0 && <p className="px-1 text-sm text-soft">{fmt(-gap)} of your spending money isn’t given to a category yet.</p>}
+            {kidsToAdd.length > 0 && (
+              <Card data-testid="kids-costs">
+                <h3>Costs for your children</h3>
+                <p className="mt-1 text-sm text-soft">If you pay for any of these, add them so they’re in your plan. Tap one, then type what you pay each month.</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {kidsToAdd.map(([label, b]) => (
+                    <button key={label} type="button" className={btn('ghost', 'sm')} onClick={() => edit(null, b, label)}>
+                      Add {label.charAt(0).toLowerCase() + label.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            )}
             <button type="button" className={btn('ghost', 'sm', 'justify-self-start')} onClick={() => setPlanOpen(false)} aria-expanded="true" aria-controls="plan">
               Hide my plan
             </button>
