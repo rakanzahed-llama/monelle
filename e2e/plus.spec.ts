@@ -131,7 +131,8 @@ test.describe('Monelle Plus with real accounts', () => {
     await expect(plus).toContainText('$49')
     await expect(plus).toContainText('You can’t pay for Plus in Monelle yet')
     await page.goto('/bank')
-    await expect(page.getByTestId('live-bank')).toContainText('Coming soon')
+    // With or without Plaid set up, connecting is Plus and statements stay free.
+    await expect(page.getByTestId('live-bank')).toContainText('Uploading a statement stays free')
 
     // Ask Monelle: 30 free questions a calendar month, counted under the input.
     const at = new Date().toISOString()

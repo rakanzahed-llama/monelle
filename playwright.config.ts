@@ -5,6 +5,9 @@ const PORT = 3100
 
 export default defineConfig({
   testDir: './e2e',
+  // Signed-in tests load her data from the real Supabase project over the internet. With the whole
+  // suite running at once that can take longer than the default 5 seconds, so allow 10.
+  expect: { timeout: 10_000 },
   use: { baseURL: `http://localhost:${PORT}` },
   // Tests run against a production build: closer to what she'll use, and no dev-server reloads mid-test.
   webServer: {
