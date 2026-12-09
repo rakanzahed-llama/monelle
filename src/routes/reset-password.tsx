@@ -1,0 +1,83 @@
+import { useState, type FormEvent } from 'react'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { AuthShell, Password, btnCls, inputCls } from '~/components/AuthForm'
+import { getSessionUser } from '~/lib/auth.functions'
+import { getBrowserSupabase } from '~/lib/supabase/client'
+
+/** Choosing a new password, after opening the link from "Forgot your password". */
+export const Route = createFileRoute('/reset-password')({
+  beforeLoad: async () => {
+    const user = await getSessionUser()
+    if (!user) throw redirect({ to: '/forgot-password', search: { error: 'link' }, replace: true })
+    // With two-step sign-in on, her code comes first: the password can't change until then.
+    if (user.needsCode) throw redirect({ to: '/verify', search: { next: 'reset' }, replace: true })
+  },
+  head: () => ({ meta: [{ title: 'Choose a new password · Monelle' }] }),
+  component: ResetPassword,
+})
+
+function ResetPassword() {
+  const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    const parsed = Password.safeParse(password)
+    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Please check your new password.')
+    if (password !== again) return setError('The two passwords don’t match. Please type them again.')
+    setBusy(true)
+    const db = getBrowserSupabase()
+    const { error: err } = await db.auth.updateUser({ password: parsed.data })
+    if (err) {
+      setBusy(false)
+      if (err.code === 'same_password') return setError('That’s the password you already have. Please choose a different one.')
+      if (err.code === 'weak_password') return setError('That password is too easy to guess. Please choose a longer one, or add some numbers or symbols.')
+      if (err.status === 429) return setError('Too many tries in a short time. Please wait a few minutes and try again.')
+      return setError('We couldn’t change your password. Please ask for a new link and try again.')
+    }
+    // Anyone else signed in with the old password (on another phone or computer) is signed out.
+    await db.auth.signOut({ scope: 'others' }).catch(() => undefined)
+    setBusy(false)
+    setDone(true)
+  }
+
+  if (done) {
+    return (
+      <AuthShell title="Your password is changed" sub="We signed you out on your other phones and computers. Use your new password next time you sign in.">
+        <p role="status" className="sr-only">
+          Your password is changed.
+        </p>
+        <button type="button" className={btnCls} onClick={() => window.location.replace('/home')}>
+          Go to Monelle
+        </button>
+      </AuthShell>
+    )
+  }
+
+  return (
+    <AuthShell title="Choose a new password" sub="Use at least 10 characters. A short sentence you’ll remember works well.">
+      <form onSubmit={(e) => void onSubmit(e)} noValidate>
+        <label className="mb-3.5 grid gap-1.5">
+          <span className="text-base font-semibold">New password</span>
+          <input className={inputCls} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" autoFocus />
+        </label>
+        <label className="mb-3.5 grid gap-1.5">
+          <span className="text-base font-semibold">Type it again</span>
+          <input className={inputCls} type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" />
+        </label>
+        {error && (
+          <p role="alert" className="mb-3.5 rounded-[12px] bg-rose-bg px-3.5 py-2.5 text-sm text-rose">
+            {error}
+          </p>
+        )}
+        <button className={btnCls} disabled={busy}>
+          {busy ? 'One moment…' : 'Save my new password'}
+        </button>
+      </form>
+    </AuthShell>
+  )
+}

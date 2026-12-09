@@ -5,13 +5,13 @@ import { leaveDemo } from '~/lib/demo'
 import { nextPath, type NextPlace } from '~/lib/next'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
-const Email = z.email('Please enter a valid email address.')
-const Password = z.string().min(10, 'Please use at least 10 characters.').max(72, 'Please use 72 characters or fewer.')
+export const Email = z.email('Please enter a valid email address.')
+export const Password = z.string().min(10, 'Please use at least 10 characters.').max(72, 'Please use 72 characters or fewer.')
 const FirstName = z.string().trim().min(1, 'Please tell us what to call you.').max(80)
 
-const inputCls =
+export const inputCls =
   'min-h-[52px] w-full rounded-[18px] border-0 bg-card px-4 py-2.5 text-[17px] shadow-card focus-visible:outline-2 focus-visible:outline-sage'
-const btnCls =
+export const btnCls =
   'inline-flex min-h-14 w-full items-center justify-center rounded-full bg-sage px-5 py-2.5 text-[17px] font-semibold text-on-sage disabled:opacity-45'
 const ghostCls =
   'inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-card px-5 py-2.5 text-[17px] font-semibold text-ink shadow-card disabled:opacity-45'
@@ -25,12 +25,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function AuthShell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
+export function AuthShell({ title, sub, back = '/', children }: { title: string; sub: string; back?: '/' | '/login'; children: ReactNode }) {
   return (
     <main className="grid min-h-screen justify-items-center px-5 pt-[calc(30px+env(safe-area-inset-top))] pb-10 md:pt-16">
       <div className="flex w-full max-w-[440px] flex-col">
         <div className="flex items-center gap-3">
-          <Link to="/" aria-label="Back" className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
+          <Link to={back} aria-label="Back" className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
               <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -126,6 +126,13 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
           />
         </Field>
+        {mode === 'login' && (
+          <p className="-mt-1.5 mb-3.5 text-right">
+            <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-[15px] font-semibold">
+              Forgot your password?
+            </Link>
+          </p>
+        )}
         {error && (
           <p role="alert" className="mb-3.5 rounded-[12px] bg-rose-bg px-3.5 py-2.5 text-sm text-rose">
             {error}

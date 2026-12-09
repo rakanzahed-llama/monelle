@@ -57,7 +57,7 @@ Click **Deploy**. When it finishes, Vercel shows your address, like `https://mon
 In Supabase (**Authentication → URL Configuration**):
 
 1. **Site URL**: your Vercel address.
-2. **Redirect URLs**: add `https://your-address/auth/callback`. Keep `http://localhost:3000/auth/callback` for local work.
+2. **Redirect URLs**: add `https://your-address/**`. Keep `http://localhost:3000/**` for local work. The `**` matters: password reset links come back as `/auth/callback?next=reset`, and an address without it doesn't match them.
 
 Without this, email confirmation links and Google sign-in would send people back to localhost.
 
@@ -92,7 +92,7 @@ Any email service with SMTP settings would work (Postmark, Amazon SES, Mailgun);
 1. In Resend, open **Domains → Add domain** and enter the new domain. Resend shows a few DNS records: add each one at the company where you bought the domain. Wait until Resend says **Verified**.
 2. In Supabase, **Authentication → Emails → SMTP settings**: change **Sender email** to an address on the new domain and tap **Save changes**. Host, port, username and password stay the same.
 3. Update the **Site URL** and **Redirect URLs** to the new domain (step 5), so the links in emails open the right site.
-4. On the **Reset password** page, ask for a reset to your own email. Check it arrives, isn’t in spam, and its link opens the new domain.
+4. On the sign-in page, tap **Forgot your password?** and ask for a link to your own email. Check it arrives, isn’t in spam, and its link opens the new domain on the **Choose a new password** page.
 5. Remove the old domain from Resend only once the new one works.
 
 **Privacy note**
