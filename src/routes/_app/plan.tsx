@@ -20,7 +20,7 @@ export const Route = createFileRoute('/_app/plan')({
 function PlanAhead() {
   return (
     <>
-      <Head title="Plan ahead" sub="Your next three months" back={{ to: '/more' }} />
+      <Head title="Plan ahead" sub="Will you have enough over the next three months?" back={{ to: '/more' }} />
       <PlanTools />
       <Disclaimer />
     </>

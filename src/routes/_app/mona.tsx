@@ -237,7 +237,7 @@ function AskMona() {
     })
 
   const items = t?.display ?? []
-  const greeting = `Hi${firstName ? ` ${firstName}` : ''}. I can check your numbers, tell you what’s due, or log something you spent. What’s on your mind?`
+  const greeting = `Hi${firstName ? ` ${firstName}` : ''}. Ask me about your money in your own words, or tap a question below. If you tell me something you bought, nothing is saved until you tap Confirm.`
 
   return (
     <>
@@ -249,7 +249,7 @@ function AskMona() {
           </span>
           <div className="min-w-0">
             <h1 className="text-[26px] leading-tight">Ask Monelle</h1>
-            <p className="text-sm text-soft">Changes only happen when you say yes.</p>
+            <p className="text-sm text-soft">Nothing changes unless you tap Confirm.</p>
           </div>
         </div>
         {(!demo || items.length > 0) && (
@@ -300,7 +300,7 @@ function AskMona() {
         {busy && (streaming ? <Bubble role="assistant">{renderMarkdown(streaming)}</Bubble> : <Bubble role="assistant" typing>Thinking…</Bubble>)}
         {/* Ideas to start with, in the conversation itself so they never cover a message. */}
         {t && !busy && !usedUp && items.length < 4 && (
-          <div role="group" className="flex flex-wrap gap-2 pt-1" aria-label="Ideas to ask">
+          <div role="group" className="flex flex-wrap gap-2 pt-1" aria-label="Questions you can ask">
             {SUGGESTED_PROMPTS.map((s) => (
               <button key={s} type="button" onClick={() => void ask(s)} className="min-h-11 rounded-full bg-sage-bg px-4 py-2 text-left text-[15px] font-semibold text-sage-dark">
                 {s}

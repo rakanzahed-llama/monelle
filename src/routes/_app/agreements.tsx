@@ -17,7 +17,7 @@ function Agreements() {
   const { data, today } = view
   return (
     <>
-      <Head title="Shared costs" sub="And who pays what, for now" back={{ to: '/more' }} />
+      <Head title="Shared costs" sub="Costs for the children, and who agreed to pay what" back={{ to: '/more' }} />
       <Stack className="max-w-[640px]">
         <KidsWhoPays data={data} today={today} />
         <ChildCosts data={data} today={today} />

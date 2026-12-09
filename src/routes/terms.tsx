@@ -48,7 +48,7 @@ function Terms() {
 
       <h2>Monelle Plus and codes</h2>
       <p>
-        Everything you need to get steady and reach your goals is free, including planning ahead, trusted helpers and all safety features. Monelle Plus adds the extras that cost us to run: 100 Ask Monelle questions a month
+        Everything you need to manage your money and reach your goals is free, including planning ahead, trusted helpers and all safety features. Monelle Plus adds the extras that cost us to run: 100 Ask Monelle questions a month
         instead of 30; a private folder for documents, which Ask Monelle can read when you ask; and, when they are available, a live bank connection and Monelle on WhatsApp.
       </p>
       <p>

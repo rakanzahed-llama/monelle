@@ -26,7 +26,7 @@ export const LESSON_GROUPS: LessonGroup[] = [
       {
         slug: 'your-first-solo-budget',
         title: 'Your first budget on your own',
-        summary: 'Start with take-home pay, subtract essentials and savings, and what is left is yours to choose. That single number does more than any spreadsheet.',
+        summary: 'Start with the money you get paid. Take away bills, groceries, transport and saving. What’s left is yours to spend. That one number is all you need.',
         article: `A budget doesn’t need dozens of categories. It needs one honest answer: **how much can I spend this month without falling behind?**
 
 Here is the whole method, in four steps:
@@ -47,7 +47,7 @@ If the number comes out below zero, that isn’t a failure. It tells you somethi
       {
         slug: 'fixed-versus-variable-costs',
         title: 'Bills that stay the same, and costs that change',
-        summary: 'Fixed costs stay the same each month; variable ones move. Knowing which is which shows you where you have room to adjust.',
+        summary: 'Some costs are the same every month, like rent. Others change, like groceries. Knowing which is which shows where you can cut back.',
         article: `Every essential cost falls into one of two groups.
 
 **Fixed costs** are the same amount every month, usually on the same day. Rent or mortgage, insurance, phone plans, subscriptions, loan payments. You can’t spend less on them this week, but you can sometimes change them over time: switch providers, cancel a subscription, or ask for a better rate.
@@ -67,7 +67,7 @@ A useful habit: once a year, look at each fixed cost and ask, “Is there a chea
       {
         slug: 'why-savings-come-before-spending',
         title: 'Why savings come before spending',
-        summary: 'Moving savings out on payday means you never have to find money left over at the end of the month.',
+        summary: 'Put your savings aside on payday. Then you don’t have to hope for money left over at the end of the month.',
         article: `Most people plan to save “whatever is left” at the end of the month. Most months, nothing is left. That isn’t a willpower problem. Spending simply expands to fill the money that’s visible.
 
 The fix is to flip the order: **save first, then spend what remains.** This is sometimes called paying yourself first.
@@ -87,7 +87,7 @@ If a tight month means you need to pause, pause on purpose: lower the amount for
       {
         slug: 'the-weekly-budget-trick',
         title: 'The weekly budget trick',
-        summary: 'Dividing spending money into weeks makes it easier to feel how much is left and harder to overspend early in the month.',
+        summary: 'Split your spending money into weeks. It’s easier to see what’s left, and harder to spend too much early in the month.',
         article: `A month is a long time. Spend freely in the first week and the last week gets tight, even if the monthly plan was fine.
 
 Breaking your spending money into weeks fixes that. Each week has its own amount, and a fresh start every Monday.
@@ -111,7 +111,7 @@ A few practical tips:
       {
         slug: 'when-income-is-irregular',
         title: 'When your pay changes each month',
-        summary: 'Plan around your lowest normal month and treat anything extra as a bonus for savings or debt.',
+        summary: 'Plan with your lowest normal month. In a better month, put the extra into savings or paying off what you owe.',
         article: `Shift work, commission, freelance jobs, or support payments that don’t always arrive on time all make budgeting harder. The trick is to plan for a quiet month, not an average one.
 
 **Find your baseline.** Look back over the last six to twelve months and pick your lowest *normal* month. Leave out one-off disasters, but don’t pick your best month either. Build your budget on that figure.
@@ -135,7 +135,7 @@ A few practical tips:
       {
         slug: 'mine-joint-and-theirs',
         title: 'Mine, shared and theirs',
-        summary: 'Tag every account and debt by who legally owns it. Your own net position should include only what is yours.',
+        summary: 'Mark each account and debt with whose name it’s in. Only what’s in your name alone counts as yours.',
         article: `After a separation, it’s easy to lose track of what belongs to whom. Sorting everything into three groups makes the picture clear.
 
 - **Mine:** accounts and debts in your name only.
@@ -155,7 +155,7 @@ How joint property and debts are finally divided depends on your separation agre
       {
         slug: 'handling-joint-debt',
         title: 'Shared debts',
-        summary: 'Both names on a debt usually means both people can be asked to pay it. Contact the lender early to ask about options.',
+        summary: 'If both your names are on a debt, either of you can usually be asked to pay all of it. Call the lender early to ask what you can do.',
         article: `A joint debt is a loan or credit card in both your names. In many places, **each person can be asked to repay the whole amount**, not just half. A separation agreement may say who pays, but the lender usually isn’t bound by it. If your former partner stops paying, the lender can still come to you, and missed payments can show on your credit report.
 
 Practical steps:
@@ -175,7 +175,7 @@ A lawyer or legal aid service can explain how joint debts are usually handled wh
       {
         slug: 'joint-accounts-during-separation',
         title: 'Shared bank accounts when you separate',
-        summary: 'Either holder may be able to withdraw from a joint account. Many people agree in writing on how it is used until things are settled.',
+        summary: 'Either person can usually take money out of a shared account. Many people agree in writing how it’s used until things are settled.',
         article: `With most joint bank accounts, **either holder can withdraw money**, sometimes all of it, without the other’s permission. During a separation, that can feel risky.
 
 Some steps people often take:
@@ -222,7 +222,7 @@ While you’re waiting, protect the essentials. If your plan counts on support t
       {
         slug: 'splitting-child-costs-fairly',
         title: 'Splitting child costs fairly',
-        summary: 'Agree which costs are shared and in what proportion, then keep receipts. Monelle tracks who paid and who owes.',
+        summary: 'Agree which costs you share and how you split them, then keep the receipts. Monelle keeps track of who paid and who owes.',
         article: `Beyond regular support, there are often extra costs for children: school trips, uniforms, sports, music lessons, medical bills, childcare. Arguments about these are common. A simple system keeps things calmer.
 
 **Agree what’s shared.** Your order or agreement may already list which extras are split. If not, try to agree in writing, for example: school costs, activities, medical costs not covered by insurance.
@@ -269,7 +269,7 @@ Don’t worry about getting everything at once. Start with what you can reach ea
       {
         slug: 'talking-to-a-lawyer-or-legal-aid',
         title: 'Talking to a lawyer or legal aid',
-        summary: 'Rules differ by state and country. Arrive with a list of accounts and debts and you will get more from the time you pay for.',
+        summary: 'Rules are different in each place. Bring a list of your accounts and debts, and you’ll get more out of the meeting.',
         article: `Family law is different in every country, and often in every state or province. A short conversation with someone who knows the local rules can save a lot of money and worry.
 
 **Where to start:**
@@ -300,7 +300,7 @@ Take notes, or bring someone you trust.
       },
       {
         slug: 'updating-beneficiaries',
-        title: 'Who gets your pension and insurance',
+        title: 'Who gets your retirement money and insurance',
         summary: 'Retirement accounts and life insurance often pay whoever is named on the form, whatever a will says. Check each one.',
         article: `When you open a retirement account or take out life insurance, you usually name a **beneficiary**, the person who receives the money if you die. In many places, that form decides who gets the money, **even if your will says something different.**
 
@@ -406,7 +406,7 @@ If you’re worried someone may open credit in your name, ask about a **credit f
       {
         slug: 'paying-down-high-interest-debt',
         title: 'Paying off cards and loans that cost the most',
-        summary: 'Pay minimums on everything, then put any extra on the highest rate first. It costs least over time.',
+        summary: 'Pay the smallest amount due on everything. Put anything extra on the one with the highest interest first. That costs you least.',
         article: `When you have several debts, it can be hard to know where to start. A simple order helps.
 
 **1. Pay the minimum on every debt, every month.** Missed payments bring fees and damage your credit.
@@ -429,7 +429,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
       {
         slug: 'your-emergency-fund-explained',
         title: 'Your safety cushion, explained',
-        summary: 'Three months of essentials is a cushion, so a surprise bill doesn’t become new debt.',
+        summary: 'Money for 3 months of bills, groceries and transport, so a surprise bill doesn’t mean borrowing.',
         article: `A safety cushion (some people call it an emergency fund) is money set aside for the unexpected: a car repair, a dental bill, a gap between jobs, or a support payment that doesn’t arrive. Without one, surprises often land on a credit card.
 
 **How much?** A common guide is **three months of essentials**: your rent, bills, groceries and transport. If your essentials are $2,050 a month, that’s **$6,150**. Some people want more, especially with irregular income or children. Others start with a smaller first target, like one month, and build from there.

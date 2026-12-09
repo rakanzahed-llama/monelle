@@ -59,7 +59,7 @@ export function Helpers() {
     return (
       <Card id="helpers" className="scroll-mt-20">
         <h2>Trusted helpers</h2>
-        <Muted className="mt-1.5">With your own account, you can let a counselor, lawyer or friend see the parts of Monelle you choose, read-only.</Muted>
+        <Muted className="mt-1.5">With your own account, you can let a counselor, lawyer or friend see the parts of Monelle you choose. They can only look, never change anything.</Muted>
       </Card>
     )
 

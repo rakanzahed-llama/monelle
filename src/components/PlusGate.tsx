@@ -10,7 +10,7 @@ export function PlusNote({ feature }: { feature: string }) {
         <h2>{feature} is part of Monelle Plus</h2>
         <PlusBadge />
       </Row>
-      <Muted className="mt-1.5">Everything you need to get steady and reach your goals is free. Plus adds the extras that cost us to run:</Muted>
+      <Muted className="mt-1.5">Monelle is free to use. Plus adds a few extras that cost us money each time you use them:</Muted>
       <ul className="mt-2 list-disc pl-5 text-sm">
         {PLUS_FEATURES.map((f) => (
           <li key={f.title} className="mt-1">

@@ -106,7 +106,7 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
             value: ef.customTarget ? ef.target : '',
             placeholder: fmt(ef.automaticTarget),
             info: HELP.efTarget,
-            hint: `Leave blank to use 3 months of essentials (${fmt(ef.automaticTarget)}), which updates when your essentials change.`,
+            hint: `Leave blank to use 3 months of your bills, groceries and transport (${fmt(ef.automaticTarget)}), which updates when your essentials change.`,
           },
           { key: 'monthly', label: 'How much to put in each month', type: 'number', value: ef.monthly, hint: 'A monthly amount, not the total.', info: HELP.efMonthly },
           leftoversField(v?.sundayLeftovers ?? false),
@@ -221,8 +221,8 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
             <Muted className="mt-3">
               That’s <b className="text-ink">{covered === 1 ? '1 month' : `${covered} months`}</b> of bills covered.{' '}
               {ef.customTarget
-                ? `You set this target yourself. The usual guide is 3 months of essentials (${fmt(ef.automaticTarget)}).`
-                : `The target is 3 months of essentials (3 × ${fmt(spending.plan.essentials)}) and updates when your essentials change.`}{' '}
+                ? `You set this target yourself. The usual guide is 3 months of your bills, groceries and transport (${fmt(ef.automaticTarget)}).`
+                : `The target is 3 months of your bills, groceries and transport (3 × ${fmt(spending.plan.essentials)}), and it updates when those change.`}{' '}
               It counts your own savings accounts.
             </Muted>
           )}

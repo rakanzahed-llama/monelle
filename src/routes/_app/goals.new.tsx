@@ -29,7 +29,7 @@ const PLACEHOLDER: Record<GoalKind, string> = {
   home: 'e.g. A deposit for our own place',
   kids: 'e.g. Summer camp',
   freedom: 'e.g. A weekend by the sea with the kids',
-  future: 'e.g. A course to change jobs',
+  future: 'e.g. Savings for when I retire',
   other: 'e.g. A new laptop',
 }
 
@@ -130,7 +130,7 @@ function NewGoal() {
         {header}
         <div className="grid gap-3.5">
           <h2 className="text-[28px] leading-tight" id="kind-q">
-            What would make you proud a year from now?
+            What are you saving for?
           </h2>
           <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-labelledby="kind-q">
             {GOAL_KINDS.map((k) => {

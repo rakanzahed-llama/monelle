@@ -164,7 +164,7 @@ function Money() {
 
   return (
     <>
-      <Head title="What’s mine" sub="Only what’s yours counts." back={{ to: '/more' }} action={<AddSpendingButton />} />
+      <Head title="What’s mine" sub="Your money coming in, your accounts and what you owe. Shared things are kept apart." back={{ to: '/more' }} action={<AddSpendingButton />} />
       <Stack className="max-w-[640px]">
         <Card>
           <p className="text-base text-soft">What’s yours, after what you owe</p>

@@ -131,7 +131,7 @@ const TERMS: GlossaryTerm[] = [
   }),
   t('Safety cushion', 'Savings kept for surprises (sometimes called an emergency fund), like a car repair or a gap in income, so you don’t need a credit card when something goes wrong.', {
     aka: ['rainy day fund', 'safety net'],
-    inMona: 'Goals tracks it. Monelle suggests three months of essentials, and you can set your own target.',
+    inMona: 'Goals tracks it. Monelle suggests 3 months of your bills, groceries and transport, and you can set your own target.',
     lesson: 'your-emergency-fund-explained',
   }),
   t('Equity', 'The part of something you truly own: what it’s worth minus what you still owe on it. Also used for owning shares in a company.', {

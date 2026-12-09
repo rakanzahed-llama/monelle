@@ -24,7 +24,7 @@ function Week() {
 
   return (
     <>
-      <Head title="Your week" sub={w && !w.thisWeek ? 'Last week · 1 minute' : 'Sunday check-in · 1 minute'} back={{ to: '/home' }} />
+      <Head title="Your week" sub={w && !w.thisWeek ? 'A quick look back at last week. It takes a minute.' : 'A quick look back at your week. It takes a minute.'} back={{ to: '/home' }} />
       <Stack>
         {w ? (
           <>

@@ -29,9 +29,9 @@ test('Home explains the headline number and how the week relates to it', async (
 test('Ask Monelle suggestions never cover the greeting', async ({ page }, info) => {
   await demo(page)
   await page.goto('/mona')
-  const greeting = page.getByText(/I can check your numbers, tell you what’s due/)
+  const greeting = page.getByText(/Ask me about your money in your own words/)
   await expect(greeting).toBeVisible()
-  const ideas = page.getByRole('group', { name: 'Ideas to ask' })
+  const ideas = page.getByRole('group', { name: 'Questions you can ask' })
   await expect(ideas.getByRole('button')).toHaveCount(5)
   const g = (await greeting.boundingBox())!
   const firstIdea = (await ideas.getByRole('button').first().boundingBox())!

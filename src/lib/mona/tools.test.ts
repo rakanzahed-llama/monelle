@@ -76,7 +76,7 @@ describe('Ask Monelle tools', () => {
       net_position_hers: 4500,
       joint_assets_not_counted: 4000,
     })
-    expect(r.your_path).toMatchObject({ stage: 'Stage 1, Steady', steps_done: '2 of 5' })
+    expect(r.your_path).toMatchObject({ stage: 'Part 1, Cover the basics', steps_done: '2 of 5' })
     expect((r.your_path as { next_step: { title: string } }).next_step.title).toBe('A bank account in your own name')
     expect(r.support_payments).toEqual([{ name: 'Child support', amount: 600, usual_day: 5, status: 'late', unpaid_to_date: 0 }])
   })
@@ -174,7 +174,7 @@ describe('get_big_sum_plan', () => {
       ['Fill your safety cushion', 1650],
       ['Pay off Credit card', 1500],
       ['Pay off Car loan', 2000],
-      ['Keep 3 more months of essentials ready', 6150],
+      ['Keep 3 more months of bills, groceries and transport ready', 6150],
     ])
     expect(runTool('get_big_sum_plan', {}, { ...d, bigSums: [] }, TODAY, () => 'x').result).toEqual([])
   })

@@ -30,17 +30,17 @@ function Path() {
 
   return (
     <>
-      <Head title="Your path" sub="First get steady. Then grow." back={{ to: '/home' }} />
+      <Head title="Your path" sub="Two parts: cover the basics first, then save for what’s next." back={{ to: '/home' }} />
       <Stack>
         {path && j && (
           <>
-            <StageCard n={1} name="Steady" sub="Feeling safe" state={j.steadyDone ? 'done' : 'here'}>
+            <StageCard n={1} name="Cover the basics" sub="Bills paid, your own account, a little put aside" state={j.steadyDone ? 'done' : 'here'}>
               {j.steady.map((s) => (
                 <StepRow key={s.key} s={s} next={j.next?.key === s.key} words={path.words(s)} />
               ))}
             </StageCard>
             {j.steadyDone ? (
-              <StageCard n={2} name="Growing" sub="Saving for what you love" state={j.growingDone ? 'done' : 'here'}>
+              <StageCard n={2} name="Save for what’s next" sub="A full safety cushion, then your own goals" state={j.growingDone ? 'done' : 'here'}>
                 {j.growing.map((s) => (
                   <StepRow key={s.key} s={s} next={j.next?.key === s.key} words={path.words(s)} />
                 ))}
@@ -52,11 +52,11 @@ function Path() {
                     <span className="soft text-[19px] text-amber">2</span>
                   </span>
                   <div>
-                    <h2 className="text-[21px]">Growing</h2>
-                    <p className="text-sm text-soft">Opens when you’re steady</p>
+                    <h2 className="text-[21px]">Save for what’s next</h2>
+                    <p className="text-sm text-soft">Opens when the basics are covered</p>
                   </div>
                 </div>
-                <p className="mt-2 text-[15px] text-soft">Build your full cushion and save for what you love, with a plan from Monelle for each goal.</p>
+                <p className="mt-2 text-[15px] text-soft">Build your full safety cushion and save for things you want, with a plan from Monelle for each goal.</p>
               </div>
             )}
           </>

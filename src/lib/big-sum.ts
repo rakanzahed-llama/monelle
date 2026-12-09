@@ -85,7 +85,7 @@ export function stepTitle(s: BigSumStep, extraMonths: number): string {
   if (s.kind === 'tax') return 'Keep money for tax'
   if (s.kind === 'cushion') return 'Fill your safety cushion'
   if (s.kind === 'debt') return s.amount >= s.need || s.done ? `Pay off ${s.name}` : `Pay down ${s.name}`
-  if (s.kind === 'extra') return `Keep ${extraMonths} more month${extraMonths === 1 ? '' : 's'} of essentials ready`
+  if (s.kind === 'extra') return `Keep ${extraMonths} more month${extraMonths === 1 ? '' : 's'} of bills, groceries and transport ready`
   return s.amount >= s.need || s.done ? `Finish ${s.name}` : `Put toward ${s.name}`
 }
 

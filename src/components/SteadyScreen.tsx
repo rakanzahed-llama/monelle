@@ -31,17 +31,17 @@ export function SteadyScreen({ onSeen }: { onSeen: () => void }) {
         <path d="M0 290 Q195 240 390 290 L390 300 L0 300 Z" className="fill-sage-bar" />
       </svg>
       <div className="mx-auto -mt-1 flex w-full max-w-[520px] flex-1 flex-col gap-3.5 rounded-t-[32px] bg-bg px-6 pt-6 pb-[calc(24px+env(safe-area-inset-bottom))] text-center">
-        <span className="self-center rounded-full bg-sage-bg px-2.5 py-1 text-[13px] font-bold tracking-[0.03em] text-sage-dark">STAGE 1 COMPLETE</span>
+        <span className="self-center rounded-full bg-sage-bg px-2.5 py-1 text-[13px] font-bold tracking-[0.03em] text-sage-dark">PART 1 DONE</span>
         <h1 id="steady-title" ref={heading} tabIndex={-1} className="text-[44px] leading-[1.05] outline-none">
-          You’re steady.
+          The basics are covered.
         </h1>
         <p className="text-[17px] text-soft">Bills covered, your own account, a month put aside, and everything in one place. You built that.</p>
         <div className="flex-1" />
         <p className="text-base">
-          <b>Stage 2 is open: Growing</b>
+          <b>Next: save for something you want</b>
         </p>
         <Link to="/goals/new" onClick={onSeen} className={btn('solid', 'md', 'min-h-14 w-full text-[17px]')}>
-          Choose what to grow toward
+          Choose a goal
         </Link>
         <button type="button" onClick={onSeen} className="min-h-11 text-[15px] font-semibold text-sage">
           Maybe later

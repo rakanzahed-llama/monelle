@@ -113,8 +113,8 @@ test.describe('demo mode', () => {
     // Checklist, Learn and Profile.
     await openPage(page, mobile, 'Your next steps and to-do list')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your path')
-    await expect(page.getByRole('region', { name: 'Stage 1: Steady' })).toContainText('Done')
-    const growing = page.getByRole('region', { name: 'Stage 2: Growing' })
+    await expect(page.getByRole('region', { name: 'Stage 1: Cover the basics' })).toContainText('Done')
+    const growing = page.getByRole('region', { name: 'Stage 2: Save for what’s next' })
     await expect(growing).toContainText('You’re here')
     await expect(growing).toContainText('$4,500 of $6,150.')
     await expect(page.getByText('Next: write down every bill and its due date. One step at a time is enough.')).toBeVisible()
@@ -255,10 +255,10 @@ test.describe('checklist, profile and delete my data', () => {
     await expect(card).toContainText('1 of 5 steps done')
     await card.click()
     await expect(page).toHaveURL(/\/path$/)
-    const steady = page.getByRole('region', { name: 'Stage 1: Steady' })
+    const steady = page.getByRole('region', { name: 'Stage 1: Cover the basics' })
     await expect(steady.getByText('A bank account in your own name, next step')).toBeVisible()
     await expect(steady.getByRole('link', { name: 'Show me' })).toHaveAttribute('href', '/money')
-    await expect(page.getByText('Opens when you’re steady')).toBeVisible()
+    await expect(page.getByText('Opens when the basics are covered')).toBeVisible()
 
     // Her own accounts (one month of bills is 1,500), no debts, and the credit report checked.
     const accounts = await admin.from('financial_accounts').insert([
@@ -273,13 +273,13 @@ test.describe('checklist, profile and delete my data', () => {
     await page.locator('html:not([data-saving])').waitFor({ state: 'attached' })
     await page.goto('/path')
     await ready(page)
-    await expect(page.getByRole('region', { name: 'Stage 1: Steady' }).getByText('Check your credit report, next step')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Stage 1: Cover the basics' }).getByText('Check your credit report, next step')).toBeVisible()
     expect((await admin.from('checklist_progress').insert({ user_id: userId, task_key: 'u4' })).error).toBeNull()
 
     await page.goto('/home')
     const screen = page.getByTestId('steady-screen')
-    await expect(screen.getByRole('heading', { name: 'You’re steady.' })).toBeVisible()
-    await expect(screen.getByRole('link', { name: 'Choose what to grow toward' })).toHaveAttribute('href', '/goals/new')
+    await expect(screen.getByRole('heading', { name: 'The basics are covered.' })).toBeVisible()
+    await expect(screen.getByRole('link', { name: 'Choose a goal' })).toHaveAttribute('href', '/goals/new')
     await screen.getByRole('button', { name: 'Maybe later' }).click()
     await expect(screen).toHaveCount(0)
     await expect.poll(async () => (await admin.from('profiles').select('steady_seen_at').eq('user_id', userId).single()).data?.steady_seen_at ?? null).not.toBeNull()

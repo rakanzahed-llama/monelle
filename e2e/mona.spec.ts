@@ -57,7 +57,7 @@ test.describe('Ask Monelle', () => {
     await signIn(page, email, password)
     await page.goto('/mona')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
-    await expect(page.getByText('Hi Cleo. I can check your numbers')).toBeVisible()
+    await expect(page.getByText('Hi Cleo. Ask me about your money in your own words')).toBeVisible()
     await expect(page.getByRole('button', { name: 'How much can I spend this week?' })).toBeVisible()
     await expect(page.getByLabel('Message Monelle')).toBeVisible()
     await expect(page.getByText('General information, not financial or legal advice.')).toBeVisible()

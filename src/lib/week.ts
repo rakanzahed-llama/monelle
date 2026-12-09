@@ -140,7 +140,7 @@ export function moodLine(v: Pick<WeekView, 'checkin' | 'thisWeek'>, fmt: (n: num
 /** A second line, when it helps. */
 export function moodDetail(v: Pick<WeekView, 'checkin'>, monthName: string, fmt: (n: number) => string): string | null {
   const c = v.checkin
-  if (c.budget <= 0) return 'Once money in covers bills, essentials and saving, you’ll have a weekly amount to spend. My month shows how.'
+  if (c.budget <= 0) return 'Once your money coming in covers your bills, groceries, transport and saving, you’ll have an amount to spend each week. My month shows how.'
   if (c.overBy > 0) return 'It comes out of the rest of your month, and next week starts fresh.'
   const left = sumMoney([c.budget, -c.spent])
   if (c.leftover < left && c.leftover >= MIN_LEFTOVER) return `Only ${fmt(c.leftover)} of it is spare, so the rest of ${monthName} stays covered.`

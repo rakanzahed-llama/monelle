@@ -192,7 +192,7 @@ export function stepWords(s: JourneyStep, c: WordsContext): StepWords {
     case 'first_goal':
       return {
         title: 'Reach your first goal',
-        detail: s.progress && c.nearestGoal ? `${c.nearestGoal} is ${Math.floor((s.progress.done / s.progress.of) * 100)}% there.${almost}` : 'Choose something to grow toward on Goals.',
+        detail: s.progress && c.nearestGoal ? `${c.nearestGoal} is ${Math.floor((s.progress.done / s.progress.of) * 100)}% there.${almost}` : 'Open Goals and tap Add a goal.',
       }
     case 'three_months':
       return { title: `${PLAN_MONTHS} months in a row inside your plan`, detail: `${count} months so far.${almost}` }

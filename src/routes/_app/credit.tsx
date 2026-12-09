@@ -16,7 +16,7 @@ function Credit() {
 
   return (
     <>
-      <Head title="Credit report check" sub="What’s in your name" back={{ to: '/more' }} />
+      <Head title="Credit report check" sub="Make sure nothing is in your name that shouldn’t be" back={{ to: '/more' }} />
       <Stack>
         {error && (
           <Alert>

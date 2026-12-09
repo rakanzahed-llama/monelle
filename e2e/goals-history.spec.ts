@@ -81,14 +81,14 @@ test.describe('emergency fund target and Ask Monelle history', () => {
     await expect(page.getByText('3 × $2,800')).toBeVisible()
 
     await page.getByRole('button', { name: 'Change' }).click()
-    await expect(page.getByText('Leave blank to use 3 months of essentials ($8,400)')).toBeVisible()
+    await expect(page.getByText('Leave blank to use 3 months of your bills, groceries and transport ($8,400)')).toBeVisible()
     await page.getByLabel('Your target').fill('5000')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText('of $5,000')).toBeVisible()
     await expect(page.getByText(/You set this target yourself/)).toBeVisible()
     // 4,000 left at 200 a month: 20 months.
     const today = todayIso()
-    await expect(page.getByText(`Feeling safe · full by ${monthLabel(readyBy(4000, 200, today)!, today)}`)).toBeVisible()
+    await expect(page.getByText(`Safety money · full by ${monthLabel(readyBy(4000, 200, today)!, today)}`)).toBeVisible()
     await page.reload()
     await expect(page.getByText('of $5,000')).toBeVisible()
 
@@ -164,7 +164,7 @@ test.describe('emergency fund target and Ask Monelle history', () => {
     await page.goto('/mona')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
     // Each sign-in starts a fresh conversation; earlier ones wait under Past conversations.
-    await expect(page.getByText(/I can check your numbers/)).toBeVisible()
+    await expect(page.getByText(/Ask me about your money in your own words/)).toBeVisible()
     await expect(page.getByText('Rent is due on the')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Past conversations' }).click()

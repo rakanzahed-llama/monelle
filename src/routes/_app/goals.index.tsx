@@ -20,9 +20,9 @@ function Goals() {
 
   return (
     <>
-      <Head title="Your goals" sub="Every little bit moves you forward." />
+      <Head title="Your goals" sub="What you’re saving for, and when each one will be ready." />
       <Stack>
-        <GroupLabel>Feeling safe</GroupLabel>
+        <GroupLabel>Safety money</GroupLabel>
         <CushionCard v={cushion} today={today} />
         {others.filter((g) => g.kind === 'feeling_safe').map((g) => <GoalCard key={g.id} v={g} today={today} />)}
 
@@ -40,7 +40,7 @@ function Goals() {
         })}
 
         <div className="grid justify-items-center gap-3 rounded-[26px] border-2 border-dashed border-sand p-5 text-center">
-          <p className="soft text-[19px]">What would make you proud a year from now?</p>
+          <p className="soft text-[19px]">Saving up for something? A trip, a car, school costs. Add it, and Monelle works out how much to put aside.</p>
           <Link to="/goals/new" className={btn('solid', 'sm', 'min-h-[46px] px-5 text-base')}>
             Add a goal
           </Link>

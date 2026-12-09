@@ -28,7 +28,7 @@ export const HELP = {
   dueDay: 'The day of the month the bill is usually taken or due. Monelle uses it to show what’s coming up.',
 
   // Goals
-  efTarget: 'How much you want set aside for emergencies. Monelle suggests three months of essentials, enough to cover bills, groceries and transport if your income stopped for a while.',
+  efTarget: 'How much you want set aside for emergencies. Monelle suggests enough to cover 3 months of bills, groceries and transport, in case your income stops.',
   efMonthly: 'How much you’ll move into savings each month. It’s set aside before your spending money.',
   goalTarget: 'The total you want to have saved when you reach this goal.',
   goalCurrent: 'How much you’ve already saved toward it.',

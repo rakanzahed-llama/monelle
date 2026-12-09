@@ -23,7 +23,7 @@ function SharedList() {
   const { viewer } = Route.useRouteContext()
   const shares = useQuery({ queryKey: ['shares', viewer.id], queryFn: () => listShares(getBrowserSupabase(), viewer.id) })
   return (
-    <AuthShell title="Shared with me" sub="People who chose to let you see parts of their Monelle. Read-only.">
+    <AuthShell title="Shared with me" sub="People who chose to let you see parts of their Monelle. You can look, but not change anything.">
       {shares.isLoading ? (
         <p className="text-soft">Loading…</p>
       ) : shares.data?.length ? (

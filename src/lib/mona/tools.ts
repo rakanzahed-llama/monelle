@@ -230,7 +230,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             const { journey: j, words } = pathFor(d, today)
             const steps = j.stage === 'steady' ? j.steady : j.growing
             return {
-              stage: j.stage === 'steady' ? 'Stage 1, Steady' : 'Stage 2, Growing',
+              stage: j.stage === 'steady' ? 'Part 1, Cover the basics' : 'Part 2, Save for what’s next',
               steps_done: `${steps.filter((x) => x.done).length} of ${steps.length}`,
               done: steps.filter((x) => x.done).map((x) => words(x).title),
               next_step: j.next ? { title: words(j.next).title, detail: words(j.next).detail } : null,

@@ -71,8 +71,8 @@ export function MonaPlus() {
         {plus.data && <Pill tone="ok">Active</Pill>}
       </Row>
       <Panel tone="peach" className="rounded-[26px] px-5 py-[18px]">
-        <p className="soft text-[25px] leading-[1.2]">Everything you need to get steady and reach your goals is free.</p>
-        <p className="mt-1.5 text-[15px] text-amber">Plus adds the extras that cost us to run.</p>
+        <p className="soft text-[25px] leading-[1.2]">Monelle is free to use. You don’t need Plus.</p>
+        <p className="mt-1.5 text-[15px] text-amber">Your plan, goals, bank files, child support record and every safety feature stay free. Plus adds the few things below that cost us money each time you use them.</p>
       </Panel>
       <Card className="px-[18px] py-1">
         <ul className="m-0 list-none p-0">

@@ -89,7 +89,7 @@ function AddBigSum({ data, today, canCancel }: { data: HouseholdData; today: str
       <Head title="A big sum" sub="A settlement, insurance or an inheritance" back={{ to: '/more' }} />
       <Stack className="max-w-[640px]">
         <div className="rounded-[26px] bg-peach px-5 py-4">
-          <p className="soft text-[23px] leading-snug">Let’s make a calm plan for it.</p>
+          <p className="soft text-[23px] leading-snug">Got a large amount of money at once? Monelle helps you decide what to do with it, safely.</p>
           <p className="mt-1.5 text-[15px]">Tell Monelle what it is and how much. You’ll get steps in a safe order, one at a time. Monelle never moves money, and nothing here is shared.</p>
         </div>
 
@@ -236,7 +236,7 @@ function PlanPage({ data, row, today }: { data: HouseholdData; row: Row<'big_sum
           </div>
         ) : (
           <>
-            <Stage n={2} title="Make it steady" sub="Safest first: your cushion, then what you owe.">
+            <Stage n={2} title="Make yourself safe" sub="Fill your safety cushion first, then pay off what you owe.">
               {p.steady.length === 0 && <Muted>Your cushion is full and your own debts are clear. Nothing to do here.</Muted>}
               {p.steady.map((s) => (
                 <StepCard key={s.key} v={v} step={s} data={data} today={today} />
@@ -259,7 +259,7 @@ function PlanPage({ data, row, today }: { data: HouseholdData; row: Row<'big_sum
               <ExtraMonths row={row} />
             </Stage>
 
-            <Stage n={3} title="Then grow" sub="Your goals, then the rest at your own pace.">
+            <Stage n={3} title="Then the rest" sub="Your goals first. Decide on the rest when you’re ready.">
               {p.grow.map((s) => (
                 <StepCard key={s.key} v={v} step={s} data={data} today={today} />
               ))}
@@ -411,7 +411,7 @@ function ExtraMonths({ row }: { row: Row<'big_sums'> }) {
   return (
     <div className="rounded-[22px] bg-warm px-4 py-3">
       <p id="extra-q" className="text-[15px] font-semibold">
-        Extra months of essentials to keep ready
+        Extra months of bills, groceries and transport to keep ready
       </p>
       <p className="text-sm text-soft">On top of your safety cushion, for a job change, a move or a big repair.</p>
       <div className="mt-2 flex gap-2" role="radiogroup" aria-labelledby="extra-q">

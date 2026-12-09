@@ -25,11 +25,11 @@ import {
 import { goalKind, startedOn, toContributions, toHousehold, toHouseholdWithRecent, type HouseholdData, type Row } from './household-data'
 
 export const GOAL_KINDS: { kind: GoalKind; label: string; section: string; icon: IconName }[] = [
-  { kind: 'feeling_safe', label: 'Feeling safe', section: 'Feeling safe', icon: 'safety' },
+  { kind: 'feeling_safe', label: 'Safety money', section: 'Safety money', icon: 'safety' },
   { kind: 'home', label: 'A home of my own', section: 'A home of my own', icon: 'home' },
   { kind: 'kids', label: 'For my kids', section: 'For you and the kids', icon: 'heart' },
-  { kind: 'freedom', label: 'Freedom & fun', section: 'Freedom & fun', icon: 'sun' },
-  { kind: 'future', label: 'Future me', section: 'Future me', icon: 'sprout' },
+  { kind: 'freedom', label: 'Something fun', section: 'Something fun', icon: 'sun' },
+  { kind: 'future', label: 'Later in life', section: 'Later in life', icon: 'sprout' },
   { kind: 'other', label: 'Something else', section: 'Something else', icon: 'plusSign' },
 ]
 
