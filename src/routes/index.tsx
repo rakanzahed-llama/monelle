@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { LegalLinks } from '~/components/LegalPage'
 import { Logo } from '~/components/Logo'
 import { btn } from '~/components/ui'
+import { SampleQr } from '~/components/SampleQr'
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [{ title: 'Monelle · Money, calmly' }] }),
@@ -36,6 +37,8 @@ function Landing() {
         <Link to="/login" className="inline-flex min-h-11 items-center self-center text-base font-semibold">
           I already have an account
         </Link>
+        {/* On a computer: how getting the phone app will look. Phones don't need it. */}
+        <SampleQr className="mt-2 hidden md:flex" />
         <LegalLinks className="mt-2 justify-center" />
       </div>
     </main>
