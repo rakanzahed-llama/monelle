@@ -40,7 +40,7 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         'Look for links to your former partner',
         'Some reports list people you’re financially linked to, often from a joint account or loan. In the UK you can ask the agencies for a “notice of disassociation” once you no longer share any accounts.',
       ),
-      step('List every account, and whose it is', 'For each card, loan or account, note whether it’s yours, joint, or one where you’re an authorised user on someone else’s card. Add any you don’t have in Mona yet on My financial life.'),
+      step('List every account, and whose it is', 'For each card, loan or account, note whether it’s yours, joint, or one where you’re an authorised user on someone else’s card. Add any you don’t have in Monelle yet on My financial life.'),
       step(
         'Look for anything you didn’t open',
         'An account, loan or phone contract you don’t recognise can be a mistake, identity theft or financial abuse. Write down the lender, date and amount.',

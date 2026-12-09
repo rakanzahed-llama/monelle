@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('quick exit', () => {
-  test('button leaves instantly and Back does not return to Mona', async ({ page }) => {
+  test('button leaves instantly and Back does not return to Monelle', async ({ page }) => {
     await page.goto('about:blank')
     await go(page, '/login')
     await page.getByRole('link', { name: 'Quick exit' }).click()
@@ -57,7 +57,7 @@ test.describe('sign in and sign out', () => {
     if (userId) await admin.auth.admin.deleteUser(userId)
   })
 
-  test('quick exit signs her out on this device, so going back to Mona needs her password', async ({ page }) => {
+  test('quick exit signs her out on this device, so going back to Monelle needs her password', async ({ page }) => {
     await go(page, '/login')
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
@@ -68,7 +68,7 @@ test.describe('sign in and sign out', () => {
     await expect(page).toHaveURL(/google\.com/)
     const cookies = await page.context().cookies('http://localhost:3100')
     expect(cookies.filter((c) => c.name.startsWith('sb-'))).toEqual([])
-    // Opening Mona again (in a new tab: the iPhone test browser can't leave the stand-in weather page).
+    // Opening Monelle again (in a new tab: the iPhone test browser can't leave the stand-in weather page).
     const again = await page.context().newPage()
     await go(again, '/home')
     await expect(again).toHaveURL(/\/login$/)
@@ -106,7 +106,7 @@ test.describe('sign in and sign out', () => {
     }))
     expect(left).toEqual({ local: [], session: 0, authCookies: 0 })
 
-    // Opening Mona again (in a new tab: the iPhone test browser can't leave the stand-in weather page).
+    // Opening Monelle again (in a new tab: the iPhone test browser can't leave the stand-in weather page).
     const again = await page.context().newPage()
     await go(again, '/home')
     await expect(again).toHaveURL(/\/login$/)

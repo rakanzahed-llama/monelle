@@ -5,7 +5,7 @@ const supabase = new URL(publicEnv.VITE_SUPABASE_URL)
 
 /**
  * Content Security Policy. Scripts and styles are this site's own (plus Google Fonts);
- * data goes only to this site and Supabase. Plaid's bank sign-in (Mona Plus) is the
+ * data goes only to this site and Supabase. Plaid's bank sign-in (Monelle Plus) is the
  * one outside script and frame, loaded only when she taps "Connect your bank". Inline scripts are allowed because quick
  * exit, the app lock and discreet mode must run before the page paints.
  */
@@ -42,7 +42,7 @@ const securityHeaders = createMiddleware({ type: 'request' }).server(async ({ ne
   return result
 })
 
-/** Server functions only accept calls from Mona's own pages. */
+/** Server functions only accept calls from Monelle's own pages. */
 const csrf = createCsrfMiddleware({ filter: ({ handlerType }) => handlerType === 'serverFn' })
 
 export const startInstance = createStart(() => ({

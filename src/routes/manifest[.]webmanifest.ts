@@ -3,7 +3,7 @@ import { getCookie } from '@tanstack/react-start/server'
 import { APP_NAME, DISCREET_COOKIE, NEUTRAL_NAME } from '~/lib/discreet'
 
 /**
- * The web app manifest, so Mona can be added to the home screen. In discreet mode
+ * The web app manifest, so Monelle can be added to the home screen. In discreet mode
  * the installed app is called "Notes" with a plain icon.
  */
 export const Route = createFileRoute('/manifest.webmanifest')({
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/manifest.webmanifest')({
         const name = discreet ? NEUTRAL_NAME : APP_NAME
         const icon = discreet ? 'notes' : 'mona'
         const manifest = {
-          name: discreet ? NEUTRAL_NAME : 'Mona: money, one step at a time',
+          name: discreet ? NEUTRAL_NAME : 'Monelle: money, one step at a time',
           short_name: name,
           id: '/',
           start_url: '/home',

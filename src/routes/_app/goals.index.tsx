@@ -6,7 +6,7 @@ import { formatMoney as fmt } from '~/lib/format'
 import { GOAL_KINDS, goalsSummary, monthLabel, roughly, type GoalView } from '~/lib/goals'
 
 export const Route = createFileRoute('/_app/goals/')({
-  head: () => ({ meta: [{ title: 'Goals · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Goals · Monelle' }] }),
   component: Goals,
 })
 

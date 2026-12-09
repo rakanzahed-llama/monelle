@@ -19,7 +19,7 @@ export const Route = createFileRoute('/onboarding')({
     if (user.onboarded) throw redirect({ to: '/home', replace: true })
     return { user }
   },
-  head: () => ({ meta: [{ title: 'Getting started · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Getting started · Monelle' }] }),
   component: Onboarding,
 })
 
@@ -216,7 +216,7 @@ function Onboarding() {
 
   if (k === 'situation') {
     title = name ? `Hi ${name}. What’s brought you here?` : 'What’s brought you here?'
-    sub = 'This helps Mona speak to where you are. You can change it later.'
+    sub = 'This helps Monelle speak to where you are. You can change it later.'
     body = (
       <>
         {!knownName && (
@@ -254,7 +254,7 @@ function Onboarding() {
     )
   } else if (k === 'kids') {
     title = 'Do you share costs for children with a former partner?'
-    sub = 'If you do, Mona can track who paid and who owes.'
+    sub = 'If you do, Monelle can track who paid and who owes.'
     body = (
       <>
         <Choice
@@ -396,7 +396,7 @@ function Onboarding() {
         <MoneyRow
           id="efMonthly"
           label="How much can you put into your safety cushion each month?"
-          hint={`A monthly amount, not the total. Mona sets the total for you: 3 months of essentials, which is ${fmt(P.emergencyTarget)}. You can change it later on Goals.`}
+          hint={`A monthly amount, not the total. Monelle sets the total for you: 3 months of essentials, which is ${fmt(P.emergencyTarget)}. You can change it later on Goals.`}
           value={d.efMonthly}
           onChange={(v) => set({ efMonthly: v })}
         />
@@ -502,7 +502,7 @@ function Solo({ children }: { children: ReactNode }) {
   )
 }
 
-/** For a trusted helper who has no Mona of their own: a way straight to what's shared with them. */
+/** For a trusted helper who has no Monelle of their own: a way straight to what's shared with them. */
 function SharedBanner() {
   const { user } = Route.useRouteContext()
   const shares = useQuery({ queryKey: ['shares', user.id], queryFn: () => listShares(getBrowserSupabase(), user.id) })
@@ -510,7 +510,7 @@ function SharedBanner() {
   return (
     <div className="mb-6 rounded-[20px] bg-slate-bg px-4 py-3 text-sm text-slate">
       <p>
-        <b className="text-ink">Someone shared parts of their Mona with you.</b> You don’t need to set up your own to see it.
+        <b className="text-ink">Someone shared parts of their Monelle with you.</b> You don’t need to set up your own to see it.
       </p>
       <Link to="/shared" className="mt-2 inline-block font-semibold text-sage">
         See what’s shared with me →

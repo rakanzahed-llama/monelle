@@ -15,7 +15,7 @@ interface Setup {
   factorId: string
   qr: string
   secret: string
-  /** otpauth:// link: on a phone, tapping it opens the authenticator app with Mona filled in. */
+  /** otpauth:// link: on a phone, tapping it opens the authenticator app with Monelle filled in. */
   uri: string
   /** Setting up on the phone itself (so a QR code on this screen can't be scanned). */
   phone: boolean
@@ -54,7 +54,7 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
     const db = getBrowserSupabase()
     // Clear a half-finished setup from before, then start fresh.
     for (const f of factors.data ?? []) if (f.status !== 'verified') await db.auth.mfa.unenroll({ factorId: f.id })
-    // In discreet mode the authenticator app lists it as "Notes", not Mona.
+    // In discreet mode the authenticator app lists it as "Notes", not Monelle.
     const issuer = appName(isDiscreetCookie(document.cookie))
     const { data, error: err } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}`, issuer })
     setBusy(false)
@@ -118,8 +118,8 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
       </Row>
       <Muted className="mt-1.5">
         {verified
-          ? 'Each time you sign in, Mona asks for a 6-digit code from your authenticator app. Even someone who knows your password can’t see your numbers.'
-          : 'Recommended. When you sign in, Mona will ask for your password and a 6-digit code from a free app on your phone. So even someone who knows your password can’t get in.'}
+          ? 'Each time you sign in, Monelle asks for a 6-digit code from your authenticator app. Even someone who knows your password can’t see your numbers.'
+          : 'Recommended. When you sign in, Monelle will ask for your password and a 6-digit code from a free app on your phone. So even someone who knows your password can’t get in.'}
       </Muted>
 
       {!verified && !setup && (
@@ -135,12 +135,12 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
             You need a free app that makes the 6-digit codes. If you don’t have one, download <b className="font-semibold text-ink">Google Authenticator</b> or <b className="font-semibold text-ink">Microsoft Authenticator</b> from the App Store or Google Play. Already use 1Password or another one? That works too.
           </p>
 
-          <p className="mt-4 text-sm font-semibold">2. Add Mona to the app</p>
+          <p className="mt-4 text-sm font-semibold">2. Add Monelle to the app</p>
           {setup.phone ? (
             <>
               <p className="mt-1 text-sm text-soft">Tap the button. Your phone will ask which app to use: pick the one from step 1, then tap Save or Add.</p>
               <a href={setup.uri} className={btn('solid', 'sm', 'mt-2.5')}>
-                Add Mona to my code app
+                Add Monelle to my code app
               </a>
               <p className="mt-2.5 text-[13px] text-soft">
                 Nothing happened? Open the code app yourself, tap <b className="font-semibold text-ink">+</b>, choose <b className="font-semibold text-ink">Enter a setup key</b> (or similar), and paste the key from step 3.
@@ -148,13 +148,13 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
               <details className="mt-2 text-[13px] text-soft">
                 <summary className="cursor-pointer font-semibold text-ink">Using a different phone for the codes?</summary>
                 <p className="mt-1.5">In the code app on that phone, tap + and scan this:</p>
-                <img src={setup.qr} alt="QR code to add Mona to your code app" width={180} height={180} className="my-2 rounded-[12px] bg-white p-2" />
+                <img src={setup.qr} alt="QR code to add Monelle to your code app" width={180} height={180} className="my-2 rounded-[12px] bg-white p-2" />
               </details>
             </>
           ) : (
             <>
               <p className="mt-1 text-sm text-soft">On your phone, open the code app, tap + (add), and point the camera at this square:</p>
-              <img src={setup.qr} alt="QR code to add Mona to your code app" width={180} height={180} className="my-3 rounded-[12px] bg-white p-2" />
+              <img src={setup.qr} alt="QR code to add Monelle to your code app" width={180} height={180} className="my-3 rounded-[12px] bg-white p-2" />
               <p className="text-[13px] text-soft">Can’t scan it? Choose Enter a setup key in the app and type the key from step 3.</p>
             </>
           )}
@@ -182,7 +182,7 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
           </div>
 
           <div className="mt-4">
-            <Field label="4. Type the 6-digit code the app shows for Mona" htmlFor="mfa-new" hint="It changes every 30 seconds. Use the newest one.">
+            <Field label="4. Type the 6-digit code the app shows for Monelle" htmlFor="mfa-new" hint="It changes every 30 seconds. Use the newest one.">
               <input id="mfa-new" className={inputCls} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} />
             </Field>
           </div>

@@ -1,5 +1,5 @@
 /**
- * Mona Plus features in the database: documents (table and private storage) and
+ * Monelle Plus features in the database: documents (table and private storage) and
  * trusted helpers. Proves Plus only gates adding, files stay private, and a helper
  * sees only the sections she shared, read-only, with two-step sign-in, until removed.
  */

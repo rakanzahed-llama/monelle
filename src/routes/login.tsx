@@ -8,7 +8,7 @@ export const Route = createFileRoute('/login')({
   beforeLoad: async ({ search }) => {
     if (await getSessionUser()) throw redirect({ to: nextPath(search.next) })
   },
-  head: () => ({ meta: [{ title: 'Sign in · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Sign in · Monelle' }] }),
   component: Login,
 })
 

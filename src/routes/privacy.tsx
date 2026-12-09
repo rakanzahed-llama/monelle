@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { LegalPage } from '~/components/LegalPage'
 
 export const Route = createFileRoute('/privacy')({
-  head: () => ({ meta: [{ title: 'Privacy policy · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Privacy policy · Monelle' }] }),
   component: Privacy,
 })
 
@@ -10,19 +10,19 @@ function Privacy() {
   return (
     <LegalPage title="Privacy policy" updated="[date]">
       <p>
-        Mona helps you run your household money on your own. What you put in Mona is personal, and some of it may be about a difficult time. This policy explains, in plain words, what Mona keeps, why, who helps us run it, and the
-        choices you have. Mona is run by [legal name of the company], [address] (“we”).
+        Monelle helps you run your household money on your own. What you put in Monelle is personal, and some of it may be about a difficult time. This policy explains, in plain words, what Monelle keeps, why, who helps us run it, and the
+        choices you have. Monelle is run by [legal name of the company], [address] (“we”).
       </p>
 
       <h2>The short version</h2>
       <ul>
-        <li>Your information is used only to run Mona for you. We don’t sell it, rent it or use it for advertising.</li>
+        <li>Your information is used only to run Monelle for you. We don’t sell it, rent it or use it for advertising.</li>
         <li>No advertising or tracking tools, and no third-party cookies.</li>
         <li>You can download everything, and “Delete my data” permanently deletes your account and all of it.</li>
         <li>Each person can only ever see their own information. This is enforced by the database itself.</li>
       </ul>
 
-      <h2>What Mona keeps</h2>
+      <h2>What Monelle keeps</h2>
       <ul>
         <li>
           <b>Your account:</b> your email address, your first name, and how you sign in (password or Google). If you turn on two-step sign-in, the secret for your authenticator app.
@@ -31,16 +31,16 @@ function Privacy() {
           <b>What you enter:</b> income, support payments, budget, spending, accounts, debts, goals, shared child costs, arrangements, checklist progress and settings.
         </li>
         <li>
-          <b>Bank statements you upload:</b> the transactions in the file. Mona never asks for or stores your bank password.
+          <b>Bank statements you upload:</b> the transactions in the file. Monelle never asks for or stores your bank password.
         </li>
         <li>
-          <b>Ask Mona:</b> your conversations, so you can come back to them, and a usage log (amount of text and cost, not content) for fair-use limits.
+          <b>Ask Monelle:</b> your conversations, so you can come back to them, and a usage log (amount of text and cost, not content) for fair-use limits.
         </li>
         <li>
           <b>Reminders:</b> if you turn them on, a technical address for your device so reminders can reach it.
         </li>
         <li>
-          <b>Documents (Mona Plus):</b> files you choose to upload, such as agreements, court orders and receipts, stored privately and encrypted.
+          <b>Documents (Monelle Plus):</b> files you choose to upload, such as agreements, court orders and receipts, stored privately and encrypted.
         </li>
         <li>
           <b>Trusted helpers:</b> who you invited, what you chose to share with them, and when they last looked.
@@ -50,8 +50,8 @@ function Privacy() {
         </li>
       </ul>
 
-      <h2>Who helps us run Mona</h2>
-      <p>These companies process information on our behalf, only to provide Mona:</p>
+      <h2>Who helps us run Monelle</h2>
+      <p>These companies process information on our behalf, only to provide Monelle:</p>
       <ul>
         <li>
           <b>Supabase</b>: our database and sign-in. Your information is stored in [region, for example Tokyo, Japan].
@@ -60,7 +60,7 @@ function Privacy() {
           <b>Vercel</b>: hosts the app and runs it when you use it.
         </li>
         <li>
-          <b>Anthropic</b>: provides the AI behind Ask Mona. When you ask a question, your message and the numbers needed to answer it are sent to Anthropic. If you ask about one of your documents, that document is sent too, for that answer only. Under its commercial terms, Anthropic doesn’t use this
+          <b>Anthropic</b>: provides the AI behind Ask Monelle. When you ask a question, your message and the numbers needed to answer it are sent to Anthropic. If you ask about one of your documents, that document is sent too, for that answer only. Under its commercial terms, Anthropic doesn’t use this
           information to train its models. [Confirm current terms and data retention before launch.]
         </li>
         <li>
@@ -79,7 +79,7 @@ function Privacy() {
 
       <h2>On your device</h2>
       <p>
-        Mona uses a few cookies and small pieces of storage that are needed for it to work: to keep you signed in, to remember discreet mode, to remember the app lock on this device, and to remember when you’ve dismissed a
+        Monelle uses a few cookies and small pieces of storage that are needed for it to work: to keep you signed in, to remember discreet mode, to remember the app lock on this device, and to remember when you’ve dismissed a
         suggestion. PDFs you make are created on your device and aren’t uploaded.
       </p>
 
@@ -101,12 +101,12 @@ function Privacy() {
 
       <h2>Safety</h2>
       <p>
-        If someone may be checking your phone or controlling your money, Mona has a quick exit button, a discreet mode, a device lock and two-step sign-in. If you’re in danger, please contact local emergency services or a
+        If someone may be checking your phone or controlling your money, Monelle has a quick exit button, a discreet mode, a device lock and two-step sign-in. If you’re in danger, please contact local emergency services or a
         domestic abuse helpline.
       </p>
 
       <h2>Children</h2>
-      <p>Mona is for adults aged 18 and over.</p>
+      <p>Monelle is for adults aged 18 and over.</p>
 
       <h2>Changes and contact</h2>
       <p>

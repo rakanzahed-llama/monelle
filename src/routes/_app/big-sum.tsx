@@ -32,7 +32,7 @@ import {
 const Search = z.object({ id: z.string().uuid().optional().catch(undefined), add: z.boolean().optional().catch(undefined) })
 
 export const Route = createFileRoute('/_app/big-sum')({
-  head: () => ({ meta: [{ title: 'A big sum · Mona' }] }),
+  head: () => ({ meta: [{ title: 'A big sum · Monelle' }] }),
   validateSearch: Search,
   component: BigSumPage,
 })
@@ -90,7 +90,7 @@ function AddBigSum({ data, today, canCancel }: { data: HouseholdData; today: str
       <Stack className="max-w-[640px]">
         <div className="rounded-[26px] bg-peach px-5 py-4">
           <p className="soft text-[23px] leading-snug">Let’s make a calm plan for it.</p>
-          <p className="mt-1.5 text-[15px]">Tell Mona what it is and how much. You’ll get steps in a safe order, one at a time. Mona never moves money, and nothing here is shared.</p>
+          <p className="mt-1.5 text-[15px]">Tell Monelle what it is and how much. You’ll get steps in a safe order, one at a time. Monelle never moves money, and nothing here is shared.</p>
         </div>
 
         <fieldset className="grid gap-2">
@@ -102,7 +102,7 @@ function AddBigSum({ data, today, canCancel }: { data: HouseholdData; today: str
             </label>
           ))}
         </fieldset>
-        {kind === 'retirement_split' && <p className="rounded-[18px] bg-warm px-4 py-3 text-[15px]">If it’s in a retirement account, leave it there for now. Taking it out as cash can cost tax and charges. Mona will help you get ready to talk to an adviser.</p>}
+        {kind === 'retirement_split' && <p className="rounded-[18px] bg-warm px-4 py-3 text-[15px]">If it’s in a retirement account, leave it there for now. Taking it out as cash can cost tax and charges. Monelle will help you get ready to talk to an adviser.</p>}
 
         <div className="grid gap-1.5">
           <label htmlFor="big-amount" className="text-base font-semibold">
@@ -216,7 +216,7 @@ function PlanPage({ data, row, today }: { data: HouseholdData; row: Row<'big_sum
         </Card>
 
         <div className="rounded-[22px] bg-peach px-5 py-4 text-[15px]">
-          <b className="font-semibold">There’s no rush.</b> Mona never moves money. Each step says what to do in your bank. When you’ve done it, tap the button under it so Mona can keep track.
+          <b className="font-semibold">There’s no rush.</b> Monelle never moves money. Each step says what to do in your bank. When you’ve done it, tap the button under it so Monelle can keep track.
         </div>
 
         <Stage n={1} title="Pause first" sub={`Big decisions can wait until about ${shortDate(p.pauseUntil)}.`}>
@@ -232,7 +232,7 @@ function PlanPage({ data, row, today }: { data: HouseholdData; row: Row<'big_sum
         {v.retirement ? (
           <div className="rounded-[22px] bg-warm px-5 py-4">
             <h2 className="font-sans text-[17px] font-semibold">Leave retirement money where it is for now</h2>
-            <p className="mt-1.5 text-[15px]">Mona doesn’t plan steps for retirement money, because moving it can cost tax and charges. Take the questions below to an adviser before you move any of it.</p>
+            <p className="mt-1.5 text-[15px]">Monelle doesn’t plan steps for retirement money, because moving it can cost tax and charges. Take the questions below to an adviser before you move any of it.</p>
           </div>
         ) : (
           <>

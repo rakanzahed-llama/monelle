@@ -6,7 +6,7 @@ import { formatMoney as fmt } from '~/lib/format'
 import { ordinal } from '~/lib/dates'
 
 export const Route = createFileRoute('/_app/support')({
-  head: () => ({ meta: [{ title: 'Child support · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Child support · Monelle' }] }),
   component: Support,
 })
 
@@ -25,7 +25,7 @@ function Support() {
           <Card>
             <h2 className="text-[19px]">No support payments yet</h2>
             <p className="mt-1.5 text-[15px] text-soft">
-              If your former partner pays support, add it so Mona can keep a record of each month. Go to <Link to="/money">What’s mine</Link>, tap Add income, and choose Support from a former partner.
+              If your former partner pays support, add it so Monelle can keep a record of each month. Go to <Link to="/money">What’s mine</Link>, tap Add income, and choose Support from a former partner.
             </p>
           </Card>
         ) : (

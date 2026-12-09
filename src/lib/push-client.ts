@@ -9,7 +9,7 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || (na
 
 export function pushSupport(): PushSupport {
   if (!publicEnv.VITE_VAPID_PUBLIC_KEY) return 'not-configured'
-  // On iPhone and iPad, web reminders only work once Mona is added to the Home Screen.
+  // On iPhone and iPad, web reminders only work once Monelle is added to the Home Screen.
   if (isIos() && !standalone()) return 'install-first'
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported'
   return 'ok'

@@ -1,5 +1,5 @@
 /**
- * Her document folder (Mona Plus): files live in the private "documents" storage
+ * Her document folder (Monelle Plus): files live in the private "documents" storage
  * bucket under her user id; details live in the documents table. Row-Level Security
  * and storage policies keep both hers (and readable by a helper only if she shares
  * the Documents section).

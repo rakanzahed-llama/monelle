@@ -36,7 +36,7 @@ export const CHECKLIST: ChecklistPhase[] = [
     'Redirect mail and statements to your address',
   ]),
   phase('s', 'Stability', 'Build a plan you can live on.', [
-    'Set a monthly budget in Mona',
+    'Set a monthly budget in Monelle',
     'Automate essential bills from your own account',
     'Start a safety cushion, even $25 a month',
     'Set up a record of support payments received',

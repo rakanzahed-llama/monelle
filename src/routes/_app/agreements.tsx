@@ -5,7 +5,7 @@ import { PageLoading, useMoney } from '~/components/useMoney'
 import { Head, Stack } from '~/components/ui'
 
 export const Route = createFileRoute('/_app/agreements')({
-  head: () => ({ meta: [{ title: 'Shared costs · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Shared costs · Monelle' }] }),
   component: Agreements,
 })
 

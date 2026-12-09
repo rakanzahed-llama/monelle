@@ -6,7 +6,7 @@ import { GLOSSARY, searchGlossary, type GlossaryTerm } from '~/lib/glossary'
 import { findLesson } from '~/lib/lessons'
 
 export const Route = createFileRoute('/_app/learn/glossary')({
-  head: () => ({ meta: [{ title: 'Money words, explained · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Money words, explained · Monelle' }] }),
   component: Glossary,
 })
 
@@ -28,7 +28,7 @@ function Term({ g }: { g: GlossaryTerm }) {
         )}
         {g.inMona && (
           <p className="mt-2 text-sm text-soft">
-            <span className="font-semibold text-sage">In Mona: </span>
+            <span className="font-semibold text-sage">In Monelle: </span>
             {g.inMona}
           </p>
         )}
@@ -85,7 +85,7 @@ function Glossary() {
               ))}
             </dl>
           ) : (
-            <p className="text-soft">No match for “{q}”. Try a shorter word, or ask Mona what it means.</p>
+            <p className="text-soft">No match for “{q}”. Try a shorter word, or ask Monelle what it means.</p>
           )}
         </Card>
       ) : (
@@ -107,7 +107,7 @@ function Glossary() {
 
       <Card className="mt-6">
         <p>
-          Still not sure what something means? <Link to="/mona" state={{ ask: 'Can you explain a money word for me in plain language?' }} className="font-semibold text-sage">Ask Mona</Link>, in your own words.
+          Still not sure what something means? <Link to="/mona" state={{ ask: 'Can you explain a money word for me in plain language?' }} className="font-semibold text-sage">Ask Monelle</Link>, in your own words.
         </p>
       </Card>
       <Disclaimer />

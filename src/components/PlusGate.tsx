@@ -7,7 +7,7 @@ export function PlusNote({ feature }: { feature: string }) {
   return (
     <Card data-testid="plus-note">
       <Row>
-        <h2>{feature} is part of Mona Plus</h2>
+        <h2>{feature} is part of Monelle Plus</h2>
         <PlusBadge />
       </Row>
       <Muted className="mt-1.5">Everything you need to get steady and reach your goals is free. Plus adds the extras that cost us to run:</Muted>
@@ -19,7 +19,7 @@ export function PlusNote({ feature }: { feature: string }) {
           </li>
         ))}
       </ul>
-      <Muted className="mt-3">Many legal aid and support organisations give Mona Plus codes. If you have one, tap Enter a code below.</Muted>
+      <Muted className="mt-3">Many legal aid and support organisations give Monelle Plus codes. If you have one, tap Enter a code below.</Muted>
       <Link to="/profile" hash="plus" className={btn('solid', 'sm', 'mt-3')}>
         Enter a code
       </Link>

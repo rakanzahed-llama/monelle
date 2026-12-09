@@ -31,7 +31,7 @@ async function saved(page: Page) {
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('arrangements, support record, child costs, safety and Mona Plus', () => {
+test.describe('arrangements, support record, child costs, safety and Monelle Plus', () => {
   let userId = ''
   const email = `mona-e2e-${randomBytes(4).toString('hex')}@example.com`
   const password = randomBytes(18).toString('base64url')
@@ -205,7 +205,7 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     await ready(page)
     await page.getByRole('switch', { name: /Discreet name and icon/ }).click()
     await expect(page.getByRole('status')).toContainText('Discreet mode is off')
-    await expect(page).toHaveTitle('Profile · Mona')
+    await expect(page).toHaveTitle('Profile · Monelle')
   })
 
   test('the app lock hides everything until Face ID or the passcode confirms it’s her', async ({ page, context, browserName }, info) => {
@@ -224,7 +224,7 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
 
     await page.goto('/money')
     await ready(page)
-    const lock = page.getByRole('dialog', { name: 'Mona' })
+    const lock = page.getByRole('dialog', { name: 'Monelle' })
     await expect(lock).toBeVisible()
     await expect(page.getByRole('heading', { name: 'What’s mine' })).toBeHidden()
     await expect(page.getByRole('link', { name: 'Quick exit' })).toBeVisible()
@@ -255,7 +255,7 @@ test.describe('arrangements, support record, child costs, safety and Mona Plus',
     await ready(page)
     await page.getByLabel(/Enter it here/).fill(code.toLowerCase().replace(/(.{4})/g, '$1-'))
     await page.getByRole('button', { name: 'Redeem' }).click()
-    await expect(page.getByText(/Mona Plus is on until/)).toBeVisible()
+    await expect(page.getByText(/Monelle Plus is on until/)).toBeVisible()
     await expect(page.getByText('Active', { exact: true })).toBeVisible()
     await page.getByLabel(/Enter it here/).fill(code)
     await page.getByRole('button', { name: 'Redeem' }).click()

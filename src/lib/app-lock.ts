@@ -1,15 +1,15 @@
 /**
- * App lock: Face ID, Touch ID, fingerprint or the device passcode before Mona opens.
+ * App lock: Face ID, Touch ID, fingerprint or the device passcode before Monelle opens.
  *
  * Uses the device's own screen lock through WebAuthn (a "platform authenticator"
- * with user verification). Nothing biometric ever reaches Mona: the device only
+ * with user verification). Nothing biometric ever reaches Monelle: the device only
  * confirms it was her. The lock is per device and is cleared on sign-out.
  *
  * This is a privacy screen against someone picking up an unlocked phone. Her data is
  * protected on the server by her sign-in and Row-Level Security, as always.
  */
 export const LOCK_KEY = 'mona_lock'
-/** Lock again after Mona has been in the background this long. */
+/** Lock again after Monelle has been in the background this long. */
 export const RELOCK_AFTER_MS = 60_000
 
 interface LockRecord {

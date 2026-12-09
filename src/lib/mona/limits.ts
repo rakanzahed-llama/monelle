@@ -1,5 +1,5 @@
 /**
- * Ask Mona limits, counted from the usage log. Every question she sends adds one row
+ * Ask Monelle limits, counted from the usage log. Every question she sends adds one row
  * (Confirm and Cancel taps never reach the server, so they don't count). A question
  * that failed on our side doesn't use up one of her monthly questions.
  * Takes the service-role client on the server; tests pass their own.
@@ -39,7 +39,7 @@ export async function overLimit(db: Db, userId: string, limits: Limits, now = ne
   return null
 }
 
-/** Mona Plus is active for her right now (read with the service role, so it can't be faked). */
+/** Monelle Plus is active for her right now (read with the service role, so it can't be faked). */
 export async function isPlusUser(db: Db, userId: string, now = new Date()): Promise<boolean> {
   const { data } = await db.from('plus_redemptions').select('plus_until').eq('user_id', userId).gt('plus_until', now.toISOString()).limit(1)
   return !!data?.length

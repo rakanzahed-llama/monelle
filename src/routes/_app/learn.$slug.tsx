@@ -12,7 +12,7 @@ export const Route = createFileRoute('/_app/learn/$slug')({
     if (!found) throw notFound()
     return found
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.lesson.title ?? 'Learn'} · Mona` }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.lesson.title ?? 'Learn'} · Monelle` }] }),
   component: LessonPage,
   notFoundComponent: () => (
     <Card>

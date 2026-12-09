@@ -22,7 +22,7 @@ export function toCsv(rows: unknown[][]): string {
   return rows.map((r) => r.map(csvCell).join(',')).join('\r\n')
 }
 
-const SOURCE: Record<string, string> = { manual: 'Added by you', csv: 'Bank statement', bank: 'Bank', mona: 'Ask Mona' }
+const SOURCE: Record<string, string> = { manual: 'Added by you', csv: 'Bank statement', bank: 'Bank', mona: 'Ask Monelle' }
 
 export function transactionsCsv(transactions: readonly Row<'transactions'>[], categories: readonly Row<'budget_categories'>[]): string {
   const cat = new Map(categories.map((c) => [c.id, c]))

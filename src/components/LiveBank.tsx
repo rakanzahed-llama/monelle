@@ -33,7 +33,7 @@ function loadPlaid(): Promise<NonNullable<Window['Plaid']>> {
 }
 
 const FAILED: Record<string, string> = {
-  not_plus: 'Connecting a bank is part of Mona Plus.',
+  not_plus: 'Connecting a bank is part of Monelle Plus.',
   not_set_up: 'Bank connections aren’t set up yet. Uploading a statement works the same way.',
   not_ready: 'Your bank is still sending your transactions. Try again in a minute.',
   already: 'That bank is already connected.',
@@ -49,8 +49,8 @@ const syncedAt = (iso: string | null) =>
   iso ? `Last checked ${new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Not checked yet'
 
 /**
- * "Connect your bank" (Mona Plus). She signs in with her bank on Plaid's own screen;
- * Mona never sees her bank password. New transactions wait in the review inbox like a
+ * "Connect your bank" (Monelle Plus). She signs in with her bank on Plaid's own screen;
+ * Monelle never sees her bank password. New transactions wait in the review inbox like a
  * statement upload, through onRows.
  */
 export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionId: string) => void }) {
@@ -118,7 +118,7 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
   }
 
   async function disconnect(c: LiveConnection) {
-    if (!window.confirm(`Disconnect ${c.institution}? Mona stops getting new transactions from it. What’s already here stays.`)) return
+    if (!window.confirm(`Disconnect ${c.institution}? Monelle stops getting new transactions from it. What’s already here stays.`)) return
     setBusy(c.id)
     try {
       const r = await disconnectLiveBank({ data: { connectionId: c.id } })
@@ -138,8 +138,8 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
         </Row>
         <Muted className="mt-1.5">
           {plus.active
-            ? 'Live connections are coming to Mona Plus soon: your transactions will arrive by themselves and wait here for review. Until then, uploading a statement works the same way.'
-            : 'Coming soon with Mona Plus: your transactions arrive by themselves and wait here for review. Uploading a statement stays free.'}
+            ? 'Live connections are coming to Monelle Plus soon: your transactions will arrive by themselves and wait here for review. Until then, uploading a statement works the same way.'
+            : 'Coming soon with Monelle Plus: your transactions arrive by themselves and wait here for review. Uploading a statement stays free.'}
         </Muted>
       </Card>
     )
@@ -152,7 +152,7 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
         <PlusBadge />
       </Row>
       <Muted className="mt-1.5">
-        Your transactions come in by themselves and wait here for you to review, just like a statement. You sign in to your bank on a secure screen from Plaid. Mona never sees your bank
+        Your transactions come in by themselves and wait here for you to review, just like a statement. You sign in to your bank on a secure screen from Plaid. Monelle never sees your bank
         password and can’t move money.
       </Muted>
 
@@ -180,9 +180,9 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
         </button>
       ) : (
         <Muted className="mt-2">
-          Connecting a bank is part of Mona Plus. Uploading a statement stays free.{' '}
+          Connecting a bank is part of Monelle Plus. Uploading a statement stays free.{' '}
           <Link to="/profile" hash="plus">
-            About Mona Plus
+            About Monelle Plus
           </Link>
         </Muted>
       )}

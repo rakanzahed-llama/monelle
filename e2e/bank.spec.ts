@@ -96,7 +96,7 @@ test.describe('bank inbox', () => {
 
     // Accept all, then undo.
     await page.getByRole('tab', { name: /To review/ }).click()
-    await page.getByRole('button', { name: /Accept Mona’s suggestions/ }).click()
+    await page.getByRole('button', { name: /Accept Monelle’s suggestions/ }).click()
     await expect(page.getByRole('tab', { name: 'To review (0)' })).toBeVisible()
     await expect(page.getByText('All caught up.')).toBeVisible()
     await page.getByRole('button', { name: 'Undo' }).click()
@@ -112,7 +112,7 @@ test.describe('bank inbox', () => {
     await expect(page.getByTestId('recent-spending').getByText(/Dining out · .* · from bank/)).toBeVisible()
   })
 
-  test('auto-include, manual rules, and files Mona can’t read', async ({ page }) => {
+  test('auto-include, manual rules, and files Monelle can’t read', async ({ page }) => {
     await signIn(page, email, password)
     await page.goto('/bank')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })

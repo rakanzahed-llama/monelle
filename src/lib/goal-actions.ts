@@ -1,6 +1,6 @@
 /**
  * Recording money she put toward a goal. Used by the goal page ("I put money aside")
- * and the Sunday check-in, so both save it the same way. Mona never moves money:
+ * and the Sunday check-in, so both save it the same way. Monelle never moves money:
  * this only notes what she did, or will do, in her bank.
  */
 import { sumMoney, type ContributionSource, type IsoDate } from './finance'

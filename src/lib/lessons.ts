@@ -42,7 +42,7 @@ That last number is the one to watch. If you stay inside it, your bills and savi
 
 If the number comes out below zero, that isn’t a failure. It tells you something has to give: savings can pause, a bill can be renegotiated, or an essential can be trimmed. Knowing is the first step.
 
-**In Mona:** the Budget page does this sum for you, and Home shows what’s left to spend.`,
+**In Monelle:** the Budget page does this sum for you, and Home shows what’s left to spend.`,
       },
       {
         slug: 'fixed-versus-variable-costs',
@@ -58,11 +58,11 @@ Why the difference matters:
 
 - Fixed costs tell you your **baseline**: what life costs before you’ve made a single choice.
 - Variable costs are where most people find **room to adjust** quickly.
-- If a variable cost runs over its plan, the extra has to come from somewhere. In Mona it comes out of your flexible money, so it’s counted once and never hidden.
+- If a variable cost runs over its plan, the extra has to come from somewhere. In Monelle it comes out of your flexible money, so it’s counted once and never hidden.
 
 A useful habit: once a year, look at each fixed cost and ask, “Is there a cheaper way to get the same thing?” One phone call can save more than a month of careful grocery shopping.
 
-**In Mona:** fixed bills and variable essentials have their own sections on the Budget page.`,
+**In Monelle:** fixed bills and variable essentials have their own sections on the Budget page.`,
       },
       {
         slug: 'why-savings-come-before-spending',
@@ -82,7 +82,7 @@ A separate savings account matters. Money sitting in your everyday account looks
 
 If a tight month means you need to pause, pause on purpose: lower the amount for a month rather than dipping in quietly. Then restart.
 
-**In Mona:** your monthly savings are taken out before flexible money is worked out, so what’s left to spend is always after saving.`,
+**In Monelle:** your monthly savings are taken out before flexible money is worked out, so what’s left to spend is always after saving.`,
       },
       {
         slug: 'the-weekly-budget-trick',
@@ -106,7 +106,7 @@ A few practical tips:
 - If the month started midweek, the first “week” is just those few days.
 - Don’t carry guilt forward. Each Monday is a clean slate.
 
-**In Mona:** Home shows your weekly budget and how much is left this week, and Can I afford it? tells you whether something fits this week’s share.`,
+**In Monelle:** Home shows your weekly budget and how much is left this week, and Can I afford it? tells you whether something fits this week’s share.`,
       },
       {
         slug: 'when-income-is-irregular',
@@ -125,7 +125,7 @@ A few practical tips:
 
 **Watch timing as well as amounts.** If rent is due on the 1st but pay lands on the 15th, the problem is the gap, not the total. A buffer of one month’s essentials, built slowly, closes it.
 
-**In Mona:** you can mark support as received each month, and Home warns you if a payment your plan counts on hasn’t arrived.`,
+**In Monelle:** you can mark support as received each month, and Home warns you if a payment your plan counts on hasn’t arrived.`,
       },
     ],
   },
@@ -150,7 +150,7 @@ Note anything you’re unsure about. You can check the name on an account by loo
 
 How joint property and debts are finally divided depends on your separation agreement and local law, which is where a lawyer or legal aid can help.
 
-**In Mona:** tag each item Mine, Joint or Former partner on My financial life. Only Mine counts in your net position.`,
+**In Monelle:** tag each item Mine, Joint or Former partner on My financial life. Only Mine counts in your net position.`,
       },
       {
         slug: 'handling-joint-debt',
@@ -170,7 +170,7 @@ If your former partner is meant to pay a joint debt, keep an eye on it. Checking
 
 A lawyer or legal aid service can explain how joint debts are usually handled where you live.
 
-**In Mona:** joint debts sit in their own section and never count in your net position.`,
+**In Monelle:** joint debts sit in their own section and never count in your net position.`,
       },
       {
         slug: 'joint-accounts-during-separation',
@@ -191,7 +191,7 @@ Be careful about moving large amounts out of a joint account yourself, even if i
 
 A lawyer or legal aid can explain your rights where you live.
 
-**In Mona:** joint accounts are tracked separately, and your own savings count toward your safety cushion.`,
+**In Monelle:** joint accounts are tracked separately, and your own savings count toward your safety cushion.`,
       },
       {
         slug: 'tracking-support-payments',
@@ -217,12 +217,12 @@ If payments are regularly late or missed, many places have a **support enforceme
 
 While you’re waiting, protect the essentials. If your plan counts on support that hasn’t arrived, hold off on flexible spending until it does.
 
-**In Mona:** mark support as received each month. Home reminds you when it’s due and warns you if it hasn’t arrived.`,
+**In Monelle:** mark support as received each month. Home reminds you when it’s due and warns you if it hasn’t arrived.`,
       },
       {
         slug: 'splitting-child-costs-fairly',
         title: 'Splitting child costs fairly',
-        summary: 'Agree which costs are shared and in what proportion, then keep receipts. Mona tracks who paid and who owes.',
+        summary: 'Agree which costs are shared and in what proportion, then keep receipts. Monelle tracks who paid and who owes.',
         article: `Beyond regular support, there are often extra costs for children: school trips, uniforms, sports, music lessons, medical bills, childcare. Arguments about these are common. A simple system keeps things calmer.
 
 **Agree what’s shared.** Your order or agreement may already list which extras are split. If not, try to agree in writing, for example: school costs, activities, medical costs not covered by insurance.
@@ -237,7 +237,7 @@ An example: you pay $85 for swim lessons and the split is 50/50, so your former 
 
 Keep messages about money short, factual and in writing. If you can’t agree, a mediator can help, and they often cost less than lawyers.
 
-**In Mona:** add shared costs on My financial life. Mona works out who owes whom and keeps a running total.`,
+**In Monelle:** add shared costs on My financial life. Monelle works out who owes whom and keeps a running total.`,
       },
     ],
   },
@@ -264,7 +264,7 @@ A starting list:
 
 Don’t worry about getting everything at once. Start with what you can reach easily, and note what’s missing so you can request it.
 
-**In Mona:** Profile lets you export your transactions and a summary, which you can add to your folder.`,
+**In Monelle:** Profile lets you export your transactions and a summary, which you can add to your folder.`,
       },
       {
         slug: 'talking-to-a-lawyer-or-legal-aid',
@@ -296,7 +296,7 @@ Don’t worry about getting everything at once. Start with what you can reach ea
 
 Take notes, or bring someone you trust.
 
-**In Mona:** My financial life and an export from Profile give you most of the list above.`,
+**In Monelle:** My financial life and an export from Profile give you most of the list above.`,
       },
       {
         slug: 'updating-beneficiaries',
@@ -322,7 +322,7 @@ Once you’re free to update them:
 
 Set a reminder to check again after any big change, like a new job, a new partner or a new child.
 
-**In Mona:** this is a step in the Protect part of the Action checklist.`,
+**In Monelle:** this is a step in the Protect part of the Action checklist.`,
       },
       {
         slug: 'changing-names-and-addresses',
@@ -352,7 +352,7 @@ Set a reminder to check again after any big change, like a new job, a new partne
 
 **If you need your new address kept private** for safety reasons, ask about address confidentiality programmes where you live.
 
-**In Mona:** this is in the Untangle part of the Action checklist.`,
+**In Monelle:** this is in the Untangle part of the Action checklist.`,
       },
     ],
   },
@@ -379,7 +379,7 @@ Set a reminder to check again after any big change, like a new job, a new partne
 
 If you’re worried someone may open credit in your name, ask about a **credit freeze**. It stops new credit being opened until you lift it.
 
-**In Mona:** checking your report is in the Understand part of the Action checklist.`,
+**In Monelle:** checking your report is in the Understand part of the Action checklist.`,
       },
       {
         slug: 'building-credit-in-your-own-name',
@@ -401,7 +401,7 @@ If you’re worried someone may open credit in your name, ask about a **credit f
 
 **Give it time.** Most people see a real difference within six to twelve months of steady on-time payments.
 
-**In Mona:** add the card on My financial life, and its minimum payment becomes part of your fixed bills.`,
+**In Monelle:** add the card on My financial life, and its minimum payment becomes part of your fixed bills.`,
       },
       {
         slug: 'paying-down-high-interest-debt',
@@ -424,7 +424,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 
 **If you can’t make the minimums,** call the lender before you miss a payment and ask about hardship options, like a lower rate or a payment pause. Free, non-profit credit counselling services can also help you plan. Be cautious of companies that charge large fees to “fix” debt.
 
-**In Mona:** your debts and their minimums are on My financial life.`,
+**In Monelle:** your debts and their minimums are on My financial life.`,
       },
       {
         slug: 'your-emergency-fund-explained',
@@ -446,7 +446,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 
 **If you use it, that’s what it’s for.** Then rebuild it, without guilt.
 
-**In Mona:** Goals tracks your safety cushion using savings accounts marked Mine. The target is three months of essentials unless you set your own.`,
+**In Monelle:** Goals tracks your safety cushion using savings accounts marked Mine. The target is three months of essentials unless you set your own.`,
       },
     ],
   },
@@ -475,7 +475,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 
 Joint debts are different. Paying one can help your former partner too, so talk to your lawyer first.
 
-**In Mona:** More, then A big sum, turns this order into steps with your own numbers. Mona never moves money: each step says what to do in your bank.`,
+**In Monelle:** More, then A big sum, turns this order into steps with your own numbers. Monelle never moves money: each step says what to do in your bank.`,
       },
       {
         slug: 'is-a-big-sum-taxed',
@@ -501,7 +501,7 @@ Joint debts are different. Paying one can help your former partner too, so talk 
 
 If someone gives you an amount to keep for tax, set it aside first and leave it in savings until it’s paid.
 
-**In Mona:** on A big sum, “Find out if tax is due” lets you enter an amount to keep for tax. It then comes first in your plan.`,
+**In Monelle:** on A big sum, “Find out if tax is due” lets you enter an amount to keep for tax. It then comes first in your plan.`,
       },
       {
         slug: 'choosing-an-adviser',
@@ -527,7 +527,7 @@ If someone gives you an amount to keep for tax, set it aside first and leave it 
 
 Free help exists too. Many places have non-profit credit counsellors, legal aid or free tax help that can point you in the right direction.
 
-**In Mona:** A big sum has a “Questions to ask an adviser” PDF with your plan so far. It’s made on your phone and never uploaded.`,
+**In Monelle:** A big sum has a “Questions to ask an adviser” PDF with your plan so far. It’s made on your phone and never uploaded.`,
       },
     ],
   },

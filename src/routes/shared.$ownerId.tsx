@@ -17,7 +17,7 @@ export const Route = createFileRoute('/shared/$ownerId')({
     if (viewer.needsCode) throw redirect({ to: '/verify', search: { next: 'shared' }, replace: true })
     return { viewer }
   },
-  head: () => ({ meta: [{ title: 'Shared with me · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Shared with me · Monelle' }] }),
   component: SharedOwner,
 })
 

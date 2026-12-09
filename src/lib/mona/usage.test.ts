@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LIMIT_MESSAGE, allowanceLine, monthStartUtc, questionsLeft } from './usage'
 
-describe('Ask Mona monthly limit', () => {
+describe('Ask Monelle monthly limit', () => {
   it('counts from the 1st of this calendar month (UTC)', () => {
     expect(monthStartUtc(new Date('2026-12-03T15:20:00Z'))).toBe('2026-12-01T00:00:00.000Z')
     expect(monthStartUtc(new Date('2026-12-31T23:59:59Z'))).toBe('2026-12-01T00:00:00.000Z')

@@ -1,4 +1,4 @@
-# Mona design: "Morning light, made simple"
+# Monelle design: "Morning light, made simple"
 
 This folder is the reference for the redesign. `index.html` shows all 30 screens; `screens/M-*.html` open on their own at 390px wide and link to each other.
 
@@ -10,7 +10,7 @@ The screens are **static mockups**: the numbers are the Sarah demo household and
 - **More goal setting, less tracking.** Tracking stays, but the app leads with progress and next steps, not lists of transactions.
 - **Home stays money-first.** The headline is still what she can spend. Goals and the journey appear on Home only as one slim progress card. Everything else about goals lives in the Goals tab.
 - **Encouraging, never cheerleading.** Notice effort and progress ("You're doing well this week", "4 weeks in a row", "Almost there", "You built that"). No exclamation marks. No judgement when things go badly: say what happened and the next step.
-- **Mona never moves money.** Anything like "add $30 to Summer camp" records what she did or plans to do. It does not transfer money. Where she needs to act in her bank, say so plainly ("Move $30 to your savings account in your bank app, then tap I've moved it").
+- **Monelle never moves money.** Anything like "add $30 to Summer camp" records what she did or plans to do. It does not transfer money. Where she needs to act in her bank, say so plainly ("Move $30 to your savings account in your bank app, then tap I've moved it").
 - **"Former partner"**, never "he", "she" or "ex".
 
 ## 2. Look
@@ -28,7 +28,7 @@ The screens are **static mockups**: the numbers are the Sarah demo household and
 | sage-bg | `#E6F0E8` | "on track" panels, secondary buttons |
 | sage-bar | `#8DB39A` | progress bars (money, cushion) |
 | peach | `#FCE9DA` | warm highlight panels (nudges, check-ins) |
-| peach-2 | `#F9D3B5` | goal header, Mona avatar |
+| peach-2 | `#F9D3B5` | goal header, Monelle avatar |
 | peach-bar | `#F0B98E` | progress bars (goals), open milestone rings |
 | amber-ink | `#8C5230` | text on peach, Plus badge background |
 | warm | `#F7EFE8` | icon circles, quiet rows |
@@ -54,7 +54,7 @@ Shadows: cards use `0 10px 30px -20px rgba(120, 80, 50, 0.4)`; the tab bar uses 
 - Soft "sun" circles (`#FCE3CF`, `#F9D3B5`) in the top-right of Home and the starting point. Hills-and-sun illustration on Welcome and the stage-complete screen.
 
 ### App shell
-- **Floating tab bar** (phones): white pill, 16px from the sides, 18px from the bottom, 68 tall. Tabs: **Home, My month, [Mona], Goals, More**. Mona is a raised 56px sage circle in the middle. Desktop keeps a sidebar with the same order plus the More items.
+- **Floating tab bar** (phones): white pill, 16px from the sides, 18px from the bottom, 68 tall. Tabs: **Home, My month, [Monelle], Goals, More**. Monelle is a raised 56px sage circle in the middle. Desktop keeps a sidebar with the same order plus the More items.
 - **Quick exit**: a small "Exit" chip at the top right of every signed-in screen (keep `QuickExit.tsx` behaviour, new look). Page titles leave room for it.
 - **Plus badge**: small amber-ink pill "PLUS" beside a title or row. Only on Plus features (section 5).
 
@@ -68,7 +68,7 @@ Shadows: cards use `0 10px 30px -20px rgba(120, 80, 50, 0.4)`; the tab bar uses 
 | M-Home | `/home` | See section 4.1 |
 | M-Month | `/budget` | Tab label "My month". Keep the URL or redirect |
 | M-Spend | "Add spending" sheet | Bottom sheet, category chips, shows the effect before saving |
-| M-Afford | `/afford` | Opened from Home buttons and Mona, not a tab |
+| M-Afford | `/afford` | Opened from Home buttons and Monelle, not a tab |
 | M-Mona | `/mona` | Confirmation card style; questions-left line (section 5) |
 | M-Week | `/week` (new) | Sunday check-in, section 4.4 |
 | M-Goals | `/goals` | Goals tab, section 4.2 |
@@ -87,7 +87,7 @@ Shadows: cards use `0 10px 30px -20px rgba(120, 80, 50, 0.4)`; the tab bar uses 
 | M-Credit | `/credit` | |
 | M-Safety | part of `/profile` or `/safety` | Quick exit, discreet mode, app lock, two-step, reminders, export, delete |
 | M-Helpers | helpers section | Free now |
-| M-Plus | Mona Plus section | Section 5 |
+| M-Plus | Monelle Plus section | Section 5 |
 
 Screens that exist in the app but aren't drawn (profile details, glossary, shared helper view, verify, legal pages): restyle them with the same parts.
 
@@ -105,7 +105,7 @@ Screens that exist in the app but aren't drawn (profile details, glossary, share
 - Other goals are grouped by what they're for: Feeling safe, A home of my own, For my kids, Freedom & fun, Future me, Something else. Each card: progress bar, "$X of $Y", "Ready by <month>", and a streak or "Just started" badge.
 - **Milestones** on every goal: first $100, a quarter, halfway, done. Show the next one ("First stop: $100, in about 3 weeks").
 - **Get there sooner**: ideas worked out in `finance.ts` (no AI): add Sunday leftovers, add $10 more a month. Each shows the new ready-by month.
-- **New goal**: step 1 picks the kind and a name in her words; step 2 picks the amount (chips + Other) and how to get there (Sunday leftovers / a fixed amount each week or month / both), each option with its ready-by month. Weekly amounts are plans she follows herself; Mona cannot move money automatically.
+- **New goal**: step 1 picks the kind and a name in her words; step 2 picks the amount (chips + Other) and how to get there (Sunday leftovers / a fixed amount each week or month / both), each option with its ready-by month. Weekly amounts are plans she follows herself; Monelle cannot move money automatically.
 - Unlimited goals for everyone.
 - **Streak**: weeks in a row (Monday to Sunday) with at least one amount added to any goal.
 
@@ -127,17 +127,17 @@ Show "Almost there" detail on the next open step. When all five are done, show M
 - Also shows payments waiting in New payments, and the streak.
 - Optional push reminder on Sunday using `notifications.ts` wording (no amounts).
 
-## 5. Mona Plus (agreed)
+## 5. Monelle Plus (agreed)
 Rule: **Plus only includes things that cost us money to run.** Everything needed to get steady and reach goals is free.
 
 | Free | Plus ($4.99 a month or $49 a year) |
 |---|---|
-| 30 Ask Mona questions a month | 100 Ask Mona questions a month |
-| Unlimited goals, goal plans, Sunday check-in, streaks | Documents, and asking Mona about them |
+| 30 Ask Monelle questions a month | 100 Ask Monelle questions a month |
+| Unlimited goals, goal plans, Sunday check-in, streaks | Documents, and asking Monelle about them |
 | Plan ahead and What if | Live bank connection (coming soon) |
-| Trusted helpers | Mona on WhatsApp (coming soon) |
+| Trusted helpers | Monelle on WhatsApp (coming soon) |
 | Bank file import, support record, shared costs, PDFs, Learn, credit check, all safety features | |
 
-- Ask Mona limits are **per calendar month**, counting only questions she sends (not Confirm/Cancel taps). Show "27 of 30 free questions left this month" under the Ask Mona input.
+- Ask Monelle limits are **per calendar month**, counting only questions she sends (not Confirm/Cancel taps). Show "27 of 30 free questions left this month" under the Ask Monelle input.
 - Payment isn't built yet: show the prices and keep Plus codes working. Store payments come with the app-store build.
 - Keep the existing rule: when Plus ends she keeps seeing, downloading and deleting what she made.

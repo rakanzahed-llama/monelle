@@ -10,7 +10,7 @@ import { GOAL_KINDS, goalsSummary, monthLabel, roughly } from '~/lib/goals'
 import { useChange } from '~/lib/household'
 
 export const Route = createFileRoute('/_app/goals/new')({
-  head: () => ({ meta: [{ title: 'New goal · Mona' }] }),
+  head: () => ({ meta: [{ title: 'New goal · Monelle' }] }),
   component: NewGoal,
 })
 
@@ -243,7 +243,7 @@ function NewGoal() {
                 </button>
               ))}
             </div>
-            <p className="text-sm text-soft">Mona doesn’t move money. Each {cadence}, move it to your savings in your bank app, then open this goal and tap I put money aside.</p>
+            <p className="text-sm text-soft">Monelle doesn’t move money. Each {cadence}, move it to your savings in your bank app, then open this goal and tap I put money aside.</p>
           </div>
         )}
 

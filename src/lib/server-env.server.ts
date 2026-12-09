@@ -6,7 +6,7 @@ import { z } from 'zod'
  */
 const ServerEnv = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20, 'SUPABASE_SERVICE_ROLE_KEY is missing'),
-  /** Ask Mona. Without it, Ask Mona says it isn't set up (the rest of the app works). */
+  /** Ask Monelle. Without it, Ask Monelle says it isn't set up (the rest of the app works). */
   ANTHROPIC_API_KEY: z.string().min(20).optional(),
   /** Push reminders (web push). Without them, reminders are off. */
   VAPID_PRIVATE_KEY: z.string().min(20).optional(),
@@ -26,14 +26,14 @@ const ServerEnv = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   /** Short commit id, set by Vercel, recorded with error reports. */
   VERCEL_GIT_COMMIT_SHA: z.string().optional(),
-  /** Monthly Ask Mona spend per user, in US dollars: free, and with Mona Plus. */
+  /** Monthly Ask Monelle spend per user, in US dollars: free, and with Monelle Plus. */
   MONA_AI_MONTHLY_CAP_USD: z.coerce.number().positive().default(1.5),
   MONA_PLUS_MONTHLY_CAP_USD: z.coerce.number().positive().default(4),
-  /** Questions per user per minute, and per calendar month (free, and with Mona Plus). */
+  /** Questions per user per minute, and per calendar month (free, and with Monelle Plus). */
   MONA_AI_PER_MINUTE: z.coerce.number().int().positive().default(6),
   MONA_AI_PER_MONTH: z.coerce.number().int().positive().default(30),
   MONA_PLUS_PER_MONTH: z.coerce.number().int().positive().default(100),
-  /** Live bank connections in the US (Mona Plus). Without both keys, "Connect your bank" says it's coming soon. */
+  /** Live bank connections in the US (Monelle Plus). Without both keys, "Connect your bank" says it's coming soon. */
   PLAID_CLIENT_ID: z.string().min(8).optional(),
   PLAID_SECRET: z.string().min(8).optional(),
   /** sandbox: Plaid's test banks only. production: real banks (needs Plaid's approval). */

@@ -3,7 +3,7 @@
  * retirement savings. The words, recording what she did, and the adviser questions PDF.
  * The plan's numbers come from bigSumPlan() in finance.ts.
  *
- * Mona never moves money and never names an investment. Every step says what to do in
+ * Monelle never moves money and never names an investment. Every step says what to do in
  * her bank; tapping "I've done it" only records it. General information, not advice.
  */
 import { bigSumPlan, sumMoney, type BigSum, type BigSumDone, type BigSumKind, type BigSumPlan, type BigSumStep, type IsoDate } from './finance'
@@ -109,7 +109,7 @@ export interface BigSumView {
   /** Where it's kept, if she said. */
   account: Row<'financial_accounts'> | null
   ticked: Set<string>
-  /** Retirement money: Mona plans no money steps (moving it can cost tax). */
+  /** Retirement money: Monelle plans no money steps (moving it can cost tax). */
   retirement: boolean
 }
 

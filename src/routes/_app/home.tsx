@@ -18,7 +18,7 @@ import { showCheckinCard, weekView } from '~/lib/week'
 import { BigSumCard } from '~/components/BigSumCard'
 
 export const Route = createFileRoute('/_app/home')({
-  head: () => ({ meta: [{ title: 'Home · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Home · Monelle' }] }),
   component: Home,
 })
 
@@ -330,7 +330,7 @@ function writeSeen(v: string) {
   }
 }
 
-/** The Sunday check-in card: on Sunday, or the day she first opens Mona in a new week (DESIGN.md 4.4). */
+/** The Sunday check-in card: on Sunday, or the day she first opens Monelle in a new week (DESIGN.md 4.4). */
 function CheckinCard({ view }: { view: NonNullable<ReturnType<typeof useMoney>['view']> }) {
   const { data, today } = view
   const w = weekView(data, today)

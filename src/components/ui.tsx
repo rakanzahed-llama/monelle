@@ -47,7 +47,7 @@ export function GroupLabel({ children, className }: { children: ReactNode; class
   return <p className={cx('mt-1.5 text-[13px] font-bold tracking-[0.03em] text-soft uppercase', className)}>{children}</p>
 }
 
-/** The "PLUS" badge beside a Mona Plus feature. */
+/** The "PLUS" badge beside a Monelle Plus feature. */
 export function PlusBadge({ className }: { className?: string }) {
   return <span className={cx('inline-block flex-none rounded-full bg-amber px-2.5 py-1 text-[11px] leading-none font-bold tracking-[0.03em] whitespace-nowrap text-on-amber', className)}>PLUS</span>
 }

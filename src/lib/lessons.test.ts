@@ -10,12 +10,12 @@ describe('Learn articles', () => {
     for (const s of slugs) expect(s).toMatch(/^[a-z0-9-]+$/)
   })
 
-  it('keeps every article short, concrete and in Mona’s voice', () => {
+  it('keeps every article short, concrete and in Monelle’s voice', () => {
     for (const l of ALL_LESSONS) {
       const words = l.article.split(/\s+/).length
       expect(words, l.title).toBeGreaterThan(120)
       expect(words, l.title).toBeLessThan(330)
-      expect(l.article, l.title).toContain('**In Mona:**')
+      expect(l.article, l.title).toContain('**In Monelle:**')
       expect(l.article, `${l.title} has no exclamation marks`).not.toMatch(/!/)
       expect(readingMinutes(l.article)).toBeGreaterThanOrEqual(1)
     }

@@ -15,7 +15,7 @@ const SHOTS = process.env.MONA_SHOTS
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('emergency fund target and Ask Mona history', () => {
+test.describe('emergency fund target and Ask Monelle history', () => {
   let userId = ''
   const email = `mona-e2e-${randomBytes(4).toString('hex')}@example.com`
   const password = randomBytes(18).toString('base64url')
@@ -126,7 +126,7 @@ test.describe('emergency fund target and Ask Mona history', () => {
     await expect(page.getByText('$25 a week', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'I put money aside' }).click()
-    await expect(page.getByText(/Mona doesn’t move money/)).toBeVisible()
+    await expect(page.getByText(/Monelle doesn’t move money/)).toBeVisible()
     await page.getByLabel('How much?').fill('150')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('status')).toContainText('Added $150 to Summer camp')
@@ -142,7 +142,7 @@ test.describe('emergency fund target and Ask Mona history', () => {
     const goal = (await admin.from('savings_goals').select('current_amount, monthly_contribution, cadence, kind, sunday_leftovers').eq('user_id', userId).eq('title', 'Summer camp').single()).data
     expect(goal).toEqual({ current_amount: 150, monthly_contribution: 108.33, cadence: 'week', kind: 'kids', sunday_leftovers: false })
 
-    // An idea from Mona, saved with one tap.
+    // An idea from Monelle, saved with one tap.
     await page.getByRole('button', { name: 'Try it: add $10 more a month' }).click()
     await expect(page.getByRole('status')).toContainText('Summer camp: $10 more a month')
 

@@ -11,7 +11,7 @@ import { z } from 'zod'
 const Search = z.object({ try: z.enum(['income', 'bill', 'new', 'oneoff']).optional().catch(undefined) })
 
 export const Route = createFileRoute('/_app/plan')({
-  head: () => ({ meta: [{ title: 'Plan ahead · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Plan ahead · Monelle' }] }),
   validateSearch: Search,
   component: PlanAhead,
 })
@@ -63,7 +63,7 @@ function LookAheadCard() {
         </p>
       )}
       <div className="mt-3 max-w-[260px]">
-        <Field label="Starting from" htmlFor="la-start" info="What you have to spend from today: usually your everyday account. Mona starts with your own checking accounts; change it if you like." hint={own ? undefined : 'Add your checking account on What’s mine to start from it.'}>
+        <Field label="Starting from" htmlFor="la-start" info="What you have to spend from today: usually your everyday account. Monelle starts with your own checking accounts; change it if you like." hint={own ? undefined : 'Add your checking account on What’s mine to start from it.'}>
           <input id="la-start" className={inputCls} type="number" inputMode="decimal" step="any" value={startText} onChange={(e) => setStartText(e.target.value)} />
         </Field>
       </div>
@@ -281,7 +281,7 @@ function WhatIfCard() {
             state={{ ask: `I’m thinking through a change: ${describe(changes, bills.find((b) => b.id === billId)?.name)}. My flexible money would go from ${fmt(r.before.plan.flexibleAllowance)} to ${fmt(r.after.plan.flexibleAllowance)} a month. Can you help me think it through?` }}
             className={btn('ghost', 'sm')}
           >
-            Talk it through with Mona
+            Talk it through with Monelle
           </Link>
           <button type="button" className={btn('plain', 'sm')} onClick={reset}>
             Start over

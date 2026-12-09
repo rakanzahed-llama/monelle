@@ -1,6 +1,6 @@
 /**
- * Ask Mona in demo mode: no API call. Answers common questions from the example
- * household using the same tools as the real Mona (so every figure still comes
+ * Ask Monelle in demo mode: no API call. Answers common questions from the example
+ * household using the same tools as the real Monelle (so every figure still comes
  * from finance.ts), and makes the same confirmation cards. Ported from the prototype.
  */
 import { verdictText } from '../afford-text'
@@ -85,7 +85,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     return {
       text:
         `I’m sorry, that’s stressful. Your **${fmt(sup.amount)}** was due on the ${ordinal(sup.usual_day)} and isn’t marked as received. Some calm next steps:\n\n` +
-        `- Check your bank in case it arrived late\n- Send a short, polite written reminder and keep a copy\n- Keep a record of the date. Mona tracks this for you\n- If it keeps happening, a family lawyer or legal aid can explain your options\n\n` +
+        `- Check your bank in case it arrived late\n- Send a short, polite written reminder and keep a copy\n- Keep a record of the date. Monelle tracks this for you\n- If it keeps happening, a family lawyer or legal aid can explain your options\n\n` +
         (left - sup.amount >= 0
           ? `If it doesn’t come this month, you’d have ${fmt(left - sup.amount)} of flexible money left instead of ${fmt(left)}.`
           : `If it doesn’t come this month, you’d be ${fmt(sup.amount - left)} short, so it’s worth holding off on anything non-essential until it arrives.`),

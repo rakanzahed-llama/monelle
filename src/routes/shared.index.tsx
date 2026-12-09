@@ -7,7 +7,7 @@ import { sectionLabel } from '~/lib/helpers'
 import { listShares } from '~/lib/shared-data'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
-/** Everyone who has shared parts of their Mona with this helper. */
+/** Everyone who has shared parts of their Monelle with this helper. */
 export const Route = createFileRoute('/shared/')({
   beforeLoad: async () => {
     const viewer = await getSessionUser()
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/shared/')({
     if (viewer.needsCode) throw redirect({ to: '/verify', search: { next: 'shared' }, replace: true })
     return { viewer }
   },
-  head: () => ({ meta: [{ title: 'Shared with me · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Shared with me · Monelle' }] }),
   component: SharedList,
 })
 
@@ -23,7 +23,7 @@ function SharedList() {
   const { viewer } = Route.useRouteContext()
   const shares = useQuery({ queryKey: ['shares', viewer.id], queryFn: () => listShares(getBrowserSupabase(), viewer.id) })
   return (
-    <AuthShell title="Shared with me" sub="People who chose to let you see parts of their Mona. Read-only.">
+    <AuthShell title="Shared with me" sub="People who chose to let you see parts of their Monelle. Read-only.">
       {shares.isLoading ? (
         <p className="text-soft">Loading…</p>
       ) : shares.data?.length ? (
@@ -42,7 +42,7 @@ function SharedList() {
       )}
       {viewer.onboarded && (
         <Link to="/home" className={btn('ghost', 'sm', 'mt-4')}>
-          My own Mona
+          My own Monelle
         </Link>
       )}
     </AuthShell>

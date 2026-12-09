@@ -85,7 +85,7 @@ export function WhatHappened({ view, compact }: { view: MoneyView; compact?: boo
         )}
         {st.month === 'over' && <li>The extra {fmt(st.overBy)} came from somewhere, like savings or a card. If it went on a card, add it to What’s mine so your plan can include paying it back.</li>}
         {c.planOverBy > 0 && <li>Lower one of your everyday budgets on My month so next month balances. Tap Edit budget under it.</li>}
-        {!compact && <li>Something here that doesn’t look right, like a bill or a move to your savings? Ask Mona to help you check it.</li>}
+        {!compact && <li>Something here that doesn’t look right, like a bill or a move to your savings? Ask Monelle to help you check it.</li>}
       </ul>
 
       <div className="mt-2 flex flex-wrap gap-x-5">
@@ -95,7 +95,7 @@ export function WhatHappened({ view, compact }: { view: MoneyView; compact?: boo
           </Link>
         ) : (
           <Link to="/mona" state={{ ask: `My spending money for ${month} ran low. Can you help me see why?` }} className="inline-flex min-h-11 items-center text-[15px] font-semibold">
-            Ask Mona about it
+            Ask Monelle about it
           </Link>
         )}
       </div>

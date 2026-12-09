@@ -95,7 +95,7 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
   function editSince(sourceId: string, since: IsoDate) {
     openForm({
       title: 'When did payments start?',
-      sub: 'Mona lists one expected payment a month from here.',
+      sub: 'Monelle lists one expected payment a month from here.',
       fields: [{ key: 'since', label: 'First month a payment was due', type: 'date', value: since, info: HELP.supportSince }],
       onSave: (v) => {
         const d = String(v.since)

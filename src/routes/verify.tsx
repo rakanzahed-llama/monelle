@@ -19,7 +19,7 @@ export const Route = createFileRoute('/verify')({
     if (!user) throw redirect({ to: '/login', search: { next: search.next }, replace: true })
     if (!user.needsCode) throw redirect({ to: nextPath(search.next), replace: true })
   },
-  head: () => ({ meta: [{ title: 'Enter your code · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Enter your code · Monelle' }] }),
   component: Verify,
 })
 
@@ -55,7 +55,7 @@ function Verify() {
   }
 
   return (
-    <AuthShell title="Enter your code" sub="Two-step sign-in is on. Open your authenticator app and enter the 6-digit code for Mona.">
+    <AuthShell title="Enter your code" sub="Two-step sign-in is on. Open your authenticator app and enter the 6-digit code for Monelle.">
       <form onSubmit={(e) => void submit(e)} noValidate>
         <label htmlFor="mfa-code" className="mb-1.5 block text-sm font-semibold">
           6-digit code
@@ -89,7 +89,7 @@ function Verify() {
       </div>
       {lost && (
         <p className="mt-2 text-sm text-soft">
-          If you saved your setup key when you turned this on, open an authenticator app on your new phone, choose to enter a setup key (instead of scanning), and type it in. Then enter the code it shows here. If you didn’t save it, contact Mona support from the email on your account and we’ll help you get back in safely. For your protection, we’ll ask some questions first.
+          If you saved your setup key when you turned this on, open an authenticator app on your new phone, choose to enter a setup key (instead of scanning), and type it in. Then enter the code it shows here. If you didn’t save it, contact Monelle support from the email on your account and we’ll help you get back in safely. For your protection, we’ll ask some questions first.
         </p>
       )}
     </AuthShell>

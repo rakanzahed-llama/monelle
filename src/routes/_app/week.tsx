@@ -10,11 +10,11 @@ import { putAsideOps } from '~/lib/goal-actions'
 import { effectWords, leftoverEffect, moodDetail, moodLine, partOfMonth, streakWords, weekView, type WeekView } from '~/lib/week'
 
 export const Route = createFileRoute('/_app/week')({
-  head: () => ({ meta: [{ title: 'Your week · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Your week · Monelle' }] }),
   component: Week,
 })
 
-/** Where she moves the money herself. Mona never moves money. */
+/** Where she moves the money herself. Monelle never moves money. */
 const BANK_STEP = 'Then move it to your savings in your bank app.'
 
 function Week() {
@@ -46,7 +46,7 @@ function Week() {
         ) : (
           <Card>
             <p className="soft text-[24px]">Your first check-in is on Sunday.</p>
-            <Muted className="mt-2">Once you’ve had a full week with Mona, this page shows how it went and any money left over.</Muted>
+            <Muted className="mt-2">Once you’ve had a full week with Monelle, this page shows how it went and any money left over.</Muted>
             <Link to="/home" className={btn('ghost', 'sm', 'mt-4')}>
               Back to Home
             </Link>

@@ -25,7 +25,7 @@ const REASON: Record<string, string> = {
 const longDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
 /**
- * Mona Plus (M-Plus): what's free, what Plus adds, the prices and "Enter a code".
+ * Monelle Plus (M-Plus): what's free, what Plus adds, the prices and "Enter a code".
  * Paying isn't built yet, so the prices are shown for information. Redeeming a code
  * happens in the database, which checks it.
  */
@@ -55,7 +55,7 @@ export function MonaPlus() {
       const r = Result.parse(data)
       if (r.ok) {
         setCode('')
-        setDone(`Mona Plus is on until ${longDate(r.plus_until)}.`)
+        setDone(`Monelle Plus is on until ${longDate(r.plus_until)}.`)
         await qc.invalidateQueries({ queryKey: key })
       } else setError(REASON[r.reason] ?? REASON.invalid!)
     } catch {
@@ -67,7 +67,7 @@ export function MonaPlus() {
   return (
     <section id="plus" aria-labelledby="plus-title" className="grid scroll-mt-20 gap-3.5" data-testid="mona-plus">
       <Row className="mt-2">
-        <h2 id="plus-title">Mona Plus</h2>
+        <h2 id="plus-title">Monelle Plus</h2>
         {plus.data && <Pill tone="ok">Active</Pill>}
       </Row>
       <Panel tone="peach" className="rounded-[26px] px-5 py-[18px]">
@@ -112,7 +112,7 @@ export function MonaPlus() {
               <p className="text-sm">a year</p>
             </div>
           </div>
-          <p className="text-center text-[15px] text-soft">You can’t pay for Plus in Mona yet. For now, it comes with a code from a support organisation.</p>
+          <p className="text-center text-[15px] text-soft">You can’t pay for Plus in Monelle yet. For now, it comes with a code from a support organisation.</p>
         </>
       )}
       {demo ? (
@@ -122,7 +122,7 @@ export function MonaPlus() {
           <form onSubmit={(e) => void redeem(e)} noValidate>
             <Field label={plus.data ? 'Have another code? Enter it here' : 'Have a code from a support organisation? Enter it here'} htmlFor="plus-code">
               <div className="flex gap-2">
-                <input id="plus-code" className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={64} placeholder="e.g. MONA-2026-ABCD" />
+                <input id="plus-code" className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={64} placeholder="e.g. ABCD-2026-WXYZ" />
                 <button type="submit" className={btn('solid', 'md', 'flex-none')} disabled={busy || !code.trim()}>
                   {busy ? 'Checking…' : 'Redeem'}
                 </button>

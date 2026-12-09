@@ -76,7 +76,7 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
     const note = on
       ? homeScreen
         ? `Discreet mode is on. To change the name under the icon on your home screen too, delete the app from your home screen and add it again. It will be called “${NEUTRAL_NAME}”.`
-        : `Discreet mode is on. Mona now shows as “${NEUTRAL_NAME}”.`
+        : `Discreet mode is on. Monelle now shows as “${NEUTRAL_NAME}”.`
       : homeScreen
         ? 'Discreet mode is off. To change the name on your home screen back, delete the app from your home screen and add it again.'
         : 'Discreet mode is off.'
@@ -113,7 +113,7 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
           <p className="text-base">
             <b className="font-semibold">Quick exit</b> is always on
           </p>
-          <p className="mt-0.5 text-sm text-[light-dark(#5a3a26,var(--soft))]">Tap Exit at the top of any screen. Mona closes, a weather page opens, and you’re signed out on this phone. On a keyboard, press Esc twice.</p>
+          <p className="mt-0.5 text-sm text-[light-dark(#5a3a26,var(--soft))]">Tap Exit at the top of any screen. Monelle closes, a weather page opens, and you’re signed out on this phone. On a keyboard, press Esc twice.</p>
         </div>
       </div>
       <Card className="px-[18px] py-1 [&>*+*]:border-t [&>*+*]:border-line">
@@ -121,7 +121,7 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
           id="discreet"
           icon="more"
           label="Discreet name and icon"
-          sub={`Shows as “${NEUTRAL_NAME}”, with a plain icon. Notifications never show amounts, and in discreet mode they don’t mention money at all. If Mona is already on your home screen, delete it and add it again to change the name there.`}
+          sub={`Shows as “${NEUTRAL_NAME}”, with a plain icon. Notifications never show amounts, and in discreet mode they don’t mention money at all. If Monelle is already on your home screen, delete it and add it again to change the name there.`}
           on={discreet}
           disabled={demo || busy}
           onChange={(on) => void setDiscreet(on)}
@@ -132,8 +132,8 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
           label="App lock"
           sub={
             supported === false
-              ? 'This phone or browser can’t do this. On a phone, add Mona to your home screen or use Safari or Chrome.'
-              : 'Face ID, your fingerprint or your passcode to open Mona, and after a minute away. Only on this device.'
+              ? 'This phone or browser can’t do this. On a phone, add Monelle to your home screen or use Safari or Chrome.'
+              : 'Face ID, your fingerprint or your passcode to open Monelle, and after a minute away. Only on this device.'
           }
           on={locked}
           disabled={demo || busy || !supported}

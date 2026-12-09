@@ -1,4 +1,4 @@
-/** Wording for "Can I afford it?" results, shared by the Afford page and demo Mona. Numbers come from finance.ts. */
+/** Wording for "Can I afford it?" results, shared by the Afford page and demo Monelle. Numbers come from finance.ts. */
 import type { AffordResult } from './finance'
 import { formatMoney as fmt } from './format'
 

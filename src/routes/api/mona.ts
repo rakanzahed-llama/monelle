@@ -19,7 +19,7 @@ const MAX_TOOL_ROUNDS = 6
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-/** Her Ask Mona limits: free, or with Mona Plus. */
+/** Her Ask Monelle limits: free, or with Monelle Plus. */
 const limitsFor = (plus: boolean) => {
   const env = serverEnv()
   return { perMinute: env.MONA_AI_PER_MINUTE, perMonth: plus ? env.MONA_PLUS_PER_MONTH : env.MONA_AI_PER_MONTH, costCap: plus ? env.MONA_PLUS_MONTHLY_CAP_USD : env.MONA_AI_MONTHLY_CAP_USD }
@@ -27,13 +27,13 @@ const limitsFor = (plus: boolean) => {
 
 function friendlyError(err: unknown): string {
   if (err instanceof Anthropic.RateLimitError || err instanceof Anthropic.InternalServerError) return 'I’m getting a lot of questions right now. Give me a moment and try again.'
-  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return 'Ask Mona isn’t available right now. Your numbers are all still on the other pages.'
+  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return 'Ask Monelle isn’t available right now. Your numbers are all still on the other pages.'
   if (err instanceof Anthropic.APIConnectionError) return 'I couldn’t reach my helper just now. Please check your connection and try again.'
   return 'Something went wrong on my side. Please try again.'
 }
 
 /**
- * Ask Mona: streams her answer as newline-delimited JSON. The Anthropic key and the
+ * Ask Monelle: streams her answer as newline-delimited JSON. The Anthropic key and the
  * model call stay on the server. Write tools only create cards; nothing is saved
  * until she taps Confirm.
  */
@@ -42,7 +42,7 @@ export const Route = createFileRoute('/api/mona')({
     handlers: {
       POST: async ({ request }) => {
         const db = getServerSupabase()
-        // Signed in, with any second step done (Ask Mona's usage log is written with the service role).
+        // Signed in, with any second step done (Ask Monelle's usage log is written with the service role).
         const userId = await verifiedUserId(db)
         if (!userId) return json(401, { error: 'Please sign in again.' })
 
@@ -61,14 +61,14 @@ export const Route = createFileRoute('/api/mona')({
           env = serverEnv()
           if (!env.ANTHROPIC_API_KEY) throw new Error('missing key')
         } catch {
-          console.error('Ask Mona: server environment is not configured')
-          return json(503, { error: 'Ask Mona isn’t set up yet.' })
+          console.error('Ask Monelle: server environment is not configured')
+          return json(503, { error: 'Ask Monelle isn’t set up yet.' })
         }
 
         const service = getServiceSupabase()
         const plus = await isPlusUser(service, userId)
         const limit = await overLimit(service, userId, limitsFor(plus))
-        if (limit) return json(429, { error: LIMIT_MESSAGE[limit] + (plus || limit === 'per_minute' ? '' : ` Mona Plus gives you ${limitsFor(true).perMonth} a month.`), limit: true })
+        if (limit) return json(429, { error: LIMIT_MESSAGE[limit] + (plus || limit === 'per_minute' ? '' : ` Monelle Plus gives you ${limitsFor(true).perMonth} a month.`), limit: true })
 
         // Load or start her thread (Row-Level Security keeps it hers).
         let thread: { id: string; messages: Anthropic.Beta.BetaMessageParam[]; display: DisplayItem[]; proposals: Record<string, Proposal> }
@@ -93,7 +93,7 @@ export const Route = createFileRoute('/api/mona')({
         const usageRow = await getServiceSupabase().from('ai_usage').insert({ user_id: userId, model: MODEL }).select('id').single()
         if (usageRow.error) return json(500, { error: 'Something went wrong on my side. Please try again.' })
 
-        // What she decided on earlier cards, told to Mona once.
+        // What she decided on earlier cards, told to Monelle once.
         const decided = Object.values(thread.proposals).filter((p) => p.status !== 'pending' && !p.noted)
         const notes = decided.map(outcomeNote).filter((x): x is string => !!x)
         const newProposals: Record<string, Proposal> = Object.fromEntries(decided.map((p) => [p.id, { ...p, noted: true }]))

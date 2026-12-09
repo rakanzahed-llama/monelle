@@ -1,5 +1,5 @@
 /**
- * Mona Plus codes: users can't see or change codes, can only read their own
+ * Monelle Plus codes: users can't see or change codes, can only read their own
  * redemptions, and can only redeem through redeem_plus_code(), which checks expiry,
  * remaining uses, repeat use and rate limits.
  */

@@ -5,7 +5,7 @@ import { Alert, Bar, Disclaimer, Head, Stack } from '~/components/ui'
 import { CREDIT_GROUPS, CREDIT_KEYS } from '~/lib/credit'
 
 export const Route = createFileRoute('/_app/credit')({
-  head: () => ({ meta: [{ title: 'Credit report check · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Credit report check · Monelle' }] }),
   component: Credit,
 })
 

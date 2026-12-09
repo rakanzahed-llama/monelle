@@ -90,14 +90,14 @@ test.describe('plan ahead (example household)', () => {
     const wi = page.getByTestId('what-if')
     await wi.getByLabel('Support payments stop').check()
     await expect(wi.getByTestId('what-if-results')).toContainText('Flexible money$700$100')
-    await expect(wi.getByRole('link', { name: 'Talk it through with Mona' })).toBeVisible()
+    await expect(wi.getByRole('link', { name: 'Talk it through with Monelle' })).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-plan.png`, fullPage: true })
   })
 })
 
-test.describe('Mona Plus with real accounts', () => {
+test.describe('Monelle Plus with real accounts', () => {
   test.describe.configure({ mode: 'serial' })
   let free: Person | undefined
   let owner: Person | undefined
@@ -119,19 +119,19 @@ test.describe('Mona Plus with real accounts', () => {
     await expect(page.getByRole('heading', { name: 'The next three months' })).toBeVisible()
     await expect(page.getByTestId('plus-note')).toHaveCount(0)
     await page.goto('/documents')
-    await expect(page.getByTestId('plus-note')).toContainText('Adding documents is part of Mona Plus')
+    await expect(page.getByTestId('plus-note')).toContainText('Adding documents is part of Monelle Plus')
     await page.goto('/profile')
     await expect(page.getByTestId('helpers').getByRole('button', { name: 'Invite a helper' })).toBeEnabled()
-    // The Mona Plus section shows the prices; paying isn't built yet.
+    // The Monelle Plus section shows the prices; paying isn't built yet.
     const plus = page.getByTestId('mona-plus')
-    await expect(plus).toContainText('100 Ask Mona questions a month')
+    await expect(plus).toContainText('100 Ask Monelle questions a month')
     await expect(plus).toContainText('$4.99')
     await expect(plus).toContainText('$49')
-    await expect(plus).toContainText('You can’t pay for Plus in Mona yet')
+    await expect(plus).toContainText('You can’t pay for Plus in Monelle yet')
     await page.goto('/bank')
     await expect(page.getByTestId('live-bank')).toContainText('Coming soon')
 
-    // Ask Mona: 30 free questions a calendar month, counted under the input.
+    // Ask Monelle: 30 free questions a calendar month, counted under the input.
     const at = new Date().toISOString()
     const asked = (n: number, status = 'done') => Array.from({ length: n }, () => ({ user_id: free!.id, status, created_at: at }))
     await admin.from('ai_usage').insert([...asked(3), ...asked(2, 'failed')])
@@ -141,7 +141,7 @@ test.describe('Mona Plus with real accounts', () => {
     await page.reload()
     await expect(page.getByTestId('mona-allowance')).toHaveCount(0)
     await expect(page.getByTestId('mona-used-up')).toContainText('You’ve used your 30 free questions for this month.')
-    await expect(page.getByLabel('Message Mona')).toBeDisabled()
+    await expect(page.getByLabel('Message Monelle')).toBeDisabled()
   })
 
   test('documents: add, link to an arrangement, and delete', async ({ page }, info) => {

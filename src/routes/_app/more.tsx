@@ -4,7 +4,7 @@ import { GroupLabel, Head, btn } from '~/components/ui'
 import { useHousehold, useIsDemo } from '~/lib/household'
 
 export const Route = createFileRoute('/_app/more')({
-  head: () => ({ meta: [{ title: 'More · Mona' }] }),
+  head: () => ({ meta: [{ title: 'More · Monelle' }] }),
   component: More,
 })
 

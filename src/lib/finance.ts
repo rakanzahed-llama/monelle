@@ -1,8 +1,8 @@
 /**
- * Mona's financial model: the single source of truth for every money figure.
+ * Monelle's financial model: the single source of truth for every money figure.
  *
  * Pure functions only. No I/O, no clocks (callers pass `today`), no UI.
- * The UI, Ask Mona's tools and exports all call this module.
+ * The UI, Ask Monelle's tools and exports all call this module.
  * See CLAUDE.md "Financial model" for the rules implemented here.
  *
  * Money is accepted and returned in dollars, but summed internally in whole
@@ -1240,7 +1240,7 @@ export function whatIf(h: Household, c: WhatIfChanges): WhatIfResult {
 export type GoalKind = 'feeling_safe' | 'home' | 'kids' | 'freedom' | 'future' | 'other'
 export type ContributionSource = 'manual' | 'sunday_leftover' | 'plan'
 
-/** Money she put toward a goal. A note of what she did in her bank: Mona never moves money. */
+/** Money she put toward a goal. A note of what she did in her bank: Monelle never moves money. */
 export interface Contribution {
   goalId: string
   amount: number
@@ -1328,7 +1328,7 @@ export interface WeekLeftover {
 /**
  * The finished Monday-to-Sunday weeks before this one (newest first, at most `weeks`),
  * with what was left of the weekly flexible budget. Weeks that started before `since`
- * (before she used Mona) are left out, since there's no spending recorded for them.
+ * (before she used Monelle) are left out, since there's no spending recorded for them.
  * `h.transactions` must cover those weeks, across months if needed.
  */
 export function recentWeeks(h: Household, today: IsoDate, since: IsoDate, weeks = 4): WeekLeftover[] {
@@ -1496,7 +1496,7 @@ export interface WeekCheckin {
 
 /**
  * Last week's spending, weekly budget and leftover, for the Sunday check-in.
- * Null when the week started before she began using Mona (`since`), as nothing was
+ * Null when the week started before she began using Monelle (`since`), as nothing was
  * recorded for all of it. `h.transactions` must cover the week, across months if needed.
  */
 export function weekCheckin(h: Household, today: IsoDate, since: IsoDate): WeekCheckin | null {
@@ -1534,7 +1534,7 @@ export interface BigSum {
   accountId: string | null
   /** Months of essentials to keep ready on top of the safety cushion. */
   extraMonths: number
-  /** An amount she chose to keep for tax. Mona never works out tax. */
+  /** An amount she chose to keep for tax. Monelle never works out tax. */
   taxSetAside: number | null
   done: BigSumDone[]
 }
@@ -1598,7 +1598,7 @@ export const BIG_SUM_PAUSE_DAYS = 14
  * Her plan for a big sum, safest first: money kept for tax (if she chose an amount),
  * then filling her safety cushion, then paying off her own debts (highest interest first),
  * then extra months of essentials kept ready, then her goals. What's left is hers to decide
- * on, ideally with a professional. Mona never moves money or names an investment.
+ * on, ideally with a professional. Monelle never moves money or names an investment.
  *
  * Steps she has done keep the amount she recorded; the rest are worked out from her data
  * now, with what's left of the sum. Money kept in a savings account marked Mine would

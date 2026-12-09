@@ -61,9 +61,9 @@ export function Reminders({ data }: { data: HouseholdData }) {
 
   const note =
     support === 'install-first'
-      ? 'On iPhone, add Mona to your Home Screen first: tap Share, then Add to Home Screen. Open Mona from there and turn reminders on.'
+      ? 'On iPhone, add Monelle to your Home Screen first: tap Share, then Add to Home Screen. Open Monelle from there and turn reminders on.'
       : support === 'unsupported'
-        ? 'This browser can’t show reminders. Try Chrome, Edge, Firefox or Safari, or add Mona to your home screen.'
+        ? 'This browser can’t show reminders. Try Chrome, Edge, Firefox or Safari, or add Monelle to your home screen.'
         : support === 'not-configured'
           ? 'Reminders aren’t set up on this server yet.'
           : null

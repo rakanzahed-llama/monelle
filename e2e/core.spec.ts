@@ -104,7 +104,7 @@ test.describe('onboarding and core pages', () => {
     await next()
 
     // Step 9: the safety cushion is a monthly amount; the target is set for her.
-    await expect(page.getByText('A monthly amount, not the total. Mona sets the total for you: 3 months of essentials, which is $6,150.')).toBeVisible()
+    await expect(page.getByText('A monthly amount, not the total. Monelle sets the total for you: 3 months of essentials, which is $6,150.')).toBeVisible()
     await page.getByLabel('How much can you put into your safety cushion each month?').fill('150')
     await page.getByLabel('Another goal (optional)').fill('Kids summer camp')
     await page.getByLabel('Total you want to reach').fill('1200')

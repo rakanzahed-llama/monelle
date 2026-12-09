@@ -21,7 +21,7 @@ async function noSideScroll(page: Page) {
 }
 
 async function openPage(page: Page, mobile: boolean, name: string) {
-  if (mobile && !['Home', 'My month', 'Ask Mona', 'Goals'].includes(name)) {
+  if (mobile && !['Home', 'My month', 'Ask Monelle', 'Goals'].includes(name)) {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^More/ }).click()
     await page.getByTestId('more').getByRole('link', { name, exact: true }).click()
     return
@@ -69,11 +69,11 @@ test.describe('demo mode', () => {
     await page.getByRole('button', { name: 'Add it' }).click()
     await expect(left).not.toHaveText(before)
 
-    // Ask Mona answers from the example, with a card for spending.
-    await openPage(page, mobile, 'Ask Mona')
+    // Ask Monelle answers from the example, with a card for spending.
+    await openPage(page, mobile, 'Ask Monelle')
     await page.getByRole('button', { name: 'How much can I spend this week?' }).click()
     await expect(page.getByText('Example answer').first()).toBeVisible()
-    await page.getByLabel('Message Mona').fill('I spent $20 on lunch')
+    await page.getByLabel('Message Monelle').fill('I spent $20 on lunch')
     await page.getByRole('button', { name: 'Send' }).click()
     const card = page.getByTestId('confirm-card')
     await expect(card).toContainText('Dining out')

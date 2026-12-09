@@ -1,6 +1,6 @@
 /**
- * Mona Plus status for the browser. Rule: Plus only includes things that cost us money
- * to run (more Ask Mona questions, documents, live bank connections, WhatsApp).
+ * Monelle Plus status for the browser. Rule: Plus only includes things that cost us money
+ * to run (more Ask Monelle questions, documents, live bank connections, WhatsApp).
  * Everything she needs to get steady and reach her goals is free. Plus only gates
  * adding new things: what she made stays hers to see, download and delete when it ends.
  */
@@ -36,10 +36,10 @@ export function usePlus(): PlusStatus {
   return { active: !!q.data, until: q.data ?? null, loaded: q.isSuccess }
 }
 
-/** Prices shown on the Mona Plus section (payment isn't built yet; codes still work). */
+/** Prices shown on the Monelle Plus section (payment isn't built yet; codes still work). */
 export const PLUS_PRICES = { monthly: '$4.99', yearly: '$49', yearlySaving: '18%' } as const
 
-/** Ask Mona questions a month, free and with Plus (the server's limits default to these). */
+/** Ask Monelle questions a month, free and with Plus (the server's limits default to these). */
 export const FREE_QUESTIONS = 30
 export const PLUS_QUESTIONS = 100
 
@@ -53,8 +53,8 @@ export interface PlusFeature {
 
 /** What Plus includes, in one place for Profile, the notes on Plus features and the terms. */
 export const PLUS_FEATURES: PlusFeature[] = [
-  { title: `${PLUS_QUESTIONS} Ask Mona questions a month`, detail: `Instead of ${FREE_QUESTIONS}`, icon: 'mona' },
-  { title: 'Documents', detail: 'Keep papers safe and ask Mona about them', icon: 'documents' },
+  { title: `${PLUS_QUESTIONS} Ask Monelle questions a month`, detail: `Instead of ${FREE_QUESTIONS}`, icon: 'mona' },
+  { title: 'Documents', detail: 'Keep papers safe and ask Monelle about them', icon: 'documents' },
   { title: 'Live bank connection', detail: 'Payments arrive by themselves', icon: 'payments', soon: true },
-  { title: 'Mona on WhatsApp', detail: 'Check in without opening the app', icon: 'support', soon: true },
+  { title: 'Monelle on WhatsApp', detail: 'Check in without opening the app', icon: 'support', soon: true },
 ]

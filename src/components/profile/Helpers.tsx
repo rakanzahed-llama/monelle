@@ -59,7 +59,7 @@ export function Helpers() {
     return (
       <Card id="helpers" className="scroll-mt-20">
         <h2>Trusted helpers</h2>
-        <Muted className="mt-1.5">With your own account, you can let a counsellor, lawyer or friend see the parts of Mona you choose, read-only.</Muted>
+        <Muted className="mt-1.5">With your own account, you can let a counsellor, lawyer or friend see the parts of Monelle you choose, read-only.</Muted>
       </Card>
     )
 
@@ -67,7 +67,7 @@ export function Helpers() {
     <Card data-testid="helpers" id="helpers" className="scroll-mt-20">
       <h2>Trusted helpers</h2>
       <Muted className="mt-1.5">
-        Let someone you trust, like a counsellor, lawyer or friend, see the parts of Mona you choose. They can only look, never change anything, and they need two-step sign-in. You can remove them at any time.
+        Let someone you trust, like a counsellor, lawyer or friend, see the parts of Monelle you choose. They can only look, never change anything, and they need two-step sign-in. You can remove them at any time.
       </Muted>
       <ul className="m-0 mt-2 list-none p-0">
         {helpers.map((h) => (
@@ -115,7 +115,7 @@ export function Helpers() {
 
       <Sheet open={!!removing} onClose={() => setRemoving(null)} label="Remove helper">
         <h2>Remove {removing?.label}?</h2>
-        <p className="mt-2 text-soft">They’ll immediately stop seeing anything in your Mona. They won’t be told.</p>
+        <p className="mt-2 text-soft">They’ll immediately stop seeing anything in your Monelle. They won’t be told.</p>
         <div className="mt-5 flex justify-between gap-3">
           <button type="button" className={btn('plain')} onClick={() => setRemoving(null)}>
             Keep
@@ -210,7 +210,7 @@ function InviteLink({ link, onDone }: { link: string; onDone: () => void }) {
   return (
     <>
       <h2>Send this link</h2>
-      <p className="mt-2 text-sm text-soft">Send it only to the person you mean, for example by text message. They’ll create a Mona account (or sign in) and turn on two-step sign-in. You’ll see here when they’ve joined.</p>
+      <p className="mt-2 text-sm text-soft">Send it only to the person you mean, for example by text message. They’ll create a Monelle account (or sign in) and turn on two-step sign-in. You’ll see here when they’ve joined.</p>
       <code className="my-3 block rounded-[10px] bg-bg px-3 py-2.5 text-sm break-all select-all" data-testid="invite-link">
         {link}
       </code>
@@ -229,7 +229,7 @@ function InviteLink({ link, onDone }: { link: string; onDone: () => void }) {
           {copied ? 'Copied' : 'Copy link'}
         </button>
         {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
-          <button type="button" className={btn('ghost', 'sm')} onClick={() => void navigator.share({ text: 'Here’s the link to see what I’ve shared with you in Mona:', url: link }).catch(() => undefined)}>
+          <button type="button" className={btn('ghost', 'sm')} onClick={() => void navigator.share({ text: 'Here’s the link to see what I’ve shared with you in Monelle:', url: link }).catch(() => undefined)}>
             Share…
           </button>
         )}

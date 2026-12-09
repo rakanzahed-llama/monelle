@@ -1,4 +1,4 @@
-/** A neutral page to land on. `location.replace` keeps Mona out of the Back history. */
+/** A neutral page to land on. `location.replace` keeps Monelle out of the Back history. */
 export const QUICK_EXIT_URL = 'https://www.google.com/search?q=weather+today'
 
 /**
@@ -6,8 +6,8 @@ export const QUICK_EXIT_URL = 'https://www.google.com/search?q=weather+today'
  * appears, before React has loaded. Handles the button and Escape pressed twice.
  *
  * It blanks the screen, then signs her out on this device by removing the sign-in
- * cookies (no network wait), so nobody can open Mona again without her password.
- * From the home-screen app the phone shows the weather page on top of Mona, with an
+ * cookies (no network wait), so nobody can open Monelle again without her password.
+ * From the home-screen app the phone shows the weather page on top of Monelle, with an
  * X that would come straight back: if the app is ever shown again after a quick
  * exit, it goes to the sign-in page instead.
  */
@@ -30,7 +30,7 @@ export const quickExitScript = `(function(){
     try{document.body&&(document.body.innerHTML='')}catch(e){}
     signOutHere();
     try{window.dispatchEvent(new Event('mona-quick-exit'))}catch(e){}
-    // Home-screen app: when she (or anyone) closes the weather page, never show Mona again.
+    // Home-screen app: when she (or anyone) closes the weather page, never show Monelle again.
     setTimeout(function(){
       document.addEventListener('visibilitychange',toSignIn);
       window.addEventListener('focus',toSignIn);

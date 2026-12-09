@@ -14,7 +14,7 @@ const SHOTS = process.env.MONA_SHOTS
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('Ask Mona', () => {
+test.describe('Ask Monelle', () => {
   let userId = ''
   const email = `mona-e2e-${randomBytes(4).toString('hex')}@example.com`
   const password = randomBytes(18).toString('base64url')
@@ -59,7 +59,7 @@ test.describe('Ask Mona', () => {
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
     await expect(page.getByText('Hi Cleo. I can check your numbers')).toBeVisible()
     await expect(page.getByRole('button', { name: 'How much can I spend this week?' })).toBeVisible()
-    await expect(page.getByLabel('Message Mona')).toBeVisible()
+    await expect(page.getByLabel('Message Monelle')).toBeVisible()
     await expect(page.getByText('General information, not financial or legal advice.')).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
@@ -85,7 +85,7 @@ test.describe('Ask Mona', () => {
     await expect(page.getByText('Answer 12.')).toBeInViewport()
 
     const header = page.getByTestId('mona-header')
-    await expect(header.getByRole('heading', { name: 'Ask Mona' })).toBeInViewport()
+    await expect(header.getByRole('heading', { name: 'Ask Monelle' })).toBeInViewport()
     await expect(header.getByRole('button', { name: 'New conversation' })).toBeInViewport()
     expect((await header.boundingBox())?.y).toBeLessThanOrEqual(1)
     // Messages scroll underneath it, not over it.
@@ -106,12 +106,12 @@ test.describe('Ask Mona', () => {
     await page.goto('/mona')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
 
-    await page.getByLabel('Message Mona').fill('How much do I have left to spend this month?')
+    await page.getByLabel('Message Monelle').fill('How much do I have left to spend this month?')
     await page.getByRole('button', { name: 'Send' }).click()
     await expect(page.getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 90_000 })
     await expect(page.getByTestId('mona-reply').last()).toContainText('$700')
 
-    await page.getByLabel('Message Mona').fill('I spent $20 on lunch today, dining out')
+    await page.getByLabel('Message Monelle').fill('I spent $20 on lunch today, dining out')
     await page.getByRole('button', { name: 'Send' }).click()
     const card = page.getByTestId('confirm-card')
     await expect(card).toBeVisible({ timeout: 90_000 })
@@ -132,10 +132,10 @@ test.describe('Ask Mona', () => {
     const after = await admin.from('transactions').select('amount, source').eq('user_id', userId)
     expect(after.data).toEqual([{ amount: 20, source: 'mona' }])
 
-    // Mona is told what happened, and the conversation survives a reload.
+    // Monelle is told what happened, and the conversation survives a reload.
     await page.reload()
     await expect(page.getByTestId('confirm-card')).toContainText('Confirmed')
-    await page.getByLabel('Message Mona').fill('Did that get saved? How much is left now?')
+    await page.getByLabel('Message Monelle').fill('Did that get saved? How much is left now?')
     await page.getByRole('button', { name: 'Send' }).click()
     await expect(page.getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 90_000 })
     await expect(page.getByTestId('mona-reply').last()).toContainText('$680')
@@ -147,7 +147,7 @@ test.describe('Ask Mona', () => {
       expect(u.status).toBe('done')
       expect(u.input_tokens + u.output_tokens).toBeGreaterThan(0)
     }
-    console.log('Ask Mona test cost (USD):', usage.data?.reduce((t, u) => t + Number(u.cost_usd), 0).toFixed(4))
+    console.log('Ask Monelle test cost (USD):', usage.data?.reduce((t, u) => t + Number(u.cost_usd), 0).toFixed(4))
   })
 })
 

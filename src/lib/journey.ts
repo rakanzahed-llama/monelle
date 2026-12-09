@@ -50,7 +50,7 @@ export interface JourneyInput {
    */
   household: Household
   today: IsoDate
-  /** The day she started with Mona: months before it don't count. */
+  /** The day she started with Monelle: months before it don't count. */
   startedOn: IsoDate
   /** She ticked "I don't have any debts" on What's mine. */
   noDebts: boolean

@@ -1,5 +1,5 @@
 /**
- * Her goals, ready to show: the Goals pages and Ask Mona's list_goals tool both use
+ * Her goals, ready to show: the Goals pages and Ask Monelle's list_goals tool both use
  * this, so they always agree. Every number comes from finance.ts.
  */
 import type { IconName } from '~/components/Icon'

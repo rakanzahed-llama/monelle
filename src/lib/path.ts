@@ -1,5 +1,5 @@
 /**
- * Her path from her saved data: used by Home, /path and Ask Mona, so they agree.
+ * Her path from her saved data: used by Home, /path and Ask Monelle, so they agree.
  * The steps themselves are worked out in journey.ts.
  */
 import { CHECKLIST, CHECKLIST_KEYS } from './content'

@@ -11,7 +11,7 @@ import { getServerSupabase } from './supabase/supabase.server'
 import { getServiceSupabase } from './supabase/service.server'
 
 /**
- * Live bank connections (Mona Plus). The provider's access token is only ever read
+ * Live bank connections (Monelle Plus). The provider's access token is only ever read
  * here, with the service role, after verifiedUserId(); every query names her user_id.
  * Fetched transactions go back to the browser as statement rows, and the Bank page
  * puts them in the review inbox exactly like an upload.

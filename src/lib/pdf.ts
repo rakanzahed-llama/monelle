@@ -162,8 +162,8 @@ function drawTable(c: Ctx, t: ReportTable) {
 export async function renderPdf(report: Report): Promise<Uint8Array> {
   const doc = await PDFDocument.create()
   doc.setTitle(`${report.title}, ${report.name}`)
-  doc.setCreator('Mona')
-  doc.setProducer('Mona')
+  doc.setCreator('Monelle')
+  doc.setProducer('Monelle')
   doc.setCreationDate(new Date(`${report.generatedOn}T12:00:00Z`))
   const c: Ctx = { doc, page: undefined as unknown as PDFPage, y: 0, regular: await doc.embedFont(StandardFonts.Helvetica), bold: await doc.embedFont(StandardFonts.HelveticaBold), cache: new Map(), report }
   newPage(c)

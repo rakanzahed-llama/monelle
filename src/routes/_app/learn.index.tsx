@@ -6,7 +6,7 @@ import { ALL_LESSONS, LESSON_GROUPS, readingMinutes } from '~/lib/lessons'
 import { useLessonsRead } from '~/lib/lessons-read'
 
 export const Route = createFileRoute('/_app/learn/')({
-  head: () => ({ meta: [{ title: 'Learn · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Learn · Monelle' }] }),
   component: Learn,
 })
 

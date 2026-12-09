@@ -13,7 +13,7 @@ export interface NavItem {
   hash?: string
   icon: IconName
   label: string
-  /** A Mona Plus feature: shows the PLUS badge. */
+  /** A Monelle Plus feature: shows the PLUS badge. */
   plus?: boolean
   /** Shows the number of new payments waiting. */
   count?: boolean
@@ -23,7 +23,7 @@ export interface NavItem {
 export const MAIN: NavItem[] = [
   { to: '/home', icon: 'home', label: 'Home' },
   { to: '/budget', icon: 'month', label: 'My month' },
-  { to: '/mona', icon: 'mona', label: 'Ask Mona' },
+  { to: '/mona', icon: 'mona', label: 'Ask Monelle' },
   { to: '/goals', icon: 'goals', label: 'Goals' },
 ]
 
@@ -55,7 +55,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/profile', hash: 'safety', icon: 'safety', label: 'Safety & privacy' },
       { to: '/profile', hash: 'helpers', icon: 'shared', label: 'Trusted helpers' },
-      { to: '/profile', hash: 'plus', icon: 'plus', label: 'Mona Plus' },
+      { to: '/profile', hash: 'plus', icon: 'plus', label: 'Monelle Plus' },
       { to: '/profile', icon: 'mine', label: 'Profile, details & export' },
     ],
   },
@@ -64,7 +64,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
 /** Pages that live under More: the More tab shows as current on them. */
 export const MORE_PATHS = ['/more', ...new Set(MORE_GROUPS.flatMap((g) => g.items.map((i) => i.to)))]
 
-/** In discreet mode Ask Mona is called "Assistant". */
+/** In discreet mode Ask Monelle is called "Assistant". */
 export const navLabel = (item: NavItem, discreet: boolean) => (discreet && item.to === '/mona' ? 'Assistant' : item.label)
 
 export function CountBadge({ n }: { n: number }) {

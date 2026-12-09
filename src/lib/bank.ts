@@ -306,7 +306,7 @@ export function guessCategory(description: string, ctx: Pick<SuggestContext, 'ca
   return byName('gifts & other') ?? spendable.find((c) => c.bucket === 'flexible')?.id ?? spendable[0]?.id ?? null
 }
 
-/** What Mona suggests for one incoming transaction, with the reason shown to her. */
+/** What Monelle suggests for one incoming transaction, with the reason shown to her. */
 export function suggest(item: { description: string; amount: number; postedOn: IsoDate }, ctx: SuggestContext): Suggestion {
   const skip = (reason: string, skippedByRule = false): Suggestion => ({ skip: true, categoryId: null, reason, skippedByRule, known: false })
   if (item.amount < 0) return skip(REASON.moneyIn)

@@ -16,13 +16,13 @@ import { getBrowserSupabase } from '~/lib/supabase/client'
 import { useToast } from '~/components/Toast'
 
 export const Route = createFileRoute('/_app/mona')({
-  head: () => ({ meta: [{ title: 'Ask Mona · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Ask Monelle · Monelle' }] }),
   component: AskMona,
 })
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
-    /** A question another page asks Mona on her behalf (kept out of the URL). */
+    /** A question another page asks Monelle on her behalf (kept out of the URL). */
     ask?: string
   }
 }
@@ -187,7 +187,7 @@ function AskMona() {
     } catch {
       flushText()
       if (ctrl.signal.aborted) update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: 'Stopped.' }] }))
-      else update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: 'I couldn’t reach Mona just now. Please check your connection and try again.' }] }))
+      else update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: 'I couldn’t reach Monelle just now. Please check your connection and try again.' }] }))
     } finally {
       abort.current = null
       setBusy(false)
@@ -197,7 +197,7 @@ function AskMona() {
     }
   }
 
-  // A question from another page ("What can I do?", "Ask Mona"), passed in history state.
+  // A question from another page ("What can I do?", "Ask Monelle"), passed in history state.
   useEffect(() => {
     const q = location.state.ask
     if (!q || asked.current || !t) return
@@ -248,7 +248,7 @@ function AskMona() {
             M
           </span>
           <div className="min-w-0">
-            <h1 className="text-[26px] leading-tight">Ask Mona</h1>
+            <h1 className="text-[26px] leading-tight">Ask Monelle</h1>
             <p className="text-sm text-soft">Changes only happen when you say yes.</p>
           </div>
         </div>
@@ -316,12 +316,12 @@ function AskMona() {
           <Panel tone="peach" className="mb-3" data-testid="mona-used-up">
             <p className="font-semibold">You’ve used your {allowance.limit} {allowance.plus ? '' : 'free '}questions for this month.</p>
             <p className="mt-1 text-[15px]">
-              They start again on the 1st. Your numbers are still on Home and My month, and everything else in Mona works as usual.
+              They start again on the 1st. Your numbers are still on Home and My month, and everything else in Monelle works as usual.
               {!allowance.plus && (
                 <>
                   {' '}
                   <Link to="/profile" hash="plus" className="font-semibold">
-                    About Mona Plus
+                    About Monelle Plus
                   </Link>
                 </>
               )}
@@ -333,7 +333,7 @@ function AskMona() {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Ask about your money…"
-            aria-label="Message Mona"
+            aria-label="Message Monelle"
             autoComplete="off"
             maxLength={2000}
             disabled={usedUp}
@@ -396,7 +396,7 @@ function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string 
       <p className="mt-1 mb-3 text-sm text-soft">Open one to read it or carry on where you left off.</p>
       {list.isPending && <p className="py-3 text-soft">Loading…</p>}
       {list.isError && <p className="py-3 text-soft">We couldn’t load your conversations. Please try again.</p>}
-      {list.data?.length === 0 && <p className="py-3 text-soft">No conversations yet. Ask Mona something to start one.</p>}
+      {list.data?.length === 0 && <p className="py-3 text-soft">No conversations yet. Ask Monelle something to start one.</p>}
       <ul className="m-0 list-none p-0">
         {list.data?.map((c) => (
           <li key={c.id} className="border-t border-line py-2 first:border-t-0">

@@ -20,8 +20,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
-      { name: 'apple-mobile-web-app-title', content: 'Mona' },
-      { title: 'Mona' },
+      { name: 'apple-mobile-web-app-title', content: 'Monelle' },
+      { title: 'Monelle' },
     ],
     links: [
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -70,7 +70,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     document.documentElement.dataset.ready = 'true'
   }, [])
   useEffect(() => installErrorReporting(), [])
-  // Lets Mona be installed and show reminders. The worker caches nothing.
+  // Lets Monelle be installed and show reminders. The worker caches nothing.
   useEffect(() => {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => undefined)
   }, [])

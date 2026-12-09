@@ -13,7 +13,7 @@ import { monthName, ordinal, shortDate } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
 
 export const Route = createFileRoute('/_app/budget')({
-  head: () => ({ meta: [{ title: 'My month · Mona' }] }),
+  head: () => ({ meta: [{ title: 'My month · Monelle' }] }),
   component: Budget,
 })
 

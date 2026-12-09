@@ -11,7 +11,7 @@ import { STEP_LINK, pathFor, thingsToSort } from '~/lib/path'
 import type { JourneyStep } from '~/lib/journey'
 
 export const Route = createFileRoute('/_app/path')({
-  head: () => ({ meta: [{ title: 'Your path · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Your path · Monelle' }] }),
   component: Path,
 })
 
@@ -56,7 +56,7 @@ function Path() {
                     <p className="text-sm text-soft">Opens when you’re steady</p>
                   </div>
                 </div>
-                <p className="mt-2 text-[15px] text-soft">Build your full cushion and save for what you love, with a plan from Mona for each goal.</p>
+                <p className="mt-2 text-[15px] text-soft">Build your full cushion and save for what you love, with a plan from Monelle for each goal.</p>
               </div>
             )}
           </>

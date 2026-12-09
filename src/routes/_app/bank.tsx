@@ -14,7 +14,7 @@ import { useChange, type HouseholdData, type Row as DbRow } from '~/lib/househol
 import { recordMatchOps, supportMatches } from '~/lib/support-actions'
 
 export const Route = createFileRoute('/_app/bank')({
-  head: () => ({ meta: [{ title: 'New payments · Mona' }] }),
+  head: () => ({ meta: [{ title: 'New payments · Monelle' }] }),
   component: Bank,
 })
 
@@ -254,7 +254,7 @@ function Bank() {
                 change(r.ops, { message: `Suggestions applied: ${r.included} included, ${r.skipped} skipped` })
               }}
             >
-              Accept Mona’s suggestions ({sugIn + sugSkip})
+              Accept Monelle’s suggestions ({sugIn + sugSkip})
             </button>
             <p className="text-center text-sm text-soft">
               {sugIn} to include, {sugSkip} suggested to skip
@@ -366,7 +366,7 @@ function Bank() {
               ))}
             </ul>
           ) : (
-            <p className="mt-1.5 text-sm text-soft">No rules yet. Mona adds one when you skip or include a vendor, or you can add your own.</p>
+            <p className="mt-1.5 text-sm text-soft">No rules yet. Monelle adds one when you skip or include a vendor, or you can add your own.</p>
           )}
         </Card>
       </Stack>
@@ -374,7 +374,7 @@ function Bank() {
       <Sheet open={unreadable !== null} onClose={() => setUnreadable(null)} label="Couldn’t read that file">
         <h2>Couldn’t read that file</h2>
         <p className="mt-2 mb-4 text-soft">
-          Mona needs columns for date, description and amount (or debit and credit).
+          Monelle needs columns for date, description and amount (or debit and credit).
           {unreadable?.length ? ` Found: ${unreadable.join(', ')}.` : ' The file looks empty.'}
         </p>
         <button type="button" className={btn()} onClick={() => setUnreadable(null)}>

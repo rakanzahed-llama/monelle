@@ -23,7 +23,7 @@ import { signOut, wipeBrowserData } from '~/lib/sign-out'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 export const Route = createFileRoute('/_app/profile')({
-  head: () => ({ meta: [{ title: 'Profile · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Profile · Monelle' }] }),
   component: Profile,
 })
 
@@ -35,7 +35,7 @@ const SITUATION_LABEL: Record<(typeof SITUATIONS)[number], string> = {
   prefer_not_to_say: 'Prefer not to say',
 }
 
-/** Everything she has in Mona, for the JSON export. In demo mode, the example household. */
+/** Everything she has in Monelle, for the JSON export. In demo mode, the example household. */
 async function everything(demo: boolean, d: HouseholdData) {
   if (demo) {
     const { profile, income, categories, accounts, debts, transactions, goals, contributions, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, bigSums } = d
@@ -233,7 +233,7 @@ function Profile() {
             <h2 className="text-[17px] font-semibold [font-family:inherit]">AI assistants</h2>
             <Pill tone="quiet">Coming later</Pill>
           </Row>
-          <p className="mt-1.5 text-sm text-soft">Soon you’ll be able to let an assistant like Claude read your Mona numbers and suggest changes. Suggestions will wait for your Confirm here, just like Ask Mona.</p>
+          <p className="mt-1.5 text-sm text-soft">Soon you’ll be able to let an assistant like Claude read your Monelle numbers and suggest changes. Suggestions will wait for your Confirm here, just like Ask Monelle.</p>
         </Card>
 
         <Card>
@@ -321,7 +321,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
   return (
     <>
       <h2>Delete my data</h2>
-      <p className="mt-2 text-soft">This permanently deletes your account and everything in it: your budget, spending, accounts, bank imports, checklist and conversations with Mona. It can’t be undone.</p>
+      <p className="mt-2 text-soft">This permanently deletes your account and everything in it: your budget, spending, accounts, bank imports, checklist and conversations with Monelle. It can’t be undone.</p>
       <p className="mt-2 text-sm text-soft">If you’d like a copy first, use Export your data.</p>
       <div className="mt-4">
         <Field label="Type DELETE to confirm" htmlFor="del">

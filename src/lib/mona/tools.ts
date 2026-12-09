@@ -1,5 +1,5 @@
 /**
- * Ask Mona's tools. Read tools answer from her data through finance.ts. Write
+ * Ask Monelle's tools. Read tools answer from her data through finance.ts. Write
  * tools never write: they return a pending proposal that the app shows as a
  * card, and nothing changes until she taps Confirm.
  *
@@ -75,18 +75,18 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_big_sum_plan',
     description:
-      'Big sums she recorded (a settlement, life insurance, an inheritance, a home sale or a share of retirement savings) and her plan for each, safest first: money kept for tax if she chose an amount, filling her safety cushion, paying off her own debts (highest interest first), extra months of essentials kept ready, then her goals, and what is left to decide on with a professional. Shows which steps she has done, the pause steps (keep it in her own account, take time, be careful who she tells, check tax), joint debts left out (talk to a lawyer first) and low-rate debts (ask an adviser). Mona never moves money or names investments; retirement money gets no money steps.',
+      'Big sums she recorded (a settlement, life insurance, an inheritance, a home sale or a share of retirement savings) and her plan for each, safest first: money kept for tax if she chose an amount, filling her safety cushion, paying off her own debts (highest interest first), extra months of essentials kept ready, then her goals, and what is left to decide on with a professional. Shows which steps she has done, the pause steps (keep it in her own account, take time, be careful who she tells, check tax), joint debts left out (talk to a lawyer first) and low-rate debts (ask an adviser). Monelle never moves money or names investments; retirement money gets no money steps.',
     input_schema: noInput,
   },
   {
     name: 'list_documents',
-    description: 'Documents she has saved in Mona (agreements, court orders, receipts, statements, letters): id, name, type, date and what each is about. Use the id with ask_document.',
+    description: 'Documents she has saved in Monelle (agreements, court orders, receipts, statements, letters): id, name, type, date and what each is about. Use the id with ask_document.',
     input_schema: noInput,
   },
   {
     name: 'ask_document',
     description:
-      'Reads one of her saved documents and answers a question about it, quoting the relevant words. Use it when she asks what a document says. It reports what the document says, not legal advice: for what it means for her, suggest a lawyer or legal aid. Mona Plus only.',
+      'Reads one of her saved documents and answers a question about it, quoting the relevant words. Use it when she asks what a document says. It reports what the document says, not legal advice: for what it means for her, suggest a lawyer or legal aid. Monelle Plus only.',
     input_schema: {
       type: 'object',
       properties: {
@@ -146,7 +146,7 @@ export type Proposal =
       date: IsoDate
       note: string
       impact: { categoryLeft: { before: number; after: number }; monthLeft: { before: number; after: number } }
-      /** Set once the app has told Mona what happened. */
+      /** Set once the app has told Monelle what happened. */
       noted?: boolean
     }
   | {
@@ -384,7 +384,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
   }
 }
 
-/** What the app tells Mona after she taps Confirm or Cancel (sent with her next message). */
+/** What the app tells Monelle after she taps Confirm or Cancel (sent with her next message). */
 export function outcomeNote(p: Proposal): string | null {
   const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
   if (p.status === 'confirmed')

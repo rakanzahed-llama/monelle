@@ -1,6 +1,6 @@
 /**
  * Her household data, as loaded from Supabase, and the mapping to finance.ts.
- * No React here, so the server (Ask Mona's tools) can use it too.
+ * No React here, so the server (Ask Monelle's tools) can use it too.
  */
 import { addDays, mondayOf, monthEnd, monthStart, type Arrangement, type BigSum, type BigSumDone, type BigSumKind, type Contribution, type GoalKind, type ArrangementPayment, type Household, type IsoDate, type SupportRecord, type SupportSource } from './finance'
 import { todayIso } from './dates'
@@ -148,7 +148,7 @@ export function toHouseholdWithRecent(d: HouseholdData): Household {
   return { ...h, transactions: [...h.transactions, ...earlier] }
 }
 
-/** The day she started with Mona, for counting finished weeks. */
+/** The day she started with Monelle, for counting finished weeks. */
 export function startedOn(d: Pick<HouseholdData, 'profile' | 'month'>): IsoDate {
   const at = d.profile.onboarded_at ?? d.profile.created_at
   return typeof at === 'string' && /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : d.month

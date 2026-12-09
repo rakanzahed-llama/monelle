@@ -1,5 +1,5 @@
 /**
- * Ask Mona cost and limits. Prices are Claude Sonnet 5.5 list prices, per million
+ * Ask Monelle cost and limits. Prices are Claude Sonnet 5.5 list prices, per million
  * tokens (cache writes at 1.25x input). Fallback models (used only if Sonnet declines
  * a message) are counted at the same rates: an estimate, which is fine for a safety cap.
  */
@@ -50,7 +50,7 @@ export function monthStartUtc(now: Date): string {
 /** Questions she has left this month, never below 0. */
 export const questionsLeft = (used: number, limit: number) => Math.max(0, limit - used)
 
-/** The line under the Ask Mona input: "27 of 30 free questions left this month". */
+/** The line under the Ask Monelle input: "27 of 30 free questions left this month". */
 export function allowanceLine(used: number, limit: number, plus: boolean): string {
   const left = questionsLeft(used, limit)
   if (left === 0) return plus ? 'No questions left this month. They start again on the 1st.' : 'No free questions left this month. They start again on the 1st.'
@@ -59,6 +59,6 @@ export function allowanceLine(used: number, limit: number, plus: boolean): strin
 
 export const LIMIT_MESSAGE: Record<LimitReason, string> = {
   per_minute: 'I need a short pause before the next question. Try again in a minute.',
-  per_month: 'You’ve used all your questions for this month. They start again on the 1st. Your numbers are still on Home and My month, and everything else in Mona works as usual.',
-  monthly_cap: 'I’ve reached this month’s limit for questions. Everything else in Mona still works, and I’ll be back on the 1st.',
+  per_month: 'You’ve used all your questions for this month. They start again on the 1st. Your numbers are still on Home and My month, and everything else in Monelle works as usual.',
+  monthly_cap: 'I’ve reached this month’s limit for questions. Everything else in Monelle still works, and I’ll be back on the 1st.',
 }

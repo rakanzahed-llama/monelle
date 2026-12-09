@@ -13,13 +13,13 @@ import { useChange, type Op } from '~/lib/household'
 import { putAsideOps } from '~/lib/goal-actions'
 
 export const Route = createFileRoute('/_app/goals/$id')({
-  head: () => ({ meta: [{ title: 'Goal · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Goal · Monelle' }] }),
   component: GoalPage,
 })
 
 const money = (v: unknown) => Math.max(0, roundMoney(Number(v) || 0))
 const MAX = 1_000_000
-const NO_MONEY_MOVED = 'Mona doesn’t move money. If it’s still in your everyday account, move it to your savings in your bank app.'
+const NO_MONEY_MOVED = 'Monelle doesn’t move money. If it’s still in your everyday account, move it to your savings in your bank app.'
 
 function GoalPage() {
   const { id } = Route.useParams()
@@ -63,7 +63,7 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
     openForm({
       title: 'I put money aside',
       sub: isCushion
-        ? `This adds it to your savings account in Mona. ${NO_MONEY_MOVED}`
+        ? `This adds it to your savings account in Monelle. ${NO_MONEY_MOVED}`
         : `This records money you’ve put aside for ${title}. ${NO_MONEY_MOVED}`,
       fields: [
         { key: 'amount', label: 'How much?', type: 'number' },
@@ -251,7 +251,7 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
         {v && v.ideas.length > 0 && (
           <div className="rounded-[24px] bg-sage-bg px-[18px] py-4">
             <h2 className="text-[20px] text-sage-dark">Get there sooner</h2>
-            <p className="text-sm text-sage-dark">Mona’s ideas</p>
+            <p className="text-sm text-sage-dark">Monelle’s ideas</p>
             <div className="mt-3 grid gap-2.5">
               {v.ideas.map((idea, i) => (
                 <div key={idea.key} className="flex items-center gap-2.5 rounded-[18px] bg-card px-3.5 py-3 shadow-card">

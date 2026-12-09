@@ -1,4 +1,4 @@
-// web-push 4 ships without types; only what Mona uses is declared here.
+// web-push 4 ships without types; only what Monelle uses is declared here.
 declare module 'web-push' {
   export interface PushSubscription {
     endpoint: string

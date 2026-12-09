@@ -28,7 +28,7 @@ function fakeClient(answer = 'It says “school fees are split 50/50” (page 3)
 
 const row = { title: 'Temporary agreement', storage_path: `u/${DOC_ID}.pdf`, mime_type: 'application/pdf' }
 
-describe('Ask Mona reading documents', () => {
+describe('Ask Monelle reading documents', () => {
   it('lists her documents without reading them', async () => {
     const { client, create } = fakeClient()
     const out = await runDocumentTool('list_documents', {}, { db: fakeDb(row), userId: 'u', plus: false, client })
@@ -36,10 +36,10 @@ describe('Ask Mona reading documents', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('reading a document is Mona Plus only', async () => {
+  it('reading a document is Monelle Plus only', async () => {
     const { client, create } = fakeClient()
     const out = await runDocumentTool('ask_document', { document_id: DOC_ID, question: 'School fees?' }, { db: fakeDb(row), userId: 'u', plus: false, client })
-    expect(JSON.stringify(out.result)).toContain('Mona Plus')
+    expect(JSON.stringify(out.result)).toContain('Monelle Plus')
     expect(create).not.toHaveBeenCalled()
   })
 

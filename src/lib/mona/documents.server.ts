@@ -7,10 +7,10 @@ import { MODEL, emptyUsage, usageFrom, type TokenUsage } from './usage'
 const Ask = z.object({ document_id: z.uuid(), question: z.string().trim().min(1).max(500) })
 
 /**
- * Reads one document for Ask Mona. It runs as a separate request, so the file itself is
+ * Reads one document for Ask Monelle. It runs as a separate request, so the file itself is
  * never added to (or saved with) her conversation: only the short answer is.
  */
-const DOCUMENT_PROMPT = `You read one document for Mona, a money app for women managing on their own after a separation or other big change. Answer her question using only this document.
+const DOCUMENT_PROMPT = `You read one document for Monelle, a money app for women managing on their own after a separation or other big change. Answer her question using only this document.
 
 - Quote the exact words that matter, briefly, in quotation marks. For a PDF, say which page.
 - If the document doesn't say, say so plainly. Never guess or fill gaps.
@@ -34,7 +34,7 @@ export async function runDocumentTool(name: string, input: unknown, ctx: DocTool
     return { result: data.map((d) => ({ id: d.id, name: d.title, type: kindLabel(d.kind), dated: d.document_date, added: d.created_at.slice(0, 10), note: d.note })), ...none }
   }
 
-  if (!ctx.plus) return { result: { error: 'Reading documents is part of Mona Plus. She can still open her documents on the Documents page.' }, ...none }
+  if (!ctx.plus) return { result: { error: 'Reading documents is part of Monelle Plus. She can still open her documents on the Documents page.' }, ...none }
   const parsed = Ask.safeParse(input ?? {})
   if (!parsed.success) return { result: { error: 'Invalid input: document_id must be an id from list_documents, and question is required.' }, ...none }
   const doc = await ctx.db.from('documents').select('title, storage_path, mime_type').eq('id', parsed.data.document_id).eq('user_id', ctx.userId).maybeSingle()

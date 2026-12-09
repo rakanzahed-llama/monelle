@@ -68,7 +68,7 @@ export function checkinDue(d: HouseholdData, today: IsoDate): boolean {
 }
 
 /**
- * Home shows the check-in card on Sunday, or on the day she first opens Mona in a new
+ * Home shows the check-in card on Sunday, or on the day she first opens Monelle in a new
  * week, never every day. `firstSeen` is what this device remembers: "<week's Monday>:<day she
  * first saw the card>". Returns whether to show it, and what to remember now.
  */

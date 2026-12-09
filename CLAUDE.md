@@ -1,6 +1,6 @@
-# Mona: project instructions for Claude Code
+# Monelle: project instructions for Claude Code
 
-Mona is a personal finance web app for women managing household money on their own after separation, divorce, widowhood or another big life change. It pairs a calm dashboard with an AI companion, "Ask Mona".
+Monelle is a personal finance web app for women managing household money on their own after separation, divorce, widowhood or another big life change. It pairs a calm dashboard with an AI companion, "Ask Monelle".
 
 - Full spec: `docs/SPEC.md`
 - Build order and phase prompts: `docs/BUILD_PLAN.md`
@@ -12,12 +12,12 @@ Mona is a personal finance web app for women managing household money on their o
 - Tailwind CSS v4. Fonts: Fraunces with `"SOFT" 100`, weight 400 (headings and big numbers), Figtree 400/500/600/700 (everything else, tabular figures for numbers)
 - Supabase: Postgres, Auth (email/password + Google/Apple), Row-Level Security on every table
 - TanStack Query for data fetching, with optimistic updates
-- Ask Mona: Anthropic API, called only from the server. Never expose the API key to the browser.
+- Ask Monelle: Anthropic API, called only from the server. Never expose the API key to the browser.
 - Vitest for unit tests, Playwright for end-to-end tests
 - Deploy target: Vercel or Cloudflare. Installable as a PWA.
 
 ## Financial model: the single source of truth
-All numbers come from one pure TypeScript module (`src/lib/finance.ts`). The UI, Ask Mona's tools and exports all call it. Never compute money figures anywhere else.
+All numbers come from one pure TypeScript module (`src/lib/finance.ts`). The UI, Ask Monelle's tools and exports all call it. Never compute money figures anywhere else.
 
 1. Buckets. Every budget category has a bucket: `fixed` (bills with a due day, including minimum debt payments), `variable` (essentials such as groceries and transport) or `flexible`.
 2. `essentials = sum(fixed limits) + sum(variable limits)`
@@ -46,9 +46,9 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 - Optional toggle: auto-include vendors she has included before. Everything else still waits for review. Every action is undoable.
 - Phase 1 is CSV upload. Live bank connections (Plaid in the US, Lean or Tarabut in the GCC) come later behind a provider interface.
 
-## Ask Mona
+## Ask Monelle
 - Read tools: `get_money_overview`, `list_budgets`, `list_recent_spending`, `list_bills`, `list_goals`, `list_bank_inbox`, `get_big_sum_plan`
-- Document tools (`src/lib/mona/documents.server.ts`): `list_documents`, and `ask_document` (Mona Plus), which reads one file in a separate request and returns only a short quoted answer, so files never enter the saved conversation.
+- Document tools (`src/lib/mona/documents.server.ts`): `list_documents`, and `ask_document` (Monelle Plus), which reads one file in a separate request and returns only a short quoted answer, so files never enter the saved conversation.
 - Write tools: `add_spending`, `set_budget`. These NEVER write directly. They return a pending proposal, and the UI renders a confirmation card (amount, category, date, budget impact) with Confirm and Cancel. Data changes only when she taps Confirm.
 - Tone: calm, warm, plain words, no jargon, no judgement, short answers (about 110 words). Bold the key number. Acknowledge stress before numbers. For legal, tax or investment decisions, give general information and suggest a professional or legal aid.
 - Rate-limit per user and cap monthly AI cost per user.
@@ -56,9 +56,9 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 
 ## Safety and privacy (non-negotiable)
 - RLS on every table. Each user can only read and write rows where `user_id = auth.uid()`. Write tests that prove one user cannot read another's data.
-- Every new table needs, in its migration: RLS with the "own rows" policy `to authenticated`, the restrictive "two-step sign-in" policy (`as restrictive for all to authenticated using ((select public.mfa_ok())) with check ((select public.mfa_ok()))`, see `0008_phase7.sql`), explicit grants to `authenticated` and `service_role` (this project does not auto-expose new tables; see `0003_grants.sql`), and composite `(id, user_id)` foreign keys for references to other user-owned tables (see `0002_harden.sql`). Add it to `tests/rls/isolation.test.ts`. Apply with `npm run db:push`, then `npm run db:types`. Deliberate exceptions: `ai_usage` (Ask Mona limits) is read-only for users and written only by the server with the service role, so she can't reset her own limits; its tests are in `tests/rls/mona.test.ts`. Mona Plus codes: users can't read `plus_codes` or `plus_code_attempts` at all, can only read their own `plus_redemptions`, and redeem only through the `redeem_plus_code()` function (checks expiry, uses left, repeat use, 10 tries an hour). Admins create codes with `npm run plus:code`. Tests in `tests/rls/plus.test.ts`. Live bank access tokens are in `bank_connection_secrets`, which users can't read or write at all; only the server reads it with the service role after `verifiedUserId()`. Tests in `tests/rls/bank-secrets.test.ts`.
+- Every new table needs, in its migration: RLS with the "own rows" policy `to authenticated`, the restrictive "two-step sign-in" policy (`as restrictive for all to authenticated using ((select public.mfa_ok())) with check ((select public.mfa_ok()))`, see `0008_phase7.sql`), explicit grants to `authenticated` and `service_role` (this project does not auto-expose new tables; see `0003_grants.sql`), and composite `(id, user_id)` foreign keys for references to other user-owned tables (see `0002_harden.sql`). Add it to `tests/rls/isolation.test.ts`. Apply with `npm run db:push`, then `npm run db:types`. Deliberate exceptions: `ai_usage` (Ask Monelle limits) is read-only for users and written only by the server with the service role, so she can't reset her own limits; its tests are in `tests/rls/mona.test.ts`. Monelle Plus codes: users can't read `plus_codes` or `plus_code_attempts` at all, can only read their own `plus_redemptions`, and redeem only through the `redeem_plus_code()` function (checks expiry, uses left, repeat use, 10 tries an hour). Admins create codes with `npm run plus:code`. Tests in `tests/rls/plus.test.ts`. Live bank access tokens are in `bank_connection_secrets`, which users can't read or write at all; only the server reads it with the service role after `verifiedUserId()`. Tests in `tests/rls/bank-secrets.test.ts`.
 - Design for financial abuse: a quick-exit button that leaves the app instantly, an optional discreet app name and icon, notifications that never show amounts or details, two-factor sign-in, and a "Delete my data" that really deletes.
-  - Quick exit (`QuickExit.tsx`) blanks the page, signs her out on this device (removes the sign-in cookies, no network wait) and replaces it with a weather search; it works before React loads. In the home-screen app the weather page opens on top with an X; if the app is shown again after a quick exit it goes to sign-in, never back to Mona.
+  - Quick exit (`QuickExit.tsx`) blanks the page, signs her out on this device (removes the sign-in cookies, no network wait) and replaces it with a weather search; it works before React loads. In the home-screen app the weather page opens on top with an X; if the app is shown again after a quick exit it goes to sign-in, never back to Monelle.
   - Discreet mode (`discreet.ts`) shows "Notes" and a plain icon; saved on the profile and in a cookie so the sign-in page is neutral too.
   - App lock (`app-lock.ts`) uses the device's Face ID, fingerprint or passcode (WebAuthn, user verification required). It is a per-device privacy screen; "Can't unlock" always signs her out.
   - All notification wording comes from `notifications.ts` and is tested to contain no amounts or details.
@@ -67,10 +67,10 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 - Two-step sign-in (TOTP) is optional. Once she has a verified factor, the database refuses her data until the session is `aal2` (`public.mfa_ok()`), and server code that uses the service role must call `verifiedUserId()` from `src/lib/mfa.server.ts` first. `fetchHousehold` names `user_id` in every query so it is safe with the service role.
 - Every response gets security headers (CSP, HSTS, no framing, no caching of pages) and server functions refuse cross-site calls: `src/start.ts`.
 - Errors go to the private `error_reports` table through `logError` / `logServerError` (scrubbed by `src/lib/scrub.ts`). Never log her messages, amounts or names. There is no third-party error service.
-- Mona Plus (`src/lib/plus.ts`, `public.is_plus()`), $4.99 a month or $49 a year. Rule: **Plus only includes things that cost us money to run.** Everything she needs to get steady and reach her goals is free.
-  - Free: 30 Ask Mona questions a month; unlimited goals, goal plans, Sunday check-in and streaks; Plan ahead and What if; trusted helpers; bank file import, support record, shared costs, PDFs, Learn, credit check and every safety feature.
-  - Plus: 100 Ask Mona questions a month; documents and asking Mona about them; live bank connection (Plaid in the US, `plaid.server.ts`, sandbox until Plaid approves production; Lean or Tarabut later); Mona on WhatsApp (coming soon).
-  - Ask Mona limits are per calendar month (UTC) and count only questions she sends (not Confirm or Cancel taps, nor questions that failed on our side); `src/lib/mona/limits.ts`. Show "27 of 30 free questions left this month" under the Ask Mona input.
+- Monelle Plus (`src/lib/plus.ts`, `public.is_plus()`), $4.99 a month or $49 a year. Rule: **Plus only includes things that cost us money to run.** Everything she needs to get steady and reach her goals is free.
+  - Free: 30 Ask Monelle questions a month; unlimited goals, goal plans, Sunday check-in and streaks; Plan ahead and What if; trusted helpers; bank file import, support record, shared costs, PDFs, Learn, credit check and every safety feature.
+  - Plus: 100 Ask Monelle questions a month; documents and asking Monelle about them; live bank connection (Plaid in the US, `plaid.server.ts`, sandbox until Plaid approves production; Lean or Tarabut later); Monelle on WhatsApp (coming soon).
+  - Ask Monelle limits are per calendar month (UTC) and count only questions she sends (not Confirm or Cancel taps, nor questions that failed on our side); `src/lib/mona/limits.ts`. Show "27 of 30 free questions left this month" under the Ask Monelle input.
   - Payment isn't built yet: show the prices and keep Plus codes working. Store payments come with the app-store build.
   - Plus only gates adding new things; when it ends she keeps seeing, downloading and deleting what she made, Never gate safety features or her core picture.
 - Trusted helpers (`0009_plus.sql`, free since `0010_free_helpers.sql`): read-only, by section, via `helper_can_read(owner, section)` select policies; helpers need aal2. Because of these policies, any query for her own data must filter `.eq('user_id', her id)`, never rely on RLS alone. A new user table that should be shareable needs its own "helper reads" policy.
@@ -83,7 +83,7 @@ Design reference: `docs/design/DESIGN.md` and the mockups in `docs/design/screen
 
 - **Encouraging, never cheerleading.** Notice effort and progress ("You're doing well this week", "4 weeks in a row", "Almost there", "You built that"). Calm, warm, non-judgemental. No exclamation marks, no Wall Street jargon. When things go badly, no judgement: say what happened and the next step.
 - **First steady, then growing.** Lead with progress and next steps, not lists of transactions. Home stays money-first: the headline is what she can spend.
-- **Mona never moves money.** Anything like "add $30 to Summer camp" records what she did or plans to do; it does not transfer money. Where she needs to act in her bank, say so plainly ("Move $30 to your savings account in your bank app, then tap I've moved it").
+- **Monelle never moves money.** Anything like "add $30 to Summer camp" records what she did or plans to do; it does not transfer money. Where she needs to act in her bank, say so plainly ("Move $30 to your savings account in your bank app, then tap I've moved it").
 - **"Former partner"**, never "he", "she" or "ex".
 - Write for someone who has never done this before and is stressed. Plain everyday words, short sentences, one step at a time, and say exactly what to tap and where ("open the code app, tap +"), never "in the app". Name the app or button she'll actually see. Apply this to every screen, message and email, not just new ones.
 
@@ -100,7 +100,7 @@ Design reference: `docs/design/DESIGN.md` and the mockups in `docs/design/screen
 | sage-bg | `#E6F0E8` | "on track" panels, secondary buttons |
 | sage-bar | `#8DB39A` | progress bars (money, cushion) |
 | peach (`amber-bg`) | `#FCE9DA` | warm highlight panels (nudges, check-ins) |
-| peach-2 | `#F9D3B5` | goal header, Mona avatar |
+| peach-2 | `#F9D3B5` | goal header, Monelle avatar |
 | peach-bar | `#F0B98E` | progress bars (goals), open milestone rings |
 | amber (amber-ink) | `#8C5230` | text on peach, Plus badge background |
 | warm | `#F7EFE8` | icon circles, quiet rows |
@@ -117,7 +117,7 @@ Text contrast is at least 4.5:1 in both modes. Cards use the shadow `0 10px 30px
 - Cards: radius 26 (big), 22 (rows), 18-20 (small panels), padding 18-20. Buttons are pills (radius 99): primary 56 tall, smaller 44-54. Minimum tap target 44. Page padding 20 left and right; 14px between blocks.
 
 ### App shell
-- Phones: a **floating tab bar** (white pill, 16px from the sides, 18px from the bottom, 68 tall): **Home, My month (`/budget`), Mona (a raised 56px sage circle in the middle), Goals, More**. More is a page (`/more`) grouped as **Your money, Help, You**. "Can I afford it?" opens from Home buttons and Mona, not a tab.
+- Phones: a **floating tab bar** (white pill, 16px from the sides, 18px from the bottom, 68 tall): **Home, My month (`/budget`), Monelle (a raised 56px sage circle in the middle), Goals, More**. More is a page (`/more`) grouped as **Your money, Help, You**. "Can I afford it?" opens from Home buttons and Monelle, not a tab.
 - Desktop: a sidebar in the same order, with the More items listed under the same groups.
 - **Quick exit**: a small "Exit" chip at the top right of every screen (`QuickExit.tsx`). Page titles leave room for it.
 - **Plus badge**: a small amber-ink "PLUS" pill beside a title or row, only on Plus features.

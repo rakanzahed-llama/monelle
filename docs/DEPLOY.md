@@ -1,8 +1,8 @@
-# Deploying Mona to Vercel
+# Deploying Monelle to Vercel
 
-A step-by-step guide for putting Mona online. It takes about 30 minutes. You do the clicking; nothing here needs the terminal except one optional step.
+A step-by-step guide for putting Monelle online. It takes about 30 minutes. You do the clicking; nothing here needs the terminal except one optional step.
 
-Vercel’s free **Hobby** plan is for personal, non-commercial projects. Once Mona has real users, or you charge for it, Vercel requires the **Pro** plan (paid, per team member). Check Vercel’s current pricing before launch.
+Vercel’s free **Hobby** plan is for personal, non-commercial projects. Once Monelle has real users, or you charge for it, Vercel requires the **Pro** plan (paid, per team member). Check Vercel’s current pricing before launch.
 
 ---
 
@@ -31,14 +31,14 @@ Add each of these in the Vercel project (**Settings → Environment Variables**)
 | `VAPID_PRIVATE_KEY` | new set for production | **Yes** |
 | `VAPID_SUBJECT` | your site address, e.g. `https://mona-yourname.vercel.app` | No |
 | `CRON_SECRET` | new set for production | **Yes** |
-| `MONA_AI_MONTHLY_CAP_USD`, `MONA_PLUS_MONTHLY_CAP_USD` | optional: Ask Mona cost cap per person a month, default `1.5` free and `4` with Plus | No |
-| `MONA_AI_PER_MONTH`, `MONA_PLUS_PER_MONTH` | optional: Ask Mona questions a calendar month, default `30` free and `100` with Plus | No |
+| `MONA_AI_MONTHLY_CAP_USD`, `MONA_PLUS_MONTHLY_CAP_USD` | optional: Ask Monelle cost cap per person a month, default `1.5` free and `4` with Plus | No |
+| `MONA_AI_PER_MONTH`, `MONA_PLUS_PER_MONTH` | optional: Ask Monelle questions a calendar month, default `30` free and `100` with Plus | No |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET` | optional: Plaid → **Developers → Keys**. Without them, Connect your bank says "Coming soon" | Yes (the secret) |
 | `PLAID_ENV` | optional: `sandbox` (Plaid's test banks, the default) or `production` (real banks, after Plaid approves you) | No |
 
 Do **not** add `SUPABASE_DB_URL` to Vercel. It’s only for applying migrations from your computer.
 
-**Making production push keys** (optional terminal step, recommended): in the Mona folder, run
+**Making production push keys** (optional terminal step, recommended): in the Monelle folder, run
 
 ```bash
 node scripts/setup-push.mjs --file .env.production.local --subject https://your-site-address
@@ -67,7 +67,7 @@ Also check **Authentication → Multi-Factor**: **TOTP (App Authenticator)** mus
 
 ## 6. Sign-in emails (Resend)
 
-Supabase sends the sign-in emails: **Confirm your email** when she signs up, **Reset your password**, and **Change your email address**. Mona’s own code sends no email (reminders are phone notifications).
+Supabase sends the sign-in emails: **Confirm your email** when she signs up, **Reset your password**, and **Change your email address**. Monelle’s own code sends no email (reminders are phone notifications).
 
 Supabase’s built-in sender is only for testing: it sends very few emails an hour and may only deliver to your own team’s addresses. So Supabase sends through **Resend**, a separate email service. **Keep the Resend account and its API key.** If either goes, sign-up confirmations and password resets stop arriving, and the app shows no error.
 
@@ -81,7 +81,7 @@ Any email service with SMTP settings would work (Postmark, Amazon SES, Mailgun);
 | Field | Value |
 |---|---|
 | Sender email | an address on your verified domain, e.g. `hello@yourdomain.com` |
-| Sender name | e.g. `Mona` (see the privacy note below) |
+| Sender name | e.g. `Monelle` (see the privacy note below) |
 | Host | `smtp.resend.com` |
 | Port | `465` |
 | Username | `resend` |
@@ -97,7 +97,7 @@ Any email service with SMTP settings would work (Postmark, Amazon SES, Mailgun);
 
 **Privacy note**
 
-Someone else may see her inbox. The wording of these emails is in Supabase under **Authentication → Emails → Templates**. Keep the subject lines and the sender name neutral (for example “Confirm your email”, not “Confirm your Mona account”), as Mona’s notifications are.
+Someone else may see her inbox. The wording of these emails is in Supabase under **Authentication → Emails → Templates**. Keep the subject lines and the sender name neutral (for example “Confirm your email”, not “Confirm your Monelle account”), as Monelle’s notifications are.
 
 **Limits**
 
@@ -105,20 +105,20 @@ Resend’s free plan caps emails a day and a month. That is plenty for a beta; c
 
 ## 7. Check where the server runs
 
-Your Supabase database is in Tokyo (`ap-northeast-1`), and `vite.config.ts` already tells Vercel to run Mona’s server in Tokyo too (`hnd1`), because every page talks to the database. After the first deploy, **Settings → Functions** should show Tokyo. If you ever move the database, change the region in `vite.config.ts` to match.
+Your Supabase database is in Tokyo (`ap-northeast-1`), and `vite.config.ts` already tells Vercel to run Monelle’s server in Tokyo too (`hnd1`), because every page talks to the database. After the first deploy, **Settings → Functions** should show Tokyo. If you ever move the database, change the region in `vite.config.ts` to match.
 
 ## 8. Check the daily reminders job
 
 `vite.config.ts` asks Vercel to call `/api/cron/reminders` once a day at 14:00 UTC (6pm in Dubai, 9am in New York). After deploying, **Settings → Cron Jobs** should list it. Vercel sends your `CRON_SECRET` with each run; anyone else gets “Unauthorized”.
 
-The Hobby plan allows one run a day, which is all Mona needs.
+The Hobby plan allows one run a day, which is all Monelle needs.
 
 ## 9. Try it
 
 On your phone:
 
 1. Open your Vercel address in Safari or Chrome. Create an account and go through onboarding.
-2. **Add to Home Screen** (iPhone: Share → Add to Home Screen). Open Mona from the new icon.
+2. **Add to Home Screen** (iPhone: Share → Add to Home Screen). Open Monelle from the new icon.
 3. Profile → **Two-step sign-in**: turn it on with an authenticator app. Sign out and back in: it should ask for the code.
 4. Profile → **Reminders**: turn them on, then **Send a test**. A notification should arrive with no amounts.
 5. Profile → **Discreet mode**: the tab and the app name become “Notes”. (An app already on the home screen keeps its name; remove and re-add it.)
@@ -128,7 +128,7 @@ On your phone:
 
 - **Errors**: Supabase → Table Editor → `error_reports`. Amounts, emails and long numbers are removed before saving, and reports are deleted after 90 days.
 - **Server logs**: Vercel → your project → **Logs**.
-- **Ask Mona spend**: Supabase → `ai_usage` (cost per request).
+- **Ask Monelle spend**: Supabase → `ai_usage` (cost per request).
 
 ## Before inviting real users
 

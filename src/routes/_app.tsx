@@ -113,7 +113,7 @@ function AppLayout() {
         </main>
       </div>
 
-      {/* Phones: a floating tab bar. Ask Mona is the raised circle in the middle. */}
+      {/* Phones: a floating tab bar. Ask Monelle is the raised circle in the middle. */}
       <nav
         aria-label="Main"
         className="fixed inset-x-4 bottom-[calc(18px+env(safe-area-inset-bottom))] z-20 flex h-[68px] items-center justify-around rounded-[34px] bg-card px-1.5 shadow-bar md:hidden"

@@ -16,7 +16,7 @@ import { getBrowserSupabase } from '~/lib/supabase/client'
  */
 export const Route = createFileRoute('/helper')({
   beforeLoad: async () => ({ viewer: await getSessionUser() }),
-  head: () => ({ meta: [{ title: 'You’ve been invited · Mona' }] }),
+  head: () => ({ meta: [{ title: 'You’ve been invited · Monelle' }] }),
   component: HelperInvite,
 })
 
@@ -85,7 +85,7 @@ function HelperInvite() {
     void navigate({ to: '/shared/$ownerId', params: { ownerId: r.data.owner_id } })
   }
 
-  const intro = 'Someone you know has invited you to see parts of their Mona, read-only. Mona is a private money app; they chose exactly what you can see.'
+  const intro = 'Someone you know has invited you to see parts of their Monelle, read-only. Monelle is a private money app; they chose exactly what you can see.'
 
   if (!token)
     return (

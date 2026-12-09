@@ -20,11 +20,11 @@ Paste one phase at a time. Check the result in your browser before moving on. Ea
 ## Phase 4: Bank inbox
 > Build /bank with CSV import (auto-detect date, description, amount or debit/credit columns; only the current month), the review inbox, suggestions with reasons, Include / Skip / Always skip this vendor, rules (learned and manual), the auto-include toggle, Accept all and undo. Follow the "Bank and imports" rules in CLAUDE.md exactly. Put live connections behind a BankProvider interface with only a CSV implementation for now.
 
-## Phase 5: Ask Mona
+## Phase 5: Ask Monelle
 > Build /mona with a streaming chat via a server route that calls the Anthropic API with the system prompt from docs/SPEC.md and the tools in CLAUDE.md. Read tools query the signed-in user's data through finance.ts. Write tools return pending proposals; render confirmation cards; apply changes only on Confirm and tell the model what happened on the next turn. Store threads in chat_threads. Add per-user rate limits and a monthly cost cap. Suggested prompts sit above the input box.
 
 ## Phase 6: Demo mode, checklist, learn, profile
-> Add demo mode (Sarah, in memory, banner, simulated Mona tools), /checklist (22 tasks saved per user), /learn (18 lessons), /profile (edit details, export CSV and JSON, delete my data that really deletes). Copy text from the prototype.
+> Add demo mode (Sarah, in memory, banner, simulated Monelle tools), /checklist (22 tasks saved per user), /learn (18 lessons), /profile (edit details, export CSV and JSON, delete my data that really deletes). Copy text from the prototype.
 
 ## Phase 7: Hardening and launch
 > Add two-factor sign-in, notifications that hide amounts, a discreet-name option, error monitoring, a privacy policy and terms page (placeholders for my lawyer to review), PWA install support, and Playwright tests for the main flows. Then deploy to Vercel with environment variables and walk me through it.

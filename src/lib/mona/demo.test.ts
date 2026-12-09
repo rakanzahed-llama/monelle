@@ -28,7 +28,7 @@ describe('demo household', () => {
   })
 })
 
-describe('demo Mona', () => {
+describe('demo Monelle', () => {
   it('answers from the example numbers', () => {
     const left = monthSpending(toHousehold(d), TODAY).leftThisMonth
     expect(ask('How much can I spend this week?').text).toContain(`**$${left}**`)

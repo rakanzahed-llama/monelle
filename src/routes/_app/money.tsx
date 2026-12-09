@@ -12,7 +12,7 @@ import { ordinal } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
 
 export const Route = createFileRoute('/_app/money')({
-  head: () => ({ meta: [{ title: 'What’s mine · Mona' }] }),
+  head: () => ({ meta: [{ title: 'What’s mine · Monelle' }] }),
   component: Money,
 })
 

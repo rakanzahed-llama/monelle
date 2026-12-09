@@ -1,4 +1,4 @@
-/** Shapes shared by the Ask Mona server route and page. No secrets, no I/O. */
+/** Shapes shared by the Ask Monelle server route and page. No secrets, no I/O. */
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import type { Proposal } from './tools'

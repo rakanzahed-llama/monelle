@@ -14,7 +14,7 @@ import { usePlus } from '~/lib/plus'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 export const Route = createFileRoute('/_app/documents')({
-  head: () => ({ meta: [{ title: 'Documents · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Documents · Monelle' }] }),
   component: Documents,
 })
 
@@ -59,7 +59,7 @@ function Documents() {
       <>
         {head}
         <Card>
-          <p className="text-soft">Agreements, court orders, receipts and letters, in one private place. With your own account and Mona Plus, you can keep your documents here and ask Mona questions about them.</p>
+          <p className="text-soft">Agreements, court orders, receipts and letters, in one private place. With your own account and Monelle Plus, you can keep your documents here and ask Monelle questions about them.</p>
         </Card>
       </>
     )
@@ -257,7 +257,7 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
                     Edit
                   </button>
                   <Link to="/mona" state={{ ask: `Please read my document “${d.title}” and tell me in plain words what it says.` }} className={smallLink}>
-                    Ask Mona about it
+                    Ask Monelle about it
                   </Link>
                   <button type="button" className={`${smallLink} !text-rose`} onClick={() => setDeleting(d)} aria-label={`Delete ${d.title}`}>
                     Delete

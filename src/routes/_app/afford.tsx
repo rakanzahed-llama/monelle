@@ -9,7 +9,7 @@ import { verdictText } from '~/lib/afford-text'
 import { formatMoney as fmt } from '~/lib/format'
 
 export const Route = createFileRoute('/_app/afford')({
-  head: () => ({ meta: [{ title: 'Can I afford it? · Mona' }] }),
+  head: () => ({ meta: [{ title: 'Can I afford it? · Monelle' }] }),
   component: Afford,
 })
 
@@ -134,7 +134,7 @@ function Afford() {
             state={amount > 0 ? { ask: `I’m thinking of spending ${fmt(amount)} on ${what.trim() ? what.trim() : cat.name.toLowerCase()}. Is that wise right now?` } : undefined}
             className={btn('plain', 'md', 'px-2')}
           >
-            Ask Mona
+            Ask Monelle
           </Link>
         </div>
         <p className="text-center text-[13px] text-soft">General information, not financial advice.</p>

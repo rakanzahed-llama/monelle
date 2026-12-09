@@ -1,12 +1,12 @@
 /**
  * Discreet mode: a neutral name ("Notes") and icon in the browser tab, on the home
- * screen and inside the app, so Mona doesn't stand out on a shared or checked phone.
+ * screen and inside the app, so Monelle doesn't stand out on a shared or checked phone.
  *
  * It's saved on her profile, and in a cookie on this device so the very first paint
  * (even the sign-in page) is already neutral.
  */
 export const DISCREET_COOKIE = 'mona_discreet'
-export const APP_NAME = 'Mona'
+export const APP_NAME = 'Monelle'
 export const NEUTRAL_NAME = 'Notes'
 
 const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`)}`

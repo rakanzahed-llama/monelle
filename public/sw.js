@@ -1,4 +1,4 @@
-// Mona's service worker: shows reminders and opens Mona when one is tapped.
+// Monelle's service worker: shows reminders and opens Monelle when one is tapped.
 // It caches nothing, so no money information is stored by it on the device.
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
@@ -12,7 +12,7 @@ self.addEventListener('push', (event) => {
   }
   const discreet = data.discreet === true
   // The server never sends amounts or details; the text is still length-limited here.
-  const title = typeof data.title === 'string' ? data.title.slice(0, 40) : discreet ? 'Notes' : 'Mona'
+  const title = typeof data.title === 'string' ? data.title.slice(0, 40) : discreet ? 'Notes' : 'Monelle'
   const body = typeof data.body === 'string' ? data.body.slice(0, 140) : 'You have a new reminder.'
   event.waitUntil(
     self.registration.showNotification(title, {

@@ -26,7 +26,7 @@ test('Home explains the headline number and how the week relates to it', async (
   await shot(page, 'home-explained', info.project.name)
 })
 
-test('Ask Mona suggestions never cover the greeting', async ({ page }, info) => {
+test('Ask Monelle suggestions never cover the greeting', async ({ page }, info) => {
   await demo(page)
   await page.goto('/mona')
   const greeting = page.getByText(/I can check your numbers, tell you what’s due/)
@@ -37,7 +37,7 @@ test('Ask Mona suggestions never cover the greeting', async ({ page }, info) => 
   const firstIdea = (await ideas.getByRole('button').first().boundingBox())!
   expect(firstIdea.y).toBeGreaterThanOrEqual(g.y + g.height)
   // The greeting isn't under the message box at the bottom.
-  const composer = (await page.getByLabel('Message Mona').boundingBox())!
+  const composer = (await page.getByLabel('Message Monelle').boundingBox())!
   expect(g.y + g.height).toBeLessThan(composer.y)
   await shot(page, 'mona-start', info.project.name)
 })

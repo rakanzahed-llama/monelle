@@ -1,4 +1,4 @@
-// Creates a Mona Plus code (admin only). Uses the service role key from .env.local,
+// Creates a Monelle Plus code (admin only). Uses the service role key from .env.local,
 // which never leaves this machine.
 //
 //   npm run plus:code -- --days 90 --uses 25 --expires 2027-06-30 --note "Legal aid partner"
@@ -27,4 +27,4 @@ const code = Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length
 const admin = createClient(process.env.VITE_SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', { auth: { persistSession: false } })
 const { error } = await admin.from('plus_codes').insert({ code, plus_days: days, uses_remaining: uses, expires_at: expires?.toISOString() ?? null, note: values.note ?? null })
 if (error) throw error
-console.log(`Created ${code.match(/.{4}/g).join('-')}: ${days} days of Mona Plus, ${uses} use${uses === 1 ? '' : 's'}${expires ? `, expires ${values.expires}` : ''}.`)
+console.log(`Created ${code.match(/.{4}/g).join('-')}: ${days} days of Monelle Plus, ${uses} use${uses === 1 ? '' : 's'}${expires ? `, expires ${values.expires}` : ''}.`)

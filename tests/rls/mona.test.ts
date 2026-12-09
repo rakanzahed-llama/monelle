@@ -1,5 +1,5 @@
 /**
- * Ask Mona's data: the usage log (read-only for users, so limits can't be reset)
+ * Ask Monelle's data: the usage log (read-only for users, so limits can't be reset)
  * and the thread functions (own threads only; a card can be decided only once).
  */
 import { randomBytes } from 'node:crypto'

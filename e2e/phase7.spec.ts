@@ -51,7 +51,7 @@ test.describe('public pages, headers and the app manifest', () => {
 
   test('installable: a manifest that follows discreet mode, icons and a service worker', async ({ request, page, context }) => {
     const plain = await (await request.get('/manifest.webmanifest')).json()
-    expect(plain).toMatchObject({ short_name: 'Mona', start_url: '/home', display: 'standalone' })
+    expect(plain).toMatchObject({ short_name: 'Monelle', start_url: '/home', display: 'standalone' })
     for (const icon of plain.icons) expect((await request.get(icon.src)).status(), icon.src).toBe(200)
     expect((await request.get('/sw.js')).status()).toBe(200)
 
@@ -65,7 +65,7 @@ test.describe('public pages, headers and the app manifest', () => {
     const values = (sel: string, attr: string) => page.locator(sel).evaluateAll((els, a) => els.map((e) => e.getAttribute(a)), attr)
     await expect.poll(() => values('link[rel="apple-touch-icon"]', 'href')).not.toContain('/icons/mona-180.png')
     expect(await values('link[rel="apple-touch-icon"]', 'href')).toContain('/icons/notes-180.png')
-    await expect.poll(() => values('meta[name="apple-mobile-web-app-title"]', 'content')).not.toContain('Mona')
+    await expect.poll(() => values('meta[name="apple-mobile-web-app-title"]', 'content')).not.toContain('Monelle')
     expect(await values('link[rel="manifest"]', 'href')).not.toContain('/manifest.webmanifest')
   })
 

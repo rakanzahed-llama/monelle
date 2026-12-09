@@ -1,7 +1,7 @@
 /**
  * Plaid (US banks), for live bank connections. Server-only: the keys come from
  * server-env and Plaid is called with fetch, so nothing here reaches the browser.
- * Mona only reads transactions; it never asks Plaid to move money.
+ * Monelle only reads transactions; it never asks Plaid to move money.
  */
 import type { ImportedRow } from './bank'
 import type { LinkedBank, LinkSession, LiveBankProvider } from './bank-live.server'

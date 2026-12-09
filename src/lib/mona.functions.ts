@@ -11,7 +11,7 @@ export interface MonaAllowance {
   plus: boolean
 }
 
-/** How many Ask Mona questions she has used this month, for the line under the input. */
+/** How many Ask Monelle questions she has used this month, for the line under the input. */
 export const getMonaAllowance = createServerFn({ method: 'GET' }).handler(async (): Promise<MonaAllowance | null> => {
   const userId = await verifiedUserId(getServerSupabase())
   if (!userId) return null

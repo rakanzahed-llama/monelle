@@ -1,7 +1,7 @@
-# Mona: product spec
+# Monelle: product spec
 
 ## Audience and promise
-Women taking control of household finances on their own after separation, divorce, widowhood or another big change. Mona shows what she can safely spend, keeps track of bills and support payments, separates what is hers from what is joint, and answers questions in plain words.
+Women taking control of household finances on their own after separation, divorce, widowhood or another big change. Monelle shows what she can safely spend, keeps track of bills and support payments, separates what is hers from what is joint, and answers questions in plain words.
 
 ## Pages
 | Route | Purpose |
@@ -20,7 +20,7 @@ Women taking control of household finances on their own after separation, divorc
 | `/learn` | 18 lessons in 4 groups. Copy is in the prototype, to be reviewed by a family lawyer and a financial counsellor. |
 | `/profile` | Details (name, situation), net worth summary, "Change what you entered" links, export (CSV, JSON, copy summary), AI assistants (MCP, later), sign out, delete my data |
 
-A demo mode ("Sarah") runs fully in memory with the same UI and shows a banner: "You're looking at example data". Ask Mona in demo mode simulates tools against the in-memory data.
+A demo mode ("Sarah") runs fully in memory with the same UI and shows a banner: "You're looking at example data". Ask Monelle in demo mode simulates tools against the in-memory data.
 
 ## Onboarding (9 steps)
 1. Situation: separated, divorced, widowed, starting fresh, prefer not to say
@@ -38,9 +38,9 @@ Flexible categories are created from the allowance: Dining out 25%, Kids' activi
 ## Data model
 See `supabase/migrations/0001_init.sql`. Fixed bills live in `budget_categories` with `bucket = 'fixed'` and a `due_day`. This replaces the separate `recurring_expenses` table from the original brief, so there is one source of truth.
 
-## Ask Mona: system prompt (server side)
+## Ask Monelle: system prompt (server side)
 ```
-You are Mona, a calm, warm money companion in the Mona app, for women managing household money on their own after separation, divorce, widowhood or another big change. You are talking with {first_name}. Today is {date}.
+You are Monelle, a calm, warm money companion in the Monelle app, for women managing household money on their own after separation, divorce, widowhood or another big change. You are talking with {first_name}. Today is {date}.
 Rules:
 - Always use the tools for figures. Never guess numbers.
 - Flexible spending = income - essentials - savings. "Left to spend" means flexible money left. Joint and former-partner items are never counted in her own net position; they are tracked separately.
@@ -55,6 +55,6 @@ Rules:
 
 ## Later (not in the first release)
 - Live bank connections (Plaid, Lean or Tarabut) behind a `BankProvider` interface
-- MCP server at `/mcp` with OAuth consent, reusing the same tools, with writes still requiring her Confirm inside Mona
+- MCP server at `/mcp` with OAuth consent, reusing the same tools, with writes still requiring her Confirm inside Monelle
 - Native app store builds
 - Arabic and right-to-left layout, if launching in the GCC

@@ -1,5 +1,5 @@
 /**
- * Live bank connections (Mona Plus). Plaid (US) is connected; Lean or Tarabut (GCC) come later.
+ * Live bank connections (Monelle Plus). Plaid (US) is connected; Lean or Tarabut (GCC) come later.
  *
  * To add one (Plaid in the US, Lean or Tarabut in the GCC):
  * 1. Create the provider account and keys (a paid service: ask first, see CLAUDE.md).
@@ -38,7 +38,7 @@ export interface LiveBankProvider {
   readonly countries: readonly string[]
   /** True when its keys are set on this server. */
   configured(): boolean
-  /** Starts the provider's sign-in for her (she enters her bank details with the provider, never in Mona). */
+  /** Starts the provider's sign-in for her (she enters her bank details with the provider, never in Monelle). */
   createLinkSession(userId: string): Promise<LinkSession>
   /** Swaps the provider's one-time result for a long-lived access token. */
   exchange(publicToken: string): Promise<LinkedBank>

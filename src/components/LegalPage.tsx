@@ -6,10 +6,10 @@ export function LegalPage({ title, updated, children }: { title: string; updated
   return (
     <main className="mx-auto w-full max-w-[72ch] px-4 pt-16 pb-24">
       <Link to="/" className="font-heading text-[28px] font-semibold text-sage no-underline">
-        Mona
+        Monelle
       </Link>
       <p role="note" className="mt-6 rounded-[12px] bg-amber-bg px-4 py-3 text-sm">
-        <b>Draft for legal review.</b> This page is a starting point written for Mona’s lawyer to review and complete. Items in [brackets] still need to be filled in.
+        <b>Draft for legal review.</b> This page is a starting point written for Monelle’s lawyer to review and complete. Items in [brackets] still need to be filled in.
       </p>
       <h1 className="mt-6">{title}</h1>
       <p className="mt-2 text-sm text-soft">Last updated {updated}</p>

@@ -15,7 +15,7 @@ export interface GlossaryTerm {
   meaning: string
   /** A small worked example. */
   example?: string
-  /** Where it shows up in Mona. */
+  /** Where it shows up in Monelle. */
   inMona?: string
   /** A Learn article that goes further. */
   lesson?: string
@@ -131,7 +131,7 @@ const TERMS: GlossaryTerm[] = [
   }),
   t('Safety cushion', 'Savings kept for surprises (sometimes called an emergency fund), like a car repair or a gap in income, so you don’t need a credit card when something goes wrong.', {
     aka: ['rainy day fund', 'safety net'],
-    inMona: 'Goals tracks it. Mona suggests three months of essentials, and you can set your own target.',
+    inMona: 'Goals tracks it. Monelle suggests three months of essentials, and you can set your own target.',
     lesson: 'your-emergency-fund-explained',
   }),
   t('Equity', 'The part of something you truly own: what it’s worth minus what you still owe on it. Also used for owning shares in a company.', {
@@ -208,7 +208,7 @@ const TERMS: GlossaryTerm[] = [
   t('Net worth', 'Everything you own minus everything you owe. It can be negative for a while, and that’s common after a big life change.', {
     aka: ['net position'],
     example: '$10,700 of assets minus $3,500 of debts is a net worth of $7,200.',
-    inMona: 'Mona calls it your net position, and counts only what’s yours, not joint items.',
+    inMona: 'Monelle calls it your net position, and counts only what’s yours, not joint items.',
     lesson: 'mine-joint-and-theirs',
   }),
   t('Overdraft', 'Taking out more than is in your account. Banks may allow it for a fee, or decline the payment.', {
