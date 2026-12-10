@@ -22,12 +22,16 @@ import {
   type IsoDate,
   arrangementChecks,
   supportSummary,
+  childCostLedger,
+  lookAhead,
+  spendableBalance,
   type BigSumStep,
 } from '../finance'
 import { ADVISER_KEY, KIND_LABEL, PAUSE_STEPS, bigSumView, stepTitle } from '../big-sum'
 import { MILESTONE_LABEL, goalsSummary, kindInfo } from '../goals'
 import { pathFor } from '../path'
-import { toArrangementPayments, toArrangements, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
+import { toArrangementPayments, toArrangements, toChildCosts, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
+import { verdictText } from '../afford-text'
 
 type Tool = Anthropic.Beta.BetaTool
 
@@ -66,6 +70,46 @@ export const TOOLS: Tool[] = [
     description:
       'Who agreed to pay what for now, from Costs shared with your former partner (including the list of children’s costs): for each, what it is, who pays (her, her former partner, or split with her share), the bill or debt it is linked to, since when, and any note she wrote. For things her former partner pays that are linked to a bill or debt, it also says this month: payment shows, not due yet, or no payment shows. Monelle only knows about payments recorded in Monelle: spending added to that bill, or her tapping It’s paid. Read only.',
     input_schema: noInput,
+  },
+  {
+    name: 'check_afford',
+    description:
+      'The app’s own "Can I afford it?" check, the same as the Can I afford it? screen. Use it whenever she asks whether she can afford something; never work it out yourself. Give the amount and a variable or flexible category_id from list_budgets (pick the closest; ask her if unsure). Returns the verdict in plain words, what is left this week, this month and in that category before and after, any part that would come from savings, and how much later her safety cushion would be full. Nothing is saved.',
+    input_schema: {
+      type: 'object',
+      properties: { amount: { type: 'number', description: 'Dollars, positive.' }, category_id: { type: 'string', description: 'A variable or flexible id from list_budgets.' } },
+      additionalProperties: false,
+      required: ['amount', 'category_id'],
+    },
+  },
+  {
+    name: 'list_accounts_and_debts',
+    description:
+      'Every account and debt on What’s mine, one by one: name, kind, whose it is (hers, joint, or her former partner’s), balance; for debts the lender, interest rate and the least she must pay each month. Joint and former-partner items never count as hers. Also the totals of what she owns and owes.',
+    input_schema: noInput,
+  },
+  {
+    name: 'get_support_history',
+    description:
+      'Her child or spousal support record, month by month for each support payment: what was expected, what arrived, when, and whether it was received, late (more than 3 days after the due date), partial, missed, not recorded yet, or not due yet. Also unpaid support to date (from the months she recorded; catch-up payments count) and months she has not recorded. Months not recorded are never counted as unpaid.',
+    input_schema: noInput,
+  },
+  {
+    name: 'get_child_costs',
+    description:
+      'Shared costs for the children and payments between her and her former partner, oldest first, with how much each one changes the balance and the running balance after it. Positive means her former partner owes her; negative means she owes. Settled items are listed but do not count. Includes what is owed now.',
+    input_schema: noInput,
+  },
+  {
+    name: 'get_plan_ahead',
+    description:
+      'The next three months, week by week, the same as the Plan ahead screen: money coming in, bills, everyday spending at her planned pace, saving, and the balance at the end of each week, starting from what is in her own everyday accounts (or a starting amount she gives). Says the first day money could run out, if it does, and the lowest point. A guess based on her plan, not a promise; support only counts once it arrives.',
+    input_schema: {
+      type: 'object',
+      properties: { start_balance: { type: 'number', description: 'Optional. What she has today, if she tells you. Defaults to her own everyday accounts.' } },
+      additionalProperties: false,
+      required: [],
+    },
   },
   {
     name: 'list_goals',
@@ -174,6 +218,11 @@ const AddSpending = z.object({
   date: z.string().optional(),
 })
 const SetBudget = z.object({ category_id: z.string().min(1).max(64), new_limit: z.number().finite().min(0).max(1_000_000) })
+const Afford = z.object({ amount: z.number().finite().positive().max(1_000_000), category_id: z.string().min(1).max(64) })
+const PlanAhead = z.object({ start_balance: z.number().finite().min(-1_000_000).max(10_000_000).optional() })
+const OWNER_WORDS = { mine: 'Hers', joint: 'Joint (not counted as hers)', former_partner: 'Her former partner’s (for reference only)' } as const
+const SUPPORT_WORDS = { received: 'Received', late: 'Late', partial: 'Partial', missed: 'Missed', unmarked: 'Not recorded', due: 'Not due yet' } as const
+const ACCOUNT_WORDS: Record<string, string> = { checking: 'Everyday account', savings: 'Savings', retirement: 'Retirement or pension', investment: 'Investment', property: 'Property', other: 'Other' }
 const Recent = z.object({ limit: z.number().int().min(1).max(30).optional() })
 
 export class ToolInputError extends Error {}
@@ -299,6 +348,87 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             this_month: c && c.state !== 'none' ? THIS_MONTH[c.state] : null,
           }
         }),
+      }
+    }
+    case 'check_afford': {
+      const a = parse(Afford, input)
+      const cat = d.categories.find((c) => c.id === a.category_id)
+      if (!cat || cat.bucket === 'fixed') throw new ToolInputError('Unknown category_id, or it is a fixed bill. Use a variable or flexible id from list_budgets.')
+      const r = affordCheck(h, today, a.amount, cat.id)
+      const v = verdictText(r, cat.name, cat.monthly_limit, cat.bucket === 'variable')
+      return {
+        result: {
+          answer: v.title,
+          in_words: v.body,
+          amount: r.amount,
+          what_for: cat.name,
+          left_this_week: r.week,
+          left_this_month: r.month,
+          left_in_this_part_of_plan: r.category,
+          from_savings: r.fromSavings,
+          safety_cushion_later_by_weeks: r.emergencyDelayWeeks,
+          days_left_in_month: r.daysLeftInMonth,
+        },
+      }
+    }
+    case 'list_accounts_and_debts': {
+      const pos = position(h)
+      return {
+        result: {
+          accounts: d.accounts.map((a) => ({ name: a.name, kind: ACCOUNT_WORDS[a.account_type] ?? a.account_type, whose: OWNER_WORDS[a.owner], balance: a.balance, at: a.institution, counts_toward_safety_cushion: a.owner === 'mine' && a.account_type === 'savings' })),
+          debts: d.debts.map((x) => ({ name: x.name, whose: OWNER_WORDS[x.owner], owed: x.balance, lender: x.lender, interest_rate_pct: x.interest_rate, least_to_pay_each_month: x.minimum_payment })),
+          hers: { owns: pos.assets, owes: pos.debts, owns_minus_owes: pos.net },
+          joint_not_counted: { owns: pos.jointAssets, owes: pos.jointDebts },
+        },
+      }
+    }
+    case 'get_support_history': {
+      const records = toSupportRecords(d)
+      return {
+        result: toSupportSources(d).map((src) => {
+          const s = supportSummary(src, records, today)
+          return {
+            name: src.name,
+            expected_each_month: src.amount,
+            usual_day: src.payDay,
+            months: s.entries.map((e) => ({ month: e.month.slice(0, 7), due: e.dueDate, expected: e.expected, arrived: e.received, arrived_on: e.receivedOn, status: SUPPORT_WORDS[e.status] })),
+            unpaid_to_date: s.arrears,
+            months_not_recorded: s.unmarked,
+          }
+        }),
+      }
+    }
+    case 'get_child_costs': {
+      const l = childCostLedger(toChildCosts(d))
+      return {
+        result: {
+          items: l.entries.map((e) => ({
+            date: e.item.date,
+            what: e.item.kind === 'repayment' ? `Payment between you${e.item.name ? `: ${e.item.name}` : ''}` : e.item.name,
+            amount: e.item.amount,
+            paid_by: e.item.paidBy === 'me' ? 'Her' : 'Her former partner',
+            her_share_pct: e.item.kind === 'repayment' ? null : e.item.herSharePct,
+            settled: e.item.settled,
+            changes_balance_by: e.change,
+            balance_after: e.running,
+          })),
+          former_partner_owes_her: l.owedToHer,
+          she_owes_former_partner: l.sheOwes,
+        },
+      }
+    }
+    case 'get_plan_ahead': {
+      const a = parse(PlanAhead, input)
+      const start = a.start_balance ?? spendableBalance(h.accounts)
+      const la = lookAhead(h, today, start)
+      return {
+        result: {
+          starting_from: la.startBalance,
+          starting_from_is: a.start_balance === undefined ? 'Her own everyday accounts on What’s mine' : 'The amount she gave',
+          first_day_money_could_run_out: la.firstShortDate,
+          lowest_point: la.lowest,
+          weeks: la.weeks.map((w) => ({ from: w.start, to: w.end, money_in: w.moneyIn, bills: w.bills, everyday_spending: w.everyday, saving: w.saving, balance_at_end: w.endBalance, tight: w.tight })),
+        },
       }
     }
     case 'list_goals': {

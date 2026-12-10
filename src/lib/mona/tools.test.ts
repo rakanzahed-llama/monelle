@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { affordCheck, childCostLedger, lookAhead, position, spendableBalance, supportSummary } from '../finance'
+import { toChildCosts, toHousehold, toSupportRecords, toSupportSources } from '../household-data'
 import type { HouseholdData, Row } from '../household-data'
 import { TOOLS, ToolInputError, outcomeNote, runTool, type Proposal } from './tools'
 
@@ -61,7 +63,7 @@ const run = (name: string, input: unknown = {}) => runTool(name, input, househol
 
 describe('Ask Monelle tools', () => {
   it('defines the read tools, the two document tools and the two write tools, in a fixed order', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_arrangements', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'add_spending', 'set_budget'])
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_arrangements', 'check_afford', 'list_accounts_and_debts', 'get_support_history', 'get_child_costs', 'get_plan_ahead', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'add_spending', 'set_budget'])
   })
 
   it('reads the overview through finance.ts, keeping joint items out of her net position', () => {
@@ -192,6 +194,81 @@ describe('list_arrangements', () => {
     const out = runTool('list_arrangements', {}, d, TODAY, () => 'p')
     expect(out.proposal).toBeUndefined()
     expect(JSON.stringify(d)).toBe(before)
+  })
+})
+
+describe('the read tools give the same numbers as the screens (finance.ts)', () => {
+  function rich(): HouseholdData {
+    const d = household()
+    d.accounts = [
+      ...d.accounts,
+      { id: 'a3', user_id: U, name: 'Everyday', institution: 'Bank', account_type: 'checking', balance: 1200, owner: 'mine', updated_at: '' },
+    ]
+    d.debts = [
+      { id: 'd1', user_id: U, name: 'Car loan', lender: 'Auto Co', balance: 3000, interest_rate: 7.5, minimum_payment: 150, owner: 'mine', note: null, updated_at: '' },
+      { id: 'd2', user_id: U, name: 'Joint card', lender: null, balance: 1200, interest_rate: 22, minimum_payment: 35, owner: 'joint', note: null, updated_at: '' },
+    ]
+    d.receipts = [
+      { id: 'r1', user_id: U, income_source_id: 'sup', month: '2026-09-01', status: 'received', amount: 600, expected_amount: 600, received_on: '2026-09-05', bank_item_id: null, note: null, created_at: '' },
+      { id: 'r2', user_id: U, income_source_id: 'sup', month: '2026-10-01', status: 'partial', amount: 350, expected_amount: 600, received_on: '2026-10-09', bank_item_id: null, note: null, created_at: '' },
+    ]
+    d.income = d.income.map((i) => (i.is_support ? { ...i, support_since: '2026-08-01' } : i))
+    d.childCosts = [
+      { id: 'c1', user_id: U, incurred_on: '2026-10-02', name: 'School shoes', amount: 80, her_share_pct: 50, paid_by: 'me', settled: false, kind: 'cost', note: null },
+      { id: 'c2', user_id: U, incurred_on: '2026-10-20', name: 'Swim club', amount: 120, her_share_pct: 50, paid_by: 'me', settled: false, kind: 'cost', note: null },
+      { id: 'c3', user_id: U, incurred_on: '2026-11-03', name: '', amount: 30, her_share_pct: 0, paid_by: 'former_partner', settled: false, kind: 'repayment', note: null },
+    ]
+    return d
+  }
+  const go = (name: string, input: unknown = {}) => runTool(name, input, rich(), TODAY, () => 'p')
+
+  it('check_afford is the Can I afford it? check, and saves nothing', () => {
+    const out = go('check_afford', { amount: 60, category_id: 'dine' })
+    const r = affordCheck(toHousehold(rich()), TODAY, 60, 'dine')
+    expect(out.proposal).toBeUndefined()
+    expect(out.result).toMatchObject({ answer: 'Yes, you can.', amount: 60, what_for: 'Dining out', left_this_week: r.week, left_this_month: r.month, from_savings: r.fromSavings })
+    expect(() => go('check_afford', { amount: 60, category_id: 'rent' })).toThrow(ToolInputError)
+    expect(() => go('check_afford', { amount: -5, category_id: 'dine' })).toThrow(ToolInputError)
+  })
+
+  it('lists accounts and debts one by one, joint never counted as hers', () => {
+    const r = go('list_accounts_and_debts').result as { debts: { name: string; whose: string; least_to_pay_each_month: number }[]; hers: { owns: number; owes: number; owns_minus_owes: number } }
+    const pos = position(toHousehold(rich()))
+    expect(r.hers).toEqual({ owns: pos.assets, owes: pos.debts, owns_minus_owes: pos.net })
+    expect(r.debts).toEqual([
+      expect.objectContaining({ name: 'Car loan', whose: 'Hers', least_to_pay_each_month: 150 }),
+      expect.objectContaining({ name: 'Joint card', whose: 'Joint (not counted as hers)' }),
+    ])
+  })
+
+  it('gives the support record month by month, unrecorded months never counted as unpaid', () => {
+    const [r] = go('get_support_history').result as { months: { month: string; status: string }[]; unpaid_to_date: number; months_not_recorded: number }[]
+    const s = supportSummary(toSupportSources(rich())[0]!, toSupportRecords(rich()), TODAY)
+    expect(r!.unpaid_to_date).toBe(s.arrears)
+    expect(r!.unpaid_to_date).toBe(250)
+    expect(r!.months.map((m) => `${m.month} ${m.status}`)).toEqual(['2026-08 Not recorded', '2026-09 Received', '2026-10 Partial', '2026-11 Not recorded'])
+    expect(r!.months_not_recorded).toBe(s.unmarked)
+  })
+
+  it('gives the shared child costs balance in date order', () => {
+    const r = go('get_child_costs').result as { items: { what: string; balance_after: number }[]; former_partner_owes_her: number; she_owes_former_partner: number }
+    const l = childCostLedger(toChildCosts(rich()))
+    expect(r.former_partner_owes_her).toBe(l.owedToHer)
+    expect(r.former_partner_owes_her).toBe(70)
+    expect(r.items.map((i) => [i.what, i.balance_after])).toEqual([['School shoes', 40], ['Swim club', 100], ['Payment between you', 70]])
+  })
+
+  it('looks three months ahead from her everyday accounts, or an amount she gives', () => {
+    const h = toHousehold(rich())
+    const r = go('get_plan_ahead').result as { starting_from: number; lowest_point: number; first_day_money_could_run_out: string | null; weeks: unknown[] }
+    const la = lookAhead(h, TODAY, spendableBalance(h.accounts))
+    expect(r.starting_from).toBe(1200)
+    expect(r.lowest_point).toBe(la.lowest)
+    expect(r.first_day_money_could_run_out).toBe(la.firstShortDate)
+    expect(r.weeks).toHaveLength(la.weeks.length)
+    const given = go('get_plan_ahead', { start_balance: 50 }).result as { starting_from: number; lowest_point: number }
+    expect(given.starting_from).toBe(50)
+    expect(given.lowest_point).toBe(lookAhead(h, TODAY, 50).lowest)
   })
 })
 

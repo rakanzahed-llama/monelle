@@ -39,7 +39,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   // Change a budget
   if (/\b(set|change|raise|lower|increase|reduce|make)\b/.test(s) && /budget|limit/.test(s) && amount) {
     const c = categoryIn()
-    if (!c) return { text: 'Which category? Try “Set my groceries budget to $500”.' }
+    if (!c) return { text: 'What should it be for? Try “Set my groceries budget to $500”.' }
     const { proposal } = runTool('set_budget', { category_id: c, new_limit: amount }, d, today, newId)
     return { text: `Here’s the change for **${nameOf(c)}**. Check the card and tap Confirm if it looks right.`, proposal }
   }
@@ -47,9 +47,9 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   // Log spending
   if (/\b(spent|paid|bought|log|add)\b/.test(s) && amount && !/afford|can i|should i/.test(s)) {
     const c = categoryIn()
-    if (!c || !spendable.some((x) => x.id === c)) return { text: 'Add a spending category on My month first, then I can log this.' }
+    if (!c || !spendable.some((x) => x.id === c)) return { text: 'First add what you spend money on. Open My month and tap Add a type of spending. Then I can add this.' }
     const { proposal } = runTool('add_spending', { amount, category_id: c }, d, today, newId)
-    return { text: `Here’s what I’d log: **${fmt(amount)}** for ${nameOf(c)}. Tap Confirm if it’s right. If the category is wrong, tell me the right one.`, proposal }
+    return { text: `Here’s what I’d add: **${fmt(amount)}** for ${nameOf(c)}. Tap Confirm if it’s right. If it was for something else, tell me what.`, proposal }
   }
 
   // Can I afford it?
@@ -59,7 +59,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     if (!a) return { text: 'How much is it? Try “Can I afford $60 on clothes?”' }
     const c = categoryIn()
     const cat = spendable.find((x) => x.id === c)
-    if (!cat) return { text: 'Add a spending category on My month first.' }
+    if (!cat) return { text: 'First add what you spend money on. Open My month and tap Add a type of spending.' }
     const v = verdictText(affordCheck(toHousehold(d), today, a, cat.id), cat.name, cat.monthly_limit, cat.bucket === 'variable')
     return { text: `**${v.title}.** ${v.body}${!amount ? ` (I assumed about ${fmt(a)}.)` : ''}` }
   }
@@ -88,7 +88,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
         `- Check your bank in case it arrived late\n- Send a short, polite written reminder and keep a copy\n- Keep a record of the date. Monelle tracks this for you\n- If it keeps happening, a family lawyer or legal aid can explain your options\n\n` +
         (left - sup.amount >= 0
           ? `If it doesn’t come this month, you’d have ${fmt(left - sup.amount)} of spending money left instead of ${fmt(left)}.`
-          : `If it doesn’t come this month, you’d be ${fmt(sup.amount - left)} short, so it’s worth holding off on anything non-essential until it arrives.`),
+          : `If it doesn’t come this month, you’d be ${fmt(sup.amount - left)} short, so it’s worth holding off on anything you don’t need until it arrives.`),
     }
   }
 
@@ -106,14 +106,14 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   // Groceries
   if (/grocer/.test(s)) {
     const g = tool<{ name: string; spent: number; left: number; monthly_limit: number }[]>('list_budgets').find((c) => c.name === 'Groceries')
-    if (!g) return { text: 'You don’t have a groceries category yet. You can add one on My month.' }
+    if (!g) return { text: 'Groceries aren’t in your plan yet. Open My month and tap Add a grocery or transport cost.' }
     return { text: `You’ve spent **${fmt(g.spent)}** of ${fmt(g.monthly_limit)} on groceries this month, with ${fmt(Math.max(0, g.left))} left.${g.left < 0 ? ' You’re over plan, so the extra comes out of your spending money.' : ''}` }
   }
 
   // Joint and net position
   if (/joint|net worth|net position/.test(s))
     return {
-      text: `Your net position is **${fmt(overview.net_position_hers)}**, counting only what’s in your name. Joint accounts (${fmt(overview.joint_assets_not_counted)}) and joint debts (${fmt(overview.joint_debts_not_counted)}) are shown separately because how they’re divided hasn’t been settled. Counting them in full would make your position look better or worse than it really is.`,
+      text: `What you own minus what you owe is **${fmt(overview.net_position_hers)}**, counting only what’s in your name. Shared accounts (${fmt(overview.joint_assets_not_counted)}) and shared debts (${fmt(overview.joint_debts_not_counted)}) are kept apart, because how they’re divided isn’t settled yet. Counting them in full would make things look better or worse than they really are.`,
     }
 
   // Goals
@@ -138,12 +138,12 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     return {
       text:
         left < 0
-          ? `You’re **${fmt(-left)}** over your spending money this month. Bills and essentials are still covered, but this comes out of savings unless you spend less for the rest of ${monthName(today)}.`
-          : `You have **${fmt(left)}** of spending money left this month and **${fmt(Math.max(0, overview.left_this_week))}** left this week, with ${daysLeftInMonth(today)} days to go. Bills, essentials and savings are already set aside.`,
+          ? `You’re **${fmt(-left)}** over your spending money this month. Bills, groceries and transport are still covered, but this comes out of savings unless you spend less for the rest of ${monthName(today)}.`
+          : `You have **${fmt(left)}** of spending money left this month and **${fmt(Math.max(0, overview.left_this_week))}** left this week, with ${daysLeftInMonth(today)} days to go. Bills, groceries, transport and saving are already set aside.`,
     }
   }
 
   return {
-    text: 'In the example, I can help with a few things: how much spending money you have left, whether you can afford something, bills due, groceries, goals, support payments, and logging spending like “I spent $20 on lunch”.\n\nCreate an account to ask me anything about your own money.',
+    text: 'In the example, I can help with a few things: how much spending money you have left, whether you can afford something, bills due, groceries, goals, support payments, and adding what you spent, like “I spent $20 on lunch”.\n\nCreate an account to ask me anything about your own money.',
   }
 }

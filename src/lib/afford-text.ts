@@ -19,7 +19,7 @@ export function verdictText(r: AffordResult, name: string, limit: number, variab
       return {
         tone: 'warn',
         title: 'You can, but it’s more than this week’s share',
-        body: `It fits this month, leaving ${fmt(r.month.after)} for the remaining ${r.daysLeftInMonth} day${r.daysLeftInMonth === 1 ? '' : 's'}. Next week’s flexible spending would need to be lighter.`,
+        body: `It fits this month, leaving ${fmt(r.month.after)} for the remaining ${r.daysLeftInMonth} day${r.daysLeftInMonth === 1 ? '' : 's'}. You’d need to spend a little less next week.`,
       }
     case 'over_category':
       return {
