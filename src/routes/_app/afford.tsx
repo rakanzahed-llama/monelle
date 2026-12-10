@@ -45,12 +45,16 @@ function Afford() {
   const cat = options.find((c) => c.id === picked) ?? options.find((c) => c.bucket === 'flexible') ?? options[0]!
   const amount = parseAmount(amountText)
   const r = affordCheck(h, today, amount, cat.id)
-  const v = verdictText(r, cat.name, cat.monthly_limit, cat.bucket === 'variable')
-  const rows: [string, number, number][] = [
-    ['This week', r.week.before, r.week.after],
-    ['This month', r.month.before, r.month.after],
-    [`${cat.name} left`, r.category.before, r.category.after],
+  const variable = cat.bucket === 'variable'
+  const v = verdictText(r, cat.name, cat.monthly_limit, variable)
+  const catRow: [string, number, number] = [`${cat.name} money left`, r.category.before, r.category.after]
+  const spendRows: [string, number, number][] = [
+    ['Spending money this week', r.week.before, r.week.after],
+    ['Spending money this month', r.month.before, r.month.after],
   ]
+  // Groceries and transport have their own money, so show that first: it's what moves.
+  const rows = variable ? [catRow, ...spendRows] : [...spendRows, catRow]
+  const catLeft = r.category.before
   const panel = { ok: 'bg-sage-bg text-[light-dark(#2f4d3d,var(--sage-dark))]', warn: 'bg-peach text-[light-dark(#4a3326,var(--ink))]', over: 'bg-rose-bg text-rose' }[v.tone]
   const dot = { ok: 'bg-sage text-on-sage', warn: 'bg-amber text-on-amber', over: 'bg-rose text-[light-dark(#fff,#2a1512)]' }[v.tone]
 
@@ -104,7 +108,11 @@ function Afford() {
               )
             })}
           </div>
-          <p className="text-sm text-soft">Groceries and transport come from their own part of the plan first. Anything past their limit comes out of your spending money.</p>
+          <p className="text-sm text-soft" data-testid="afford-source">
+            {variable
+              ? `${cat.name} has its own money in your plan: ${fmt(cat.monthly_limit)} a month, ${fmt(Math.max(0, catLeft))} left. It’s paid from there first, so your spending money only goes down if you go past that.`
+              : `${cat.name} comes out of your spending money.`}
+          </p>
         </fieldset>
 
         <div aria-live="polite" className={`rounded-[26px] px-[22px] py-5 ${panel}`}>
@@ -123,7 +131,15 @@ function Afford() {
             <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[15px]">
               {rows.map(([label, before, after]) => (
                 <Row2 key={label} label={label}>
-                  {fmt(before)} → <span className={after < 0 ? 'text-rose' : ''}>{fmt(after)}</span>
+                  {before === after ? (
+                    <>
+                      {fmt(before)} <span className="font-normal text-soft">· no change</span>
+                    </>
+                  ) : (
+                    <>
+                      {fmt(before)} → <span className={after < 0 ? 'text-rose' : ''}>{fmt(after)}</span>
+                    </>
+                  )}
                 </Row2>
               ))}
               <Row2 label="Safety cushion">{r.emergencyDelayWeeks === null ? 'Uses savings' : r.emergencyDelayWeeks > 0 ? `About ${r.emergencyDelayWeeks} week${r.emergencyDelayWeeks === 1 ? '' : 's'} later` : 'No change'}</Row2>

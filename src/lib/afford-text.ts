@@ -25,10 +25,18 @@ export function verdictText(r: AffordResult, name: string, limit: number, variab
       return {
         tone: 'warn',
         title: 'It fits, but goes past your plan',
-        body: `${name} would be ${fmt(-r.category.after)} over its ${fmt(limit)} limit${variable ? ', so the extra comes out of your spending money' : ''}. Your spending money still covers it.`,
+        body: variable
+          ? `${fmt(Math.max(0, r.category.before))} of it comes from your ${name.toLowerCase()} money, which is all that’s left this month. The other ${fmt(r.flexibleHit)} comes out of your spending money, and it still covers it.`
+          : `${name} would be ${fmt(-r.category.after)} over its ${fmt(limit)} limit. Your spending money still covers it.`,
       }
     case 'fits':
-      return { tone: 'ok', title: 'Yes, you can.', body: `You’d still have ${fmt(r.week.after)} to spend this week, and ${fmt(r.month.after)} for the rest of the month.` }
+      return variable
+        ? {
+            tone: 'ok',
+            title: 'Yes, you can.',
+            body: `It comes from your ${name.toLowerCase()} money, which has ${fmt(r.category.before)} left this month. Your spending money doesn’t change: still ${fmt(r.week.after)} this week and ${fmt(r.month.after)} for the month.`,
+          }
+        : { tone: 'ok', title: 'Yes, you can.', body: `It comes out of your spending money. You’d still have ${fmt(r.week.after)} to spend this week, and ${fmt(r.month.after)} for the rest of the month.` }
   }
 }
 
