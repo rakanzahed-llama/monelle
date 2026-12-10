@@ -6,7 +6,7 @@ import { leaveDemo } from '~/lib/demo'
 import { useIsDemo } from '~/lib/household'
 import { signOut } from '~/lib/sign-out'
 
-export type NavTo = '/home' | '/budget' | '/ask' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/child-support' | '/agreements' | '/path' | '/week' | '/big-sum' | '/learn' | '/credit' | '/profile'
+export type NavTo = '/home' | '/budget' | '/ask' | '/goals' | '/more' | '/afford' | '/bank' | '/plan' | '/documents' | '/money' | '/child-support' | '/agreements' | '/path' | '/week' | '/big-sum' | '/learn' | '/credit' | '/profile'
 
 export interface NavItem {
   to: NavTo
@@ -32,6 +32,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Your money',
     items: [
+      { to: '/afford', icon: 'afford', label: 'Can I afford it?' },
       { to: '/week', icon: 'sun', label: 'Your weekly check-in' },
       { to: '/bank', icon: 'payments', label: 'Payments from your bank', count: true },
       { to: '/money', icon: 'mine', label: 'What’s mine' },
@@ -62,7 +63,8 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
 ]
 
 /** Pages that live under More: the More tab shows as current on them. */
-export const MORE_PATHS = ['/more', ...new Set(MORE_GROUPS.flatMap((g) => g.items.map((i) => i.to)))]
+// Can I afford it? also opens from Home and My month, so it doesn't light up More.
+export const MORE_PATHS = ['/more', ...new Set(MORE_GROUPS.flatMap((g) => g.items.map((i) => i.to)).filter((to) => to !== '/afford'))]
 
 /** In discreet mode Ask Monelle is called "Assistant". */
 export const navLabel = (item: NavItem, discreet: boolean) => (discreet && item.to === '/ask' ? 'Assistant' : item.label)
@@ -80,6 +82,7 @@ export function MoreCard({ items, review, discreet, onPick }: { items: NavItem[]
           key={`${item.to}#${item.hash ?? ''}`}
           to={item.to}
           hash={item.hash}
+          search={item.to === '/afford' ? { from: 'more' } : undefined}
           onClick={onPick}
           className="flex min-h-[52px] items-center gap-3 border-t border-line py-1.5 text-ink no-underline first:border-t-0"
         >

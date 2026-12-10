@@ -63,6 +63,7 @@ function AppLayout() {
       key={`${item.to}#${item.hash ?? ''}`}
       to={item.to}
       hash={item.hash}
+      search={item.to === '/afford' ? { from: 'more' } : undefined}
       aria-current={current(item) ? 'page' : undefined}
       className={`flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2 font-medium no-underline ${current(item) ? 'bg-sage-bg text-sage-dark' : 'text-ink hover:bg-warm'}`}
     >

@@ -79,7 +79,11 @@ export function WhatHappened({ view, compact }: { view: MoneyView; compact?: boo
       <h3 className="mt-4 text-[13px] font-bold tracking-[0.03em] text-soft uppercase">What you can do</h3>
       <ul className="mt-1.5 grid list-disc gap-1.5 pl-5 text-[15px]">
         {st.month === 'close' ? (
-          <li>Only {fmt(Math.max(0, s.leftThisMonth))} is left until {nextMonthStart(today)}. Before you buy something, tap Can I afford it? on Home.</li>
+          <li>Only {fmt(Math.max(0, s.leftThisMonth))} is left until {nextMonthStart(today)}. Before you buy something, tap{' '}
+            <Link to="/afford" search={{ from: 'budget' }} className="font-semibold text-sage">
+              Can I afford it?
+            </Link>
+          </li>
         ) : (
           <li>Until {nextMonthStart(today)}, try to pay only for bills, groceries and transport.</li>
         )}

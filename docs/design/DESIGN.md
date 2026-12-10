@@ -68,7 +68,7 @@ Shadows: cards use `0 10px 30px -20px rgba(120, 80, 50, 0.4)`; the tab bar uses 
 | M-Home | `/home` | See section 4.1 |
 | M-Month | `/budget` | Tab label "My month". Keep the URL or redirect |
 | M-Spend | "Add spending" sheet | Bottom sheet, category chips, shows the effect before saving |
-| M-Afford | `/afford` | Opened from Home buttons and Monelle, not a tab |
+| M-Afford | `/afford` | Not a tab: opened from Home, My month, More and Monelle; Back returns where she came from |
 | M-Mona | `/ask` | Confirmation card style; questions-left line (section 5) |
 | M-Week | `/week` (new) | Sunday check-in, section 4.4 |
 | M-Goals | `/goals` | Goals tab, section 4.2 |

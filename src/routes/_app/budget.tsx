@@ -303,9 +303,14 @@ function Budget() {
           ))}
           {recent.length === 0 && <p className="py-3.5 text-[15px] text-soft">Nothing yet this month. When you buy something, tap I spent something.</p>}
         </div>
-        <button type="button" className={btn('solid', 'md', 'w-full text-[17px]')} onClick={() => openAddSpending()}>
-          I spent something
-        </button>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" className={btn('solid', 'md', 'px-2')} onClick={() => openAddSpending()}>
+            I spent something
+          </button>
+          <Link to="/afford" search={{ from: 'budget' }} className={btn('plain', 'md', 'px-2')}>
+            Can I afford it?
+          </Link>
+        </div>
 
         <GroupLabel className="mt-4">Your plan for {monthName(today)}</GroupLabel>
         {!planOpen ? (

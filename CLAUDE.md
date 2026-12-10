@@ -117,7 +117,7 @@ Text contrast is at least 4.5:1 in both modes. Cards use the shadow `0 10px 30px
 - Cards: radius 26 (big), 22 (rows), 18-20 (small panels), padding 18-20. Buttons are pills (radius 99): primary 56 tall, smaller 44-54. Minimum tap target 44. Page padding 20 left and right; 14px between blocks.
 
 ### App shell
-- Phones: a **floating tab bar** (white pill, 16px from the sides, 18px from the bottom, 68 tall): **Home, My month (`/budget`), Monelle (a raised 56px sage circle in the middle), Goals, More**. More is a page (`/more`) grouped as **Your money, Help, You**. "Can I afford it?" opens from Home buttons and Monelle, not a tab.
+- Phones: a **floating tab bar** (white pill, 16px from the sides, 18px from the bottom, 68 tall): **Home, My month (`/budget`), Monelle (a raised 56px sage circle in the middle), Goals, More**. More is a page (`/more`) grouped as **Your money, Help, You**. "Can I afford it?" is not a tab: it opens from Home, My month (next to I spent something), the top of More (Your money) and Monelle, and its Back button returns where she came from.
 - Desktop: a sidebar in the same order, with the More items listed under the same groups.
 - **Quick exit**: a small "Exit" chip at the top right of every screen (`QuickExit.tsx`). Page titles leave room for it.
 - **Plus badge**: a small amber-ink "PLUS" pill beside a title or row, only on Plus features.

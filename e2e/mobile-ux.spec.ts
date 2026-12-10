@@ -55,6 +55,29 @@ test('Can I afford this? picks a category with one tap', async ({ page }, info) 
   await shot(page, 'afford-chips', info.project.name)
 })
 
+test('Can I afford it? opens from Home, My month and More, and Back returns there', async ({ page }) => {
+  await demo(page)
+  const back = page.getByRole('link', { name: 'Back' })
+  const heading = page.getByRole('heading', { level: 1, name: 'Can I afford it?' })
+  // Home
+  await page.getByRole('main').getByRole('link', { name: 'Can I afford it?' }).first().click()
+  await expect(heading).toBeVisible()
+  await back.click()
+  await expect(page).toHaveURL(/\/home$/)
+  // My month
+  await page.goto('/budget')
+  await page.getByRole('main').getByRole('link', { name: 'Can I afford it?' }).first().click()
+  await expect(heading).toBeVisible()
+  await back.click()
+  await expect(page).toHaveURL(/\/budget$/)
+  // More
+  await page.goto('/more')
+  await page.getByRole('main').getByRole('link', { name: 'Can I afford it?' }).click()
+  await expect(heading).toBeVisible()
+  await back.click()
+  await expect(page).toHaveURL(/\/more$/)
+})
+
 test('form terms have a circled i that explains them', async ({ page }, info) => {
   await demo(page)
   await page.goto('/money')

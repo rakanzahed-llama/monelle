@@ -7,9 +7,14 @@ import { Card, Head, Stack, btn, parseAmount } from '~/components/ui'
 import { affordCheck } from '~/lib/finance'
 import { verdictText } from '~/lib/afford-text'
 import { formatMoney as fmt } from '~/lib/format'
+import { z } from 'zod'
+
+/** Where she opened it from, so Back goes there: Home (default), My month or More. */
+const Search = z.object({ from: z.enum(['budget', 'more']).optional().catch(undefined) })
 
 export const Route = createFileRoute('/_app/afford')({
   head: () => ({ meta: [{ title: 'Can I afford it? · Monelle' }] }),
+  validateSearch: Search,
   component: Afford,
 })
 
@@ -18,6 +23,7 @@ const CHIPS = [25, 60, 150, 400]
 function Afford() {
   const { view, error } = useMoney()
   const { openAddSpending } = useSheets()
+  const { from } = Route.useSearch()
   const [amountText, setAmountText] = useState('')
   const [what, setWhat] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
@@ -25,7 +31,7 @@ function Afford() {
   const { data, h, today } = view
 
   const options = data.categories.filter((c) => c.bucket !== 'fixed')
-  const head = <Head title="Can I afford it?" back={{ to: '/home' }} />
+  const head = <Head title="Can I afford it?" back={{ to: from === 'budget' ? '/budget' : from === 'more' ? '/more' : '/home' }} />
   if (!options.length)
     return (
       <>
