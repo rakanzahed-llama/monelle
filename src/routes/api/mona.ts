@@ -4,7 +4,7 @@ import { fetchHousehold } from '~/lib/household-data'
 import { longDate } from '~/lib/dates'
 import { ChatRequest, MAX_TURNS_PER_THREAD, echoForHistory, plausibleToday, skippedToolResults, type DisplayItem, type StreamEvent } from '~/lib/mona/chat'
 import { SYSTEM_PROMPT, turnContext } from '~/lib/mona/prompt'
-import { DOCUMENT_TOOLS, TOOLS, ToolInputError, outcomeNote, runTool, type Proposal } from '~/lib/mona/tools'
+import { DOCUMENT_TOOLS, TOOLS, ToolInputError, coveredBy, outcomeNote, runTool, type Proposal } from '~/lib/mona/tools'
 import { runDocumentTool } from '~/lib/mona/documents.server'
 import { LIMIT_MESSAGE, MODEL, addUsage, costUsd, emptyUsage, usageFrom } from '~/lib/mona/usage'
 import { isPlusUser, overLimit } from '~/lib/mona/limits'
@@ -171,6 +171,11 @@ export const Route = createFileRoute('/api/mona')({
                   }
                   try {
                     const out = runTool(tu.name, tu.input, household, body.today, () => crypto.randomUUID())
+                    const covered = out.proposal && coveredBy(out.proposal, Object.values(newProposals))
+                    if (covered) {
+                      results.push({ type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify({ status: 'already_on_a_card', proposal_id: covered.id, note: 'The card already shown covers this. No new card was made.' }) })
+                      continue
+                    }
                     if (out.proposal) {
                       newProposals[out.proposal.id] = out.proposal
                       display.push({ kind: 'card', id: out.proposal.id })

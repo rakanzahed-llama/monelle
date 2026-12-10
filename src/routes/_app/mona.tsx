@@ -479,7 +479,11 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
     }
     const plan = household ? cardOps(household, p, todayIso()) : 'missing'
     if (typeof plan === 'string') return fail()
-    if (plan.ops.length) change(plan.ops, { message: plan.message, undoable: false, onError: fail })
+    const undone = () => {
+      onStatus(p.id, 'undone')
+      if (!demo && threadId) void (async () => await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'undone' }))()
+    }
+    if (plan.ops.length) change(plan.ops, { message: plan.message, onError: fail, onUndo: undone })
   }
 
   const decided = p.status !== 'pending'
@@ -498,7 +502,7 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
       </div>
       {view.note && <p className="-mt-1 mb-3.5 text-[14px] text-soft">{view.note}</p>}
       {decided ? (
-        <p className="text-sm font-semibold text-soft">{p.status === 'confirmed' ? 'Confirmed' : p.status === 'cancelled' ? 'Cancelled. Nothing changed.' : 'Couldn’t save this. Nothing changed.'}</p>
+        <p className="text-sm font-semibold text-soft">{p.status === 'confirmed' ? 'Confirmed' : p.status === 'cancelled' ? 'Cancelled. Nothing changed.' : p.status === 'undone' ? 'Undone. Nothing changed.' : 'Couldn’t save this. Nothing changed.'}</p>
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className={btn('solid', 'sm')} disabled={working} onClick={() => void decide('confirmed')}>

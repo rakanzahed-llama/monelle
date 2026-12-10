@@ -204,6 +204,8 @@ export interface ChangeOptions {
   undoable?: boolean
   /** Called if the change couldn't be saved (after it has been rolled back). */
   onError?: () => void
+  /** Called when she taps Undo on the toast. */
+  onUndo?: () => void
 }
 
 /** One mutation for every change on the core pages. */
@@ -231,7 +233,15 @@ export function useChange() {
       if (before) qc.setQueryData(key, applyOps(before, ops, userId))
       if (options?.message) {
         const undo = before && options.undoable !== false ? invertOps(before, ops) : null
-        toast.show(options.message, undo?.length ? () => m.mutate({ ops: undo }) : undefined)
+        toast.show(
+          options.message,
+          undo?.length
+            ? () => {
+                m.mutate({ ops: undo })
+                options.onUndo?.()
+              }
+            : undefined,
+        )
       }
       return { before }
     },

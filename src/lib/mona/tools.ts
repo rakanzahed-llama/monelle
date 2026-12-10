@@ -24,6 +24,11 @@ import {
   supportSummary,
   childCostLedger,
   lookAhead,
+  whatIf,
+  readyBy,
+  weeklyToMonthly,
+  type WhatIfChanges,
+  type Household,
   supportStatusFor,
   dueDateIn,
   addDays,
@@ -37,6 +42,7 @@ import { MILESTONE_LABEL, goalsSummary, kindInfo } from '../goals'
 import { pathFor } from '../path'
 import { toArrangementPayments, toArrangements, toChildCosts, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
 import { verdictText } from '../afford-text'
+import { titleCase, vendorKey } from '../bank'
 
 type Tool = Anthropic.Beta.BetaTool
 
@@ -112,6 +118,25 @@ export const TOOLS: Tool[] = [
     input_schema: {
       type: 'object',
       properties: { start_balance: { type: 'number', description: 'Optional. What she has today, if she tells you. Defaults to her own everyday accounts.' } },
+      additionalProperties: false,
+      required: [],
+    },
+  },
+  {
+    name: 'what_if',
+    description:
+      'Her plan now and with a change she is thinking about, side by side, the same as Plan ahead, What if. Nothing is saved. Give only the changes she mentioned: her own monthly pay becomes own_income; support_stops; a bill (bill_id from list_budgets, a fixed one) becomes bill_new_amount; a new_monthly_cost; or a one_off sum added to savings (negative if taken out).',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        own_income: { type: 'number', description: 'Her own monthly pay (not support), in dollars.' },
+        support_stops: { type: 'boolean' },
+        bill_id: { type: 'string' },
+        bill_new_amount: { type: 'number' },
+        new_monthly_cost: { type: 'number' },
+        one_off: { type: 'number' },
+      },
       additionalProperties: false,
       required: [],
     },
@@ -217,6 +242,72 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'include_bank_payment',
+    description:
+      'Propose adding one payment from her bank (item_id from list_bank_inbox) to her budget, as the Include button on Bank payments does. Only money going out. category_id from list_budgets (variable or flexible); defaults to the suggested one. Shows her a card; nothing is saved until she taps Confirm.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: { item_id: { type: 'string' }, category_id: { type: 'string' } },
+      additionalProperties: false,
+      required: ['item_id'],
+    },
+  },
+  {
+    name: 'skip_bank_payment',
+    description:
+      'Propose skipping one payment from her bank (item_id from list_bank_inbox), so it never counts in her budget. always_skip_vendor: also skip everything from this vendor from now on (Always skip this vendor). Shows her a card; nothing is saved until she taps Confirm.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: { item_id: { type: 'string' }, always_skip_vendor: { type: 'boolean' } },
+      additionalProperties: false,
+      required: ['item_id'],
+    },
+  },
+  {
+    name: 'update_balance',
+    description:
+      'Propose changing the balance of one account (what is in it) or debt (what she still owes) on What’s mine. id from list_accounts_and_debts. Shows her a card with what she owns minus what she owes before and after; nothing is saved until she taps Confirm. This only updates the record; it never moves money.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: { kind: { type: 'string', enum: ['account', 'debt'] }, id: { type: 'string' }, new_balance: { type: 'number' } },
+      additionalProperties: false,
+      required: ['kind', 'id', 'new_balance'],
+    },
+  },
+  {
+    name: 'add_bill',
+    description:
+      'Propose adding a new bill to her plan: a fixed amount each month with a due day (like a phone bill or childcare). Shows her a card with her spending money each month before and after; nothing is saved until she taps Confirm. To change a bill she already has, use set_budget.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: { name: { type: 'string' }, amount: { type: 'number', description: 'Dollars a month.' }, due_day: { type: 'number', description: 'Day of the month, 1-28. Defaults to 1.' } },
+      additionalProperties: false,
+      required: ['name', 'amount'],
+    },
+  },
+  {
+    name: 'add_goal',
+    description:
+      'Propose a new savings goal: what it is for, how much she needs, and how much to put aside each week or month (0 or left out: only Sunday leftovers). Shows her a card with when she would get there and her spending money before and after; nothing is saved until she taps Confirm. Not for the safety cushion, which she already has on Goals.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        target: { type: 'number', description: 'Dollars she needs in all.' },
+        amount: { type: 'number', description: 'Dollars each week or month.' },
+        every: { type: 'string', enum: ['week', 'month'], description: 'Defaults to month.' },
+        kind: { type: 'string', enum: ['feeling_safe', 'home', 'kids', 'freedom', 'future', 'other'], description: 'feeling_safe: safety money; home; kids; freedom: something fun; future: later in life; other.' },
+      },
+      additionalProperties: false,
+      required: ['title', 'target'],
+    },
+  },
+  {
     name: 'add_spending',
     description:
       'Propose logging something she spent. Shows her a card with Confirm and Cancel; nothing is saved until she confirms. category_id must be a variable or flexible category id from list_budgets.',
@@ -246,13 +337,14 @@ export const TOOLS: Tool[] = [
   },
 ]
 
-export const WRITE_TOOLS = new Set(['record_support_payment', 'add_to_goal', 'add_child_cost', 'mark_arrangement_paid', 'add_spending', 'set_budget'])
+export const WRITE_TOOLS = new Set(['record_support_payment', 'add_to_goal', 'add_child_cost', 'mark_arrangement_paid', 'include_bank_payment', 'skip_bank_payment', 'update_balance', 'add_bill', 'add_goal', 'add_spending', 'set_budget'])
 /** Run on the server with her session (they read storage and call the model), not by runTool. */
 export const DOCUMENT_TOOLS = new Set(['list_documents', 'ask_document'])
 
 // ---------------------------------------------------------------- proposals
 
-export type ProposalStatus = 'pending' | 'confirmed' | 'cancelled' | 'failed'
+/** undone: she tapped Confirm, then Undo on the toast. */
+export type ProposalStatus = 'pending' | 'confirmed' | 'cancelled' | 'failed' | 'undone'
 
 export type Proposal =
   | {
@@ -331,6 +423,72 @@ export type Proposal =
       month: IsoDate
       noted?: boolean
     }
+  | {
+      id: string
+      kind: 'bank_include'
+      status: ProposalStatus
+      itemId: string
+      description: string
+      amount: number
+      date: IsoDate
+      categoryId: string
+      categoryName: string
+      impact: { categoryLeft: { before: number; after: number }; monthLeft: { before: number; after: number } }
+      noted?: boolean
+    }
+  | {
+      id: string
+      kind: 'bank_skip'
+      status: ProposalStatus
+      itemId: string
+      description: string
+      amount: number
+      date: IsoDate
+      /** Set when she wants this vendor always skipped: the vendor name. */
+      alwaysVendor: string | null
+      /** Other payments waiting from the same vendor that the rule would skip too. */
+      alsoSkips: number
+      noted?: boolean
+    }
+  | {
+      id: string
+      kind: 'update_balance'
+      status: ProposalStatus
+      target: 'account' | 'debt'
+      targetId: string
+      name: string
+      from: number
+      to: number
+      /** Joint or former-partner items don't change what she owns minus owes. */
+      counted: boolean
+      impact: { net: { before: number; after: number } }
+      noted?: boolean
+    }
+  | {
+      id: string
+      kind: 'add_bill'
+      status: ProposalStatus
+      name: string
+      amount: number
+      dueDay: number
+      impact: { allowance: { before: number; after: number } }
+      noted?: boolean
+    }
+  | {
+      id: string
+      kind: 'add_goal'
+      status: ProposalStatus
+      title: string
+      goalKind: 'feeling_safe' | 'home' | 'kids' | 'freedom' | 'future' | 'other'
+      target: number
+      /** Per week or per month, as she said it. 0: only Sunday leftovers. */
+      amount: number
+      cadence: 'week' | 'month'
+      monthly: number
+      readyBy: IsoDate | null
+      impact: { allowance: { before: number; after: number } }
+      noted?: boolean
+    }
 
 const AddSpending = z.object({
   amount: z.number().finite().positive().max(100_000),
@@ -361,6 +519,25 @@ const AddChildCost = z.object({
   date: day.optional(),
 })
 const MarkPaid = z.object({ arrangement_id: z.string().min(1).max(64) })
+const WhatIf = z.object({
+  own_income: z.number().finite().min(0).max(1_000_000).optional(),
+  support_stops: z.boolean().optional(),
+  bill_id: z.string().min(1).max(64).optional(),
+  bill_new_amount: z.number().finite().min(0).max(1_000_000).optional(),
+  new_monthly_cost: z.number().finite().min(0).max(1_000_000).optional(),
+  one_off: z.number().finite().min(-10_000_000).max(10_000_000).optional(),
+})
+const BankInclude = z.object({ item_id: z.string().min(1).max(64), category_id: z.string().min(1).max(64).optional() })
+const BankSkip = z.object({ item_id: z.string().min(1).max(64), always_skip_vendor: z.boolean().optional() })
+const UpdateBalance = z.object({ kind: z.enum(['account', 'debt']), id: z.string().min(1).max(64), new_balance: z.number().finite().min(0).max(100_000_000) })
+const AddBill = z.object({ name: z.string().trim().min(1).max(60), amount: z.number().finite().positive().max(1_000_000), due_day: z.number().int().min(1).max(31).optional() })
+const AddGoal = z.object({
+  title: z.string().trim().min(1).max(60),
+  target: z.number().finite().positive().max(10_000_000),
+  amount: z.number().finite().min(0).max(1_000_000).optional(),
+  every: z.enum(['week', 'month']).optional(),
+  kind: z.enum(['feeling_safe', 'home', 'kids', 'freedom', 'future', 'other']).optional(),
+})
 const Recent = z.object({ limit: z.number().int().min(1).max(30).optional() })
 
 export class ToolInputError extends Error {}
@@ -514,8 +691,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
       const pos = position(h)
       return {
         result: {
-          accounts: d.accounts.map((a) => ({ name: a.name, kind: ACCOUNT_WORDS[a.account_type] ?? a.account_type, whose: OWNER_WORDS[a.owner], balance: a.balance, at: a.institution, counts_toward_safety_cushion: a.owner === 'mine' && a.account_type === 'savings' })),
-          debts: d.debts.map((x) => ({ name: x.name, whose: OWNER_WORDS[x.owner], owed: x.balance, lender: x.lender, interest_rate_pct: x.interest_rate, least_to_pay_each_month: x.minimum_payment })),
+          accounts: d.accounts.map((a) => ({ id: a.id, name: a.name, kind: ACCOUNT_WORDS[a.account_type] ?? a.account_type, whose: OWNER_WORDS[a.owner], balance: a.balance, at: a.institution, counts_toward_safety_cushion: a.owner === 'mine' && a.account_type === 'savings' })),
+          debts: d.debts.map((x) => ({ id: x.id, name: x.name, whose: OWNER_WORDS[x.owner], owed: x.balance, lender: x.lender, interest_rate_pct: x.interest_rate, least_to_pay_each_month: x.minimum_payment })),
           hers: { owns: pos.assets, owes: pos.debts, owns_minus_owes: pos.net },
           joint_not_counted: { owns: pos.jointAssets, owes: pos.jointDebts },
         },
@@ -601,6 +778,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         result: d.bankItems
           .filter((i) => i.status === 'review')
           .map((i) => ({
+            id: i.id,
             date: i.posted_on,
             description: i.description,
             amount: i.amount,
@@ -635,6 +813,144 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           }
         }),
       }
+    case 'what_if': {
+      const a = parse(WhatIf, input)
+      let billChange: WhatIfChanges['billChange'] = null
+      if (a.bill_id || a.bill_new_amount !== undefined) {
+        const bill = d.categories.find((c) => c.id === a.bill_id && c.bucket === 'fixed' && c.system_key !== 'debt_minimums')
+        if (!bill || a.bill_new_amount === undefined) throw new ToolInputError('For a bill change give bill_id (a fixed bill from list_budgets) and bill_new_amount.')
+        billChange = { categoryId: bill.id, amount: a.bill_new_amount }
+      }
+      const changes: WhatIfChanges = { ownIncome: a.own_income ?? null, supportStops: a.support_stops ?? false, billChange, newMonthlyCost: a.new_monthly_cost ?? null, oneOff: a.one_off ?? null }
+      if (!changes.ownIncome && changes.ownIncome !== 0 && !changes.supportStops && !billChange && !changes.newMonthlyCost && !changes.oneOff) throw new ToolInputError('Give at least one change.')
+      const r = whatIf(h, changes)
+      const sideOf = (x: typeof r.before) => ({
+        money_in: x.plan.income,
+        bills_and_essentials: x.plan.essentials,
+        saving: x.plan.savings,
+        spending_money_each_month: x.plan.flexibleAllowance,
+        spending_money_each_week: x.weekly,
+        owns_minus_owes: x.net,
+        safety_cushion_target: x.emergency.target,
+        months_to_safety_cushion: x.emergency.monthsToTarget,
+      })
+      return {
+        result: {
+          now: sideOf(r.before),
+          with_the_change: sideOf(r.after),
+          change: { spending_money_each_month: r.change.flexibleAllowance, spending_money_each_week: r.change.weekly, owns_minus_owes: r.change.net },
+          plan_short_each_month: r.after.plan.flexibleAllowance < 0 ? -r.after.plan.flexibleAllowance : null,
+          note: 'Nothing has been saved. She can try this herself under More, then Plan ahead, then What if.',
+        },
+      }
+    }
+    case 'include_bank_payment': {
+      const a = parse(BankInclude, input)
+      const item = d.bankItems.find((i) => i.id === a.item_id && i.status === 'review')
+      if (!item) throw new ToolInputError('Unknown item_id, or it is no longer waiting. Use an id from list_bank_inbox.')
+      if (item.amount <= 0) throw new ToolInputError('That is money coming in, which isn’t spending. Offer skip_bank_payment instead.')
+      const catId = a.category_id ?? item.suggested_category_id
+      const cat = d.categories.find((c) => c.id === catId)
+      if (!cat || cat.bucket === 'fixed') throw new ToolInputError('Choose what it was for: a variable or flexible category_id from list_budgets.')
+      const check = affordCheck(h, today, item.amount, cat.id)
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'bank_include',
+        status: 'pending',
+        itemId: item.id,
+        description: titleCase(item.description.toLowerCase()),
+        amount: roundMoney(item.amount),
+        date: item.posted_on,
+        categoryId: cat.id,
+        categoryName: cat.name,
+        impact: { categoryLeft: check.category, monthLeft: check.month },
+      }
+      return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id } }
+    }
+    case 'skip_bank_payment': {
+      const a = parse(BankSkip, input)
+      const item = d.bankItems.find((i) => i.id === a.item_id && i.status === 'review')
+      if (!item) throw new ToolInputError('Unknown item_id, or it is no longer waiting. Use an id from list_bank_inbox.')
+      const key = a.always_skip_vendor ? vendorKey(item.description) : ''
+      if (a.always_skip_vendor && !key) throw new ToolInputError('The vendor name can’t be read from this payment. Skip just this one.')
+      const alsoSkips = key ? d.bankItems.filter((i) => i.id !== item.id && i.status === 'review' && i.amount > 0 && i.description.toLowerCase().includes(key)).length : 0
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'bank_skip',
+        status: 'pending',
+        itemId: item.id,
+        description: titleCase(item.description.toLowerCase()),
+        amount: roundMoney(item.amount),
+        date: item.posted_on,
+        alwaysVendor: key ? titleCase(key) : null,
+        alsoSkips,
+      }
+      return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id, other_waiting_payments_also_skipped: alsoSkips, ...(alsoSkips ? { also: `This one card also skips the other ${alsoSkips} waiting from this vendor. Don’t make another card for them.` } : {}) } }
+    }
+    case 'update_balance': {
+      const a = parse(UpdateBalance, input)
+      const row = a.kind === 'account' ? d.accounts.find((x) => x.id === a.id) : d.debts.find((x) => x.id === a.id)
+      if (!row) throw new ToolInputError(`Unknown ${a.kind} id. Use an id from list_accounts_and_debts.`)
+      const to = roundMoney(a.new_balance)
+      const after: Household =
+        a.kind === 'account' ? { ...h, accounts: h.accounts.map((x) => (x.id === a.id ? { ...x, balance: to } : x)) } : { ...h, debts: h.debts.map((x) => (x.id === a.id ? { ...x, balance: to } : x)) }
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'update_balance',
+        status: 'pending',
+        target: a.kind,
+        targetId: row.id,
+        name: row.name,
+        from: row.balance,
+        to,
+        counted: row.owner === 'mine',
+        impact: { net: { before: position(h).net, after: position(after).net } },
+      }
+      return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id } }
+    }
+    case 'add_bill': {
+      const a = parse(AddBill, input)
+      const name = a.name.trim()
+      if (d.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) throw new ToolInputError(`She already has "${name}". To change its amount, use set_budget.`)
+      const amount = roundMoney(a.amount)
+      const dueDay = Math.min(28, Math.max(1, a.due_day ?? 1))
+      const after: Household = { ...h, categories: [...h.categories, { id: 'new-bill', name, bucket: 'fixed', monthlyLimit: amount, dueDay, owner: 'mine' }] }
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'add_bill',
+        status: 'pending',
+        name,
+        amount,
+        dueDay,
+        impact: { allowance: { before: plan(h).flexibleAllowance, after: plan(after).flexibleAllowance } },
+      }
+      return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id, spending_money_each_month_after: proposal.impact.allowance.after } }
+    }
+    case 'add_goal': {
+      const a = parse(AddGoal, input)
+      const cadence = a.every ?? 'month'
+      const amount = roundMoney(a.amount ?? 0)
+      const monthly = cadence === 'week' ? weeklyToMonthly(amount) : amount
+      const target = roundMoney(a.target)
+      const after: Household = { ...h, goals: [...h.goals, { id: 'new-goal', title: a.title, isEmergencyFund: false, targetAmount: target, currentAmount: 0, monthlyContribution: monthly }] }
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'add_goal',
+        status: 'pending',
+        title: a.title.trim(),
+        goalKind: a.kind ?? 'other',
+        target,
+        amount,
+        cadence,
+        monthly,
+        readyBy: monthly > 0 ? readyBy(target, monthly, today) : null,
+        impact: { allowance: { before: plan(h).flexibleAllowance, after: plan(after).flexibleAllowance } },
+      }
+      return {
+        proposal,
+        result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved, and Monelle never moves money.', proposal_id: proposal.id, ready_by: proposal.readyBy },
+      }
+    }
     case 'record_support_payment': {
       const a = parse(RecordSupport, input)
       const sources = toSupportSources(d)
@@ -779,6 +1095,20 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
 }
 
 /** What the app tells Monelle after she taps Confirm or Cancel (sent with her next message). */
+/**
+ * A card this turn already covers: the same change twice, the same bank payment twice,
+ * or a second "always skip" for the same vendor. The server shows only the first.
+ */
+export function coveredBy(p: Proposal, shown: readonly Proposal[]): Proposal | undefined {
+  const withoutId = (x: Proposal) => JSON.stringify({ ...x, id: '' })
+  return shown.find((o) => {
+    if (o.status !== 'pending') return false
+    if (p.kind === 'bank_skip' && o.kind === 'bank_skip' && p.alwaysVendor && p.alwaysVendor === o.alwaysVendor) return true
+    if ((p.kind === 'bank_skip' || p.kind === 'bank_include') && (o.kind === 'bank_skip' || o.kind === 'bank_include') && p.itemId === o.itemId) return true
+    return withoutId(p) === withoutId(o)
+  })
+}
+
 export function outcomeNote(p: Proposal): string | null {
   const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
   const what = (): string => {
@@ -795,10 +1125,21 @@ export function outcomeNote(p: Proposal): string | null {
         return p.costKind === 'cost' ? `shared child cost "${p.what}" of ${money(p.amount)} added` : `payment between them of ${money(p.amount)} recorded`
       case 'arrangement_paid':
         return `${p.title} marked paid for ${p.month.slice(0, 7)}`
+      case 'bank_include':
+        return `bank payment "${p.description}" of ${money(p.amount)} added to ${p.categoryName}`
+      case 'bank_skip':
+        return `bank payment "${p.description}" skipped${p.alwaysVendor ? `, and ${p.alwaysVendor} will always be skipped` : ''}`
+      case 'update_balance':
+        return `${p.name} balance changed from ${money(p.from)} to ${money(p.to)}`
+      case 'add_bill':
+        return `bill "${p.name}" of ${money(p.amount)} a month added, due on day ${p.dueDay}`
+      case 'add_goal':
+        return `goal "${p.title}" added (${money(p.target)}, ${money(p.amount)} a ${p.cadence})`
     }
   }
   if (p.status === 'confirmed') return `(She tapped Confirm: ${what()}.)`
   if (p.status === 'cancelled') return `(She tapped Cancel on the card for ${what()}; nothing changed.)`
+  if (p.status === 'undone') return `(She tapped Confirm, then Undo: ${what()} was taken back, so nothing changed.)`
   if (p.status === 'failed') return '(The change on the last card could not be saved; nothing changed.)'
   return null
 }

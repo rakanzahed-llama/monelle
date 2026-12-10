@@ -4,9 +4,11 @@
  * every change goes through the same helpers the screens use.
  */
 import { formatMoney as fmt } from '../format'
-import { monthName, shortDate } from '../dates'
+import { monthName, ordinal, shortDate } from '../dates'
 import type { IsoDate } from '../finance'
+import { alwaysSkipOps, includeOps, skipOps } from '../bank-actions'
 import { putAsideOps } from '../goal-actions'
+import { kindInfo } from '../goals'
 import type { HouseholdData } from '../household-data'
 import type { Op } from '../household'
 import { markArrangementPaidOps, recordSupportOps } from '../support-actions'
@@ -120,6 +122,67 @@ export function cardView(p: Proposal): CardView {
           { label: 'Paid by', value: 'Your former partner' },
         ],
       }
+    case 'bank_include':
+      return {
+        label: 'Bank payments',
+        title: 'Add this bank payment to your budget?',
+        rows: [
+          { label: 'Payment', value: p.description },
+          { label: 'Amount', value: fmt(p.amount) },
+          { label: 'Date', value: shortDate(p.date) },
+          { label: 'What for', value: p.categoryName },
+          { label: `${p.categoryName} left`, value: `${fmt(p.impact.categoryLeft.before)} → ${fmt(p.impact.categoryLeft.after)}`, warn: p.impact.categoryLeft.after < 0 },
+          { label: 'Spending money left', value: `${fmt(p.impact.monthLeft.before)} → ${fmt(p.impact.monthLeft.after)}`, warn: p.impact.monthLeft.after < 0 },
+        ],
+      }
+    case 'bank_skip':
+      return {
+        label: 'Bank payments',
+        title: p.alwaysVendor ? `Always skip ${p.alwaysVendor}?` : 'Skip this bank payment?',
+        rows: [
+          { label: 'Payment', value: p.description },
+          { label: 'Amount', value: fmt(Math.abs(p.amount)) },
+          { label: 'Date', value: shortDate(p.date) },
+        ],
+        note: p.alwaysVendor
+          ? `It won’t count in your budget, and nor will anything else from ${p.alwaysVendor}${p.alsoSkips ? `, including ${p.alsoSkips} more waiting now` : ''}. You can change this on Bank payments.`
+          : 'It won’t count in your budget.',
+      }
+    case 'update_balance':
+      return {
+        label: 'What’s mine',
+        title: p.target === 'account' ? `Update ${p.name}?` : `Update what you owe on ${p.name}?`,
+        rows: [
+          { label: p.target === 'account' ? 'Balance' : 'Still owed', value: `${fmt(p.from)} → ${fmt(p.to)}` },
+          ...(p.counted ? [{ label: 'What you own minus what you owe', value: `${fmt(p.impact.net.before)} → ${fmt(p.impact.net.after)}`, warn: p.impact.net.after < 0 }] : []),
+        ],
+        note: p.counted ? 'This only updates your record. It doesn’t move money.' : 'This is shared or your former partner’s, so it isn’t counted as yours. This only updates your record.',
+      }
+    case 'add_bill':
+      return {
+        label: 'My month',
+        title: `Add ${p.name} to your bills?`,
+        rows: [
+          { label: 'Amount each month', value: fmt(p.amount) },
+          { label: 'Due on', value: `The ${ordinal(p.dueDay)}` },
+          { label: 'Spending money each month', value: `${fmt(p.impact.allowance.before)} → ${fmt(p.impact.allowance.after)}`, warn: p.impact.allowance.after < 0 },
+        ],
+      }
+    case 'add_goal':
+      return {
+        label: 'Your goals',
+        title: `Start a goal for ${p.title}?`,
+        rows: [
+          { label: 'For', value: kindInfo(p.goalKind).label },
+          { label: 'You need', value: fmt(p.target) },
+          { label: 'Put aside', value: p.amount > 0 ? `${fmt(p.amount)} a ${p.cadence}` : 'Sunday leftovers' },
+          ...(p.readyBy ? [{ label: 'Ready by', value: `${monthName(p.readyBy)} ${p.readyBy.slice(0, 4)}` }] : []),
+          ...(p.impact.allowance.after !== p.impact.allowance.before
+            ? [{ label: 'Spending money each month', value: `${fmt(p.impact.allowance.before)} → ${fmt(p.impact.allowance.after)}`, warn: p.impact.allowance.after < 0 }]
+            : []),
+        ],
+        note: 'Monelle doesn’t move money. Each time, move it to your savings in your bank app, then open the goal and tap I put money aside.',
+      }
   }
 }
 
@@ -173,5 +236,53 @@ export function cardOps(d: HouseholdData, p: Proposal, today: IsoDate): { ops: O
       if (!d.arrangements.some((a) => a.id === p.arrangementId)) return 'missing'
       return { ops: markArrangementPaidOps(d, p.arrangementId, today), message: `${p.title} marked paid` }
     }
+    case 'bank_include': {
+      const item = d.bankItems.find((i) => i.id === p.itemId && i.status === 'review')
+      const ops = item ? includeOps(d, item, p.categoryId) : null
+      return ops ? { ops, message: `Added ${fmt(p.amount)} for ${p.categoryName}` } : 'missing'
+    }
+    case 'bank_skip': {
+      const item = d.bankItems.find((i) => i.id === p.itemId && i.status === 'review')
+      if (!item) return 'missing'
+      const rule = p.alwaysVendor ? alwaysSkipOps(d, item) : null
+      return { ops: [...skipOps(item), ...(rule?.ops ?? [])], message: rule ? `${rule.name} will always be skipped` : 'Skipped' }
+    }
+    case 'update_balance': {
+      const list = p.target === 'account' ? d.accounts : d.debts
+      if (!list.some((x) => x.id === p.targetId)) return 'missing'
+      const patch = { balance: p.to, updated_at: new Date().toISOString() }
+      return {
+        ops: [p.target === 'account' ? { kind: 'update', list: 'accounts', id: p.targetId, patch } : { kind: 'update', list: 'debts', id: p.targetId, patch }],
+        message: `${p.name} updated`,
+      }
+    }
+    case 'add_bill': {
+      const order = Math.max(0, ...d.categories.filter((x) => x.bucket === 'fixed').map((x) => x.sort_order)) + 1
+      return {
+        ops: [{ kind: 'insert', list: 'categories', row: { id: crypto.randomUUID(), name: p.name, bucket: 'fixed', owner: 'mine', sort_order: order, monthly_limit: p.amount, due_day: p.dueDay } }],
+        message: `${p.name} added`,
+      }
+    }
+    case 'add_goal':
+      return {
+        ops: [
+          {
+            kind: 'insert',
+            list: 'goals',
+            row: {
+              id: crypto.randomUUID(),
+              title: p.title,
+              kind: p.goalKind,
+              is_emergency_fund: false,
+              target_amount: p.target,
+              current_amount: 0,
+              monthly_contribution: p.monthly,
+              cadence: p.cadence,
+              sunday_leftovers: p.amount === 0,
+            },
+          },
+        ],
+        message: 'Goal added',
+      }
   }
 }

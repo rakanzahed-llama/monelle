@@ -20,7 +20,7 @@ const MEALS = /dinner|lunch|breakfast|eat|restaurant|takeaway|coffee|meal/
 
 export function demoReply(question: string, d: HouseholdData, today: IsoDate, newId: () => string): DemoReply {
   const s = question.toLowerCase()
-  const m = /\$?\s?(\d+(?:\.\d{1,2})?)/.exec(s)
+  const m = /\$?\s?(\d+(?:\.\d{1,2})?)/.exec(s.replace(/(\d),(?=\d{3}\b)/g, '$1'))
   const amount = m ? parseFloat(m[1]!) : 0
   const spendable = d.categories.filter((c) => c.bucket !== 'fixed')
   const tool = <T,>(name: string, input: unknown = {}) => runTool(name, input, d, today, newId).result as T
@@ -38,6 +38,50 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
 
   const asking = /\?|^(has|have|did|does|do|is|was|were|when|which|what|how|will|can)\b/.test(s.trim())
   const fp = /former partner|\bhe\b|\bshe\b|\bthey\b|\bex\b|kids'? (dad|mom|father|mother)/.test(s)
+
+  // What if
+  if (/what if|what happens if|what would happen/.test(s)) {
+    const bills = d.categories.filter((c) => c.bucket === 'fixed' && c.system_key !== 'debt_minimums')
+    const bill = bills.find((c) => s.includes(c.name.toLowerCase().split(' ')[0]!))
+    const up = /up|more|rise|increase|goes to|becomes/.test(s)
+    const input = /support/.test(s) && /stop|end|don.t|doesn.t|never/.test(s)
+      ? { support_stops: true }
+      : bill && amount
+        ? { bill_id: bill.id, bill_new_amount: /goes to|becomes|is now/.test(s) ? amount : up ? bill.monthly_limit + amount : Math.max(0, bill.monthly_limit - amount) }
+        : null
+    if (!input) return { text: 'Tell me the change, like “What if my rent goes up $150?” or “What if the support stops?” You can also try it under More, then Plan ahead, then What if.' }
+    const r = tool<{ now: { spending_money_each_month: number }; with_the_change: { spending_money_each_month: number; spending_money_each_week: number }; plan_short_each_month: number | null }>('what_if', input)
+    return {
+      text: r.plan_short_each_month
+        ? `That’s a big change, and it’s good to look at it now. Your plan would be **${fmt(r.plan_short_each_month)}** short each month. To see what you could change, open More, then Plan ahead, then What if.`
+        : `Your spending money would go from ${fmt(r.now.spending_money_each_month)} to **${fmt(r.with_the_change.spending_money_each_month)}** a month, about ${fmt(r.with_the_change.spending_money_each_week)} a week. Nothing has changed: this is only a look ahead.`,
+    }
+  }
+
+  // A new balance for an account or debt
+  const balanceOf = [...d.accounts.map((a) => ({ kind: 'account' as const, row: a })), ...d.debts.map((x) => ({ kind: 'debt' as const, row: x }))].find(({ row }) => {
+    const words = row.name.toLowerCase().split(/[ ()]+/).filter((w) => w.length > 3)
+    return words.length > 0 && words.every((w) => s.includes(w))
+  })
+  if (balanceOf && amount && /down to|now|is at|has|update|balance|owe/.test(s) && !asking) {
+    const { proposal } = runTool('update_balance', { kind: balanceOf.kind, id: balanceOf.row.id, new_balance: amount }, d, today, newId)
+    return { text: `Here’s the new balance for **${balanceOf.row.name}**. Tap Confirm to save it.`, proposal }
+  }
+
+  // A new bill
+  const billName = /(?:new|add (?:a|my)?)\s*([a-z ]{3,30}?) bill/.exec(s)?.[1]?.trim() ?? /my ([a-z ]{3,30}?) (?:bill )?is \$/.exec(s)?.[1]?.trim()
+  if (billName && amount && /bill/.test(s) && !asking && !d.categories.some((c) => c.name.toLowerCase() === billName)) {
+    const day = /\b(?:on the |day )(\d{1,2})(?:st|nd|rd|th)?\b/.exec(s)?.[1]
+    const { proposal } = runTool('add_bill', { name: billName[0]!.toUpperCase() + billName.slice(1), amount, due_day: day ? Number(day) : undefined }, d, today, newId)
+    return { text: 'Here’s the new bill. Check the amount and the day it’s due, then tap Confirm.', proposal }
+  }
+
+  // A new goal
+  const goalFor = /(?:save|saving) (?:up )?(?:\$?\d+(?:\.\d+)? )?for (?:a |an |the |my )?([a-z ]{3,30})/.exec(s)?.[1]?.trim()
+  if (goalFor && amount && /want to save|start saving|new goal|save up|saving for/.test(s) && !d.goals.some((g) => g.title.toLowerCase().includes(goalFor))) {
+    const { proposal } = runTool('add_goal', { title: goalFor[0]!.toUpperCase() + goalFor.slice(1), target: amount }, d, today, newId)
+    return { text: 'That’s a good thing to plan for. Here’s a new goal. For now it uses your Sunday leftovers. You can add a weekly amount on Goals after.', proposal }
+  }
 
   // Something her former partner agreed to pay
   const agreed = d.arrangements.filter((a) => a.payer === 'former_partner').find((a) => s.includes(a.title.toLowerCase().split(/[ ’']/)[0]!))
@@ -250,6 +294,6 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   }
 
   return {
-    text: 'In the example, I can help with a few things: how much spending money you have left, whether you can afford something, bills, goals, debts, the next few months, child support, costs shared with your former partner, and recording things, like “I spent $20 on lunch” or “The child support came today”.\n\nCreate an account to ask me anything about your own money.',
+    text: 'In the example, I can help with a few things: how much spending money you have left, whether you can afford something, bills, goals, debts, the next few months, “what if” questions, child support, costs shared with your former partner, and recording things, like “I spent $20 on lunch” or “The child support came today”.\n\nCreate an account to ask me anything about your own money.',
   }
 }

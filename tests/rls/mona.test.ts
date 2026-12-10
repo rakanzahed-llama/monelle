@@ -88,6 +88,18 @@ describe('thread functions', () => {
     expect(t.data).toEqual({ proposals: { p1: { id: 'p1', status: 'failed' }, p2: { id: 'p2', status: 'pending' } }, messages: [{ role: 'user', content: 'hi' }], title: 'Test' })
   })
 
+  it('a confirmed card can be undone once, and Monelle is told again', async () => {
+    const cur = await admin.from('chat_threads').select('proposals').eq('id', threadA).single()
+    const proposals = { ...(cur.data?.proposals as object), p3: { id: 'p3', status: 'confirmed', noted: true } }
+    expect((await admin.from('chat_threads').update({ proposals }).eq('id', threadA)).error).toBeNull()
+    expect((await b.db.rpc('set_proposal_status', { p_thread: threadA, p_proposal: 'p3', p_status: 'undone' })).data).toBe(false)
+    expect((await a.db.rpc('set_proposal_status', { p_thread: threadA, p_proposal: 'p2', p_status: 'undone' })).data).toBe(false)
+    expect((await a.db.rpc('set_proposal_status', { p_thread: threadA, p_proposal: 'p3', p_status: 'undone' })).data).toBe(true)
+    expect((await a.db.rpc('set_proposal_status', { p_thread: threadA, p_proposal: 'p3', p_status: 'undone' })).data).toBe(false)
+    const t = await admin.from('chat_threads').select('proposals').eq('id', threadA).single()
+    expect((t.data?.proposals as Record<string, unknown>).p3).toEqual({ id: 'p3', status: 'undone' })
+  })
+
   it('signed-out visitors cannot call either function', async () => {
     const anon = createClient(URL, ANON, noSession)
     expect((await anon.rpc('set_proposal_status', { p_thread: threadA, p_proposal: 'p1', p_status: 'confirmed' })).error).not.toBeNull()

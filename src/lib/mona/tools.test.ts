@@ -63,7 +63,7 @@ const run = (name: string, input: unknown = {}) => runTool(name, input, househol
 
 describe('Ask Monelle tools', () => {
   it('defines the read, document and write tools, in a fixed order', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_arrangements', 'check_afford', 'list_accounts_and_debts', 'get_support_history', 'get_child_costs', 'get_plan_ahead', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'record_support_payment', 'add_to_goal', 'add_child_cost', 'mark_arrangement_paid', 'add_spending', 'set_budget'])
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_arrangements', 'check_afford', 'list_accounts_and_debts', 'get_support_history', 'get_child_costs', 'get_plan_ahead', 'what_if', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'record_support_payment', 'add_to_goal', 'add_child_cost', 'mark_arrangement_paid', 'include_bank_payment', 'skip_bank_payment', 'update_balance', 'add_bill', 'add_goal', 'add_spending', 'set_budget'])
   })
 
   it('reads the overview through finance.ts, keeping joint items out of her net position', () => {

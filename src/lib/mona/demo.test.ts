@@ -85,6 +85,16 @@ describe('demo Monelle', () => {
       expect(ask(q).text, q).not.toMatch(/\b(he|him|his|she|her|hers|ex)\b/i)
   })
 
+  it('answers what if, and makes cards for a balance, a bill and a goal', () => {
+    const before = JSON.stringify(d)
+    expect(ask('What if my rent goes up $150?').text).toMatch(/\*\*\$550\*\* a month/)
+    expect(ask('What if the support stops?').text).toMatch(/spending money|short each month/)
+    expect(ask('My credit card is down to $1,200').proposal).toMatchObject({ kind: 'update_balance', name: 'Credit card', to: 1200 })
+    expect(ask('I have a new childcare bill, $120 on the 12th').proposal).toMatchObject({ kind: 'add_bill', name: 'Childcare', amount: 120, dueDay: 12 })
+    expect(ask('I want to save $500 for a laptop').proposal).toMatchObject({ kind: 'add_goal', title: 'Laptop', target: 500 })
+    expect(JSON.stringify(d)).toBe(before)
+  })
+
   it('says what it can do otherwise', () => {
     expect(ask('Tell me a joke').text).toContain('Create an account')
   })

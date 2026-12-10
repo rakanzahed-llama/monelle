@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { arrangementChecks, childCostLedger, supportSummary, type IsoDate } from '../finance'
+import { arrangementChecks, childCostLedger, plan, position, supportSummary, whatIf, type IsoDate } from '../finance'
 import { buildDemoHousehold } from '../fixtures/demo'
 import { applyOps } from '../household'
 import { toArrangementPayments, toArrangements, toChildCosts, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
 import { cardOps, cardView } from './cards'
-import { WRITE_TOOLS, outcomeNote, runTool, type Proposal } from './tools'
+import { WRITE_TOOLS, coveredBy, outcomeNote, runTool, type Proposal } from './tools'
 
 const TODAY: IsoDate = '2026-12-10'
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -183,5 +183,164 @@ describe('the cards', () => {
     const d = buildDemoHousehold(TODAY)
     const p = propose(d, 'add_to_goal', { goal_id: SUMMER_CAMP, amount: 30 })
     expect(typeof cardOps({ ...d, goals: d.goals.filter((g) => g.id !== SUMMER_CAMP) }, p, TODAY)).toBe('string')
+  })
+})
+
+// ---------------------------------------------------------------- bank, balances, bills, goals, What if, Undo
+
+const bankItem = (id: string, description: string, amount: number, categoryId: string | null = null) =>
+  ({
+    id,
+    user_id: 'u',
+    connection_id: null,
+    external_id: null,
+    description,
+    amount,
+    posted_on: '2026-12-08',
+    account_name: null,
+    status: 'review',
+    suggested_category_id: categoryId,
+    suggest_skip: false,
+    reason: null,
+    skipped_by_rule: false,
+    auto_included: false,
+    transaction_id: null,
+    created_at: '',
+  }) as unknown as HouseholdData['bankItems'][number]
+
+function withBank(): HouseholdData {
+  const d = buildDemoHousehold(TODAY)
+  const dining = d.categories.find((c) => c.name === 'Dining out')!.id
+  d.bankItems = [bankItem('b1', 'TRATTORIA ROMA 0423', 54, dining), bankItem('b2', 'NETFLIX.COM 1', 15.99), bankItem('b3', 'NETFLIX.COM 2', 15.99), bankItem('b4', 'PAYROLL RIVERSIDE', -2400)]
+  return d
+}
+
+describe('bank payments', () => {
+  it('include_bank_payment: on Confirm it counts once, like Include on Bank payments', () => {
+    const d = withBank()
+    const p = propose(d, 'include_bank_payment', { item_id: 'b1' })
+    if (p.kind !== 'bank_include') throw new Error()
+    expect(p).toMatchObject({ categoryName: 'Dining out', amount: 54, description: 'Trattoria Roma 0423' })
+    const after = confirm(d, p)
+    expect(after.bankItems.find((i) => i.id === 'b1')?.status).toBe('included')
+    expect(after.transactions.length).toBe(d.transactions.length + 1)
+  })
+
+  it('never includes money coming in', () => {
+    expect(() => runTool('include_bank_payment', { item_id: 'b4' }, withBank(), TODAY, () => 'p')).toThrow(/money coming in/)
+  })
+
+  it('skip_bank_payment: skips one, or always skips the vendor and the others waiting', () => {
+    const d = withBank()
+    const one = propose(d, 'skip_bank_payment', { item_id: 'b2' })
+    const a1 = confirm(d, one)
+    expect(a1.bankItems.find((i) => i.id === 'b2')?.status).toBe('skipped')
+    expect(a1.bankItems.find((i) => i.id === 'b3')?.status).toBe('review')
+    const all = propose(d, 'skip_bank_payment', { item_id: 'b2', always_skip_vendor: true })
+    if (all.kind !== 'bank_skip') throw new Error()
+    expect(all.alsoSkips).toBe(1)
+    const a2 = confirm(d, all)
+    expect(a2.bankItems.filter((i) => i.id === 'b2' || i.id === 'b3').every((i) => i.status === 'skipped')).toBe(true)
+    expect(a2.bankRules).toHaveLength(1)
+    expect(a2.transactions.length).toBe(d.transactions.length)
+  })
+})
+
+describe('update_balance', () => {
+  it('on Confirm, What’s mine and the owns-minus-owes figure match the card', () => {
+    const d = buildDemoHousehold(TODAY)
+    const p = propose(d, 'update_balance', { kind: 'debt', id: id(20), new_balance: 1200 })
+    if (p.kind !== 'update_balance') throw new Error()
+    expect(p.impact.net).toEqual({ before: 7200, after: 7500 })
+    expect(position(toHousehold(confirm(d, p))).net).toBe(7500)
+  })
+
+  it('a joint account changes, but not what counts as hers', () => {
+    const d = buildDemoHousehold(TODAY)
+    const p = propose(d, 'update_balance', { kind: 'account', id: id(13), new_balance: 3000 })
+    if (p.kind !== 'update_balance') throw new Error()
+    expect(p.counted).toBe(false)
+    expect(p.impact.net.after).toBe(p.impact.net.before)
+    expect(cardView(p).note).toMatch(/isn’t counted as yours/)
+  })
+})
+
+describe('add_bill and add_goal', () => {
+  it('add_bill: spending money goes down by the bill, the same as My month', () => {
+    const d = buildDemoHousehold(TODAY)
+    const p = propose(d, 'add_bill', { name: 'Childcare', amount: 120, due_day: 12 })
+    if (p.kind !== 'add_bill') throw new Error()
+    expect(p.impact.allowance).toEqual({ before: 700, after: 580 })
+    expect(plan(toHousehold(confirm(d, p))).flexibleAllowance).toBe(580)
+    expect(() => runTool('add_bill', { name: 'Rent', amount: 900 }, d, TODAY, () => 'p')).toThrow(/already has/)
+  })
+
+  it('add_goal: weekly amounts become monthly, and the ready-by date is shown', () => {
+    const d = buildDemoHousehold(TODAY)
+    const p = propose(d, 'add_goal', { title: 'Laptop', target: 500, amount: 25, every: 'week', kind: 'other' })
+    if (p.kind !== 'add_goal') throw new Error()
+    expect(p.monthly).toBe(108.33)
+    expect(p.readyBy).not.toBeNull()
+    const after = confirm(d, p)
+    expect(after.goals.find((g) => g.title === 'Laptop')).toMatchObject({ target_amount: 500, cadence: 'week', monthly_contribution: 108.33, sunday_leftovers: false })
+    expect(plan(toHousehold(after)).flexibleAllowance).toBe(p.impact.allowance.after)
+  })
+})
+
+describe('what_if', () => {
+  it('gives the What if numbers and saves nothing', () => {
+    const d = buildDemoHousehold(TODAY)
+    const rent = d.categories.find((c) => c.name === 'Rent')!
+    const before = JSON.stringify(d)
+    const r = runTool('what_if', { bill_id: rent.id, bill_new_amount: rent.monthly_limit + 150 }, d, TODAY, () => 'p')
+    expect(r.proposal).toBeUndefined()
+    expect(JSON.stringify(d)).toBe(before)
+    const want = whatIf(toHousehold(d), { billChange: { categoryId: rent.id, amount: rent.monthly_limit + 150 } })
+    expect(r.result).toMatchObject({ change: { spending_money_each_month: want.change.flexibleAllowance }, with_the_change: { spending_money_each_month: 550 } })
+    const stops = runTool('what_if', { support_stops: true }, d, TODAY, () => 'p').result as { plan_short_each_month: number | null }
+    expect(stops.plan_short_each_month).toBe(whatIf(toHousehold(d), { supportStops: true }).after.plan.flexibleAllowance < 0 ? 100 : null)
+    expect(() => runTool('what_if', {}, d, TODAY, () => 'p')).toThrow()
+  })
+})
+
+describe('Undo after Confirm', () => {
+  it('tells Monelle it was taken back', () => {
+    const p = propose(buildDemoHousehold(TODAY), 'add_to_goal', { goal_id: SUMMER_CAMP, amount: 30 })
+    expect(outcomeNote({ ...p, status: 'undone' })).toBe('(She tapped Confirm, then Undo: $30 recorded toward Summer camp was taken back, so nothing changed.)')
+  })
+})
+
+describe('the new cards', () => {
+  it('use plain words too', () => {
+    const d = withBank()
+    const cards = [
+      propose(d, 'include_bank_payment', { item_id: 'b1' }),
+      propose(d, 'skip_bank_payment', { item_id: 'b2', always_skip_vendor: true }),
+      propose(d, 'update_balance', { kind: 'account', id: id(11), new_balance: 4700 }),
+      propose(d, 'update_balance', { kind: 'debt', id: id(22), new_balance: 1000 }),
+      propose(d, 'add_bill', { name: 'Childcare', amount: 120, due_day: 12 }),
+      propose(d, 'add_goal', { title: 'Laptop', target: 500 }),
+    ]
+    for (const p of cards) {
+      const v = cardView(p)
+      const text = [v.label, v.title, v.note ?? '', ...v.rows.flatMap((r) => [r.label, r.value])].join(' ')
+      expect(text, p.kind).not.toMatch(/\b(categor\w*|log\w*|transaction\w*|inbox|ex|he|she|his|hers)\b|!/i)
+      expect(outcomeNote({ ...p, status: 'confirmed' } as Proposal)).toMatch(/^\(She tapped Confirm: /)
+    }
+  })
+})
+
+describe('one card per change', () => {
+  it('a second always-skip for the same vendor, or the same change twice, is covered by the first card', () => {
+    const d = withBank()
+    let n = 0
+    const make = (name: string, input: unknown) => runTool(name, input, d, TODAY, () => `c${++n}`).proposal!
+    const first = make('skip_bank_payment', { item_id: 'b2', always_skip_vendor: true })
+    expect(coveredBy(make('skip_bank_payment', { item_id: 'b3', always_skip_vendor: true }), [first])?.id).toBe(first.id)
+    expect(coveredBy(make('include_bank_payment', { item_id: 'b2', category_id: d.categories.find((c) => c.name === 'Dining out')!.id }), [first])?.id).toBe(first.id)
+    const goal = make('add_to_goal', { goal_id: SUMMER_CAMP, amount: 30 })
+    expect(coveredBy(make('add_to_goal', { goal_id: SUMMER_CAMP, amount: 30 }), [goal])?.id).toBe(goal.id)
+    expect(coveredBy(make('add_to_goal', { goal_id: SUMMER_CAMP, amount: 40 }), [goal])).toBeUndefined()
+    expect(coveredBy(make('skip_bank_payment', { item_id: 'b3' }), [first, goal])).toBeUndefined()
   })
 })
