@@ -28,7 +28,7 @@ test('Home explains the headline number and how the week relates to it', async (
 
 test('Ask Monelle suggestions never cover the greeting', async ({ page }, info) => {
   await demo(page)
-  await page.goto('/mona')
+  await page.goto('/ask')
   const greeting = page.getByText(/Ask me about your money in your own words/)
   await expect(greeting).toBeVisible()
   const ideas = page.getByRole('group', { name: 'Questions you can ask' })
@@ -96,7 +96,7 @@ test('child support at a glance on Home, child costs in the plan, and who pays f
   await expect(card.getByRole('listitem')).toHaveCount(5)
   await expect(card.getByRole('listitem').first()).toHaveAttribute('aria-label', /: arrived$/)
   await expect(card.getByTestId('support-owed')).toContainText('Still owed to you: $250.')
-  await expect(card.getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/support')
+  await expect(card.getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/child-support')
   await card.scrollIntoViewIfNeeded()
   await shot(page, 'home-support', info.project.name)
 

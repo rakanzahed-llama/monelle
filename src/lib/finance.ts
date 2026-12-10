@@ -1103,6 +1103,10 @@ export interface LookAhead {
   /** First day the projected balance goes below 0, if it does. */
   firstShortDate: IsoDate | null
   lowest: number
+  /** The day the balance is lowest (the first, if it ties). */
+  lowestDate: IsoDate
+  /** The projected balance at the end of each day, and that day's everyday spending. */
+  days: { date: IsoDate; balance: number; everyday: number }[]
 }
 
 /**
@@ -1130,6 +1134,8 @@ export function lookAhead(h: Pick<Household, 'income' | 'categories' | 'goals' |
   let balance = toCents(startBalance)
   let lowestAll = balance
   let firstShort: IsoDate | null = null
+  let lowestDate = today
+  const dayList: LookAhead['days'] = []
   const weeks: LookAheadWeek[] = []
   let week: LookAheadWeek | null = null
   let everydayCarry = 0 // fractions of a cent carried between days, so totals stay exact
@@ -1157,9 +1163,63 @@ export function lookAhead(h: Pick<Household, 'income' | 'categories' | 'goals' |
       week.tight = true
       firstShort ??= d
     }
+    if (balance < lowestAll) lowestDate = d
     lowestAll = Math.min(lowestAll, balance)
+    dayList.push({ date: d, balance: fromCents(balance), everyday: fromCents(cents) })
   }
-  return { startBalance: fromCents(toCents(startBalance)), weeks, firstShortDate: firstShort, lowest: fromCents(lowestAll) }
+  return { startBalance: fromCents(toCents(startBalance)), weeks, firstShortDate: firstShort, lowest: fromCents(lowestAll), lowestDate, days: dayList }
+}
+
+export interface TightReason {
+  /** How far below 0 it gets. */
+  shortBy: number
+  /** First day below 0, and the lowest day. */
+  shortOn: IsoDate
+  lowestOn: IsoDate
+  /** What goes out from the last money in (or today) up to the lowest day. */
+  from: IsoDate
+  /** What she has on that first day, after any money in. */
+  startAmount: number
+  bills: LookAheadEvent[]
+  saving: number
+  everyday: number
+  /** The next money in after the lowest day. Support only counts once it arrives. */
+  nextIn: LookAheadEvent | null
+  /** The plan adds up each month, so it's when money comes and goes, not how much. */
+  timing: boolean
+  /** How many different months go below 0. */
+  months: number
+  /** Spending this much less each week from today to the lowest day would cover it (whole dollars, rounded up). */
+  perWeekLess: number
+}
+
+/** Why the look-ahead goes below 0, in figures she can act on. Null when it doesn't. */
+export function tightReason(la: LookAhead, h: Pick<Household, 'income' | 'categories' | 'goals' | 'transactions'>, today: IsoDate): TightReason | null {
+  if (!la.firstShortDate || la.lowest >= 0) return null
+  const events = la.weeks.flatMap((w) => w.events)
+  const lowestOn = la.lowestDate
+  const lastIn = events.filter((e) => e.amount > 0 && e.date <= lowestOn).at(-1)
+  const from = lastIn?.date ?? today
+  const inWindow = events.filter((e) => e.date >= from && e.date <= lowestOn)
+  const shortBy = -la.lowest
+  const weeks = Math.max(1, Math.ceil((daysBetween(today, lowestOn) + 1) / 7))
+  const bills = inWindow.filter((e) => e.kind === 'bill').sort((a, b) => a.amount - b.amount)
+  const saving = sumMoney(inWindow.filter((e) => e.kind === 'saving').map((e) => -e.amount))
+  const everyday = sumMoney(la.days.filter((d) => d.date >= from && d.date <= lowestOn).map((d) => d.everyday))
+  return {
+    shortBy,
+    shortOn: la.firstShortDate,
+    lowestOn,
+    from,
+    startAmount: sumMoney([la.lowest, ...bills.map((b) => -b.amount), saving, everyday]),
+    bills,
+    saving,
+    everyday,
+    nextIn: events.find((e) => e.amount > 0 && e.date > lowestOn) ?? null,
+    timing: plan(h).flexibleAllowance >= 0,
+    months: new Set(la.days.filter((d) => d.balance < 0).map((d) => monthStart(d.date))).size,
+    perWeekLess: Math.ceil(shortBy / weeks),
+  }
 }
 
 /** What she has to start the look-ahead with: her own checking accounts. */

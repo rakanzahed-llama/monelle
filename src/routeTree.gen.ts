@@ -16,28 +16,30 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HelperRouteImport } from './routes/helper'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
+import { Route as MonaRouteImport } from './routes/mona'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AppAffordRouteImport } from './routes/_app/afford'
 import { Route as AppAgreementsRouteImport } from './routes/_app/agreements'
+import { Route as AppAskRouteImport } from './routes/_app/ask'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
 import { Route as AppBigSumRouteImport } from './routes/_app/big-sum'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChecklistRouteImport } from './routes/_app/checklist'
+import { Route as AppChildSupportRouteImport } from './routes/_app/child-support'
 import { Route as AppCreditRouteImport } from './routes/_app/credit'
 import { Route as AppDocumentsRouteImport } from './routes/_app/documents'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
-import { Route as AppMonaRouteImport } from './routes/_app/mona'
 import { Route as AppMoneyRouteImport } from './routes/_app/money'
 import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as AppPathRouteImport } from './routes/_app/path'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
-import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as AppWeekRouteImport } from './routes/_app/week'
 import { Route as ApiMonaRouteImport } from './routes/api/mona'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
@@ -85,6 +87,11 @@ const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   path: '/manifest.webmanifest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MonaRoute = MonaRouteImport.update({
+  id: '/mona',
+  path: '/mona',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -103,6 +110,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -125,6 +137,11 @@ const AppAgreementsRoute = AppAgreementsRouteImport.update({
   path: '/agreements',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAskRoute = AppAskRouteImport.update({
+  id: '/ask',
+  path: '/ask',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBankRoute = AppBankRouteImport.update({
   id: '/bank',
   path: '/bank',
@@ -145,6 +162,11 @@ const AppChecklistRoute = AppChecklistRouteImport.update({
   path: '/checklist',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChildSupportRoute = AppChildSupportRouteImport.update({
+  id: '/child-support',
+  path: '/child-support',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCreditRoute = AppCreditRouteImport.update({
   id: '/credit',
   path: '/credit',
@@ -158,11 +180,6 @@ const AppDocumentsRoute = AppDocumentsRouteImport.update({
 const AppHomeRoute = AppHomeRouteImport.update({
   id: '/home',
   path: '/home',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMonaRoute = AppMonaRouteImport.update({
-  id: '/mona',
-  path: '/mona',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMoneyRoute = AppMoneyRouteImport.update({
@@ -188,11 +205,6 @@ const AppPlanRoute = AppPlanRouteImport.update({
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSupportRoute = AppSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWeekRoute = AppWeekRouteImport.update({
@@ -263,28 +275,30 @@ export interface FileRoutesByFullPath {
   '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/mona': typeof MonaRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
   '/afford': typeof AppAffordRoute
   '/agreements': typeof AppAgreementsRoute
+  '/ask': typeof AppAskRoute
   '/bank': typeof AppBankRoute
   '/big-sum': typeof AppBigSumRoute
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
+  '/child-support': typeof AppChildSupportRoute
   '/credit': typeof AppCreditRoute
   '/documents': typeof AppDocumentsRoute
   '/home': typeof AppHomeRoute
-  '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
   '/more': typeof AppMoreRoute
   '/path': typeof AppPathRoute
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
-  '/support': typeof AppSupportRoute
   '/week': typeof AppWeekRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -305,28 +319,30 @@ export interface FileRoutesByTo {
   '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/mona': typeof MonaRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
   '/afford': typeof AppAffordRoute
   '/agreements': typeof AppAgreementsRoute
+  '/ask': typeof AppAskRoute
   '/bank': typeof AppBankRoute
   '/big-sum': typeof AppBigSumRoute
   '/budget': typeof AppBudgetRoute
   '/checklist': typeof AppChecklistRoute
+  '/child-support': typeof AppChildSupportRoute
   '/credit': typeof AppCreditRoute
   '/documents': typeof AppDocumentsRoute
   '/home': typeof AppHomeRoute
-  '/mona': typeof AppMonaRoute
   '/money': typeof AppMoneyRoute
   '/more': typeof AppMoreRoute
   '/path': typeof AppPathRoute
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
-  '/support': typeof AppSupportRoute
   '/week': typeof AppWeekRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -349,28 +365,30 @@ export interface FileRoutesById {
   '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/mona': typeof MonaRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
   '/_app/afford': typeof AppAffordRoute
   '/_app/agreements': typeof AppAgreementsRoute
+  '/_app/ask': typeof AppAskRoute
   '/_app/bank': typeof AppBankRoute
   '/_app/big-sum': typeof AppBigSumRoute
   '/_app/budget': typeof AppBudgetRoute
   '/_app/checklist': typeof AppChecklistRoute
+  '/_app/child-support': typeof AppChildSupportRoute
   '/_app/credit': typeof AppCreditRoute
   '/_app/documents': typeof AppDocumentsRoute
   '/_app/home': typeof AppHomeRoute
-  '/_app/mona': typeof AppMonaRoute
   '/_app/money': typeof AppMoneyRoute
   '/_app/more': typeof AppMoreRoute
   '/_app/path': typeof AppPathRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/profile': typeof AppProfileRoute
-  '/_app/support': typeof AppSupportRoute
   '/_app/week': typeof AppWeekRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -393,28 +411,30 @@ export interface FileRouteTypes {
     | '/helper'
     | '/login'
     | '/manifest.webmanifest'
+    | '/mona'
     | '/onboarding'
     | '/privacy'
     | '/reset-password'
     | '/signup'
+    | '/support'
     | '/terms'
     | '/verify'
     | '/afford'
     | '/agreements'
+    | '/ask'
     | '/bank'
     | '/big-sum'
     | '/budget'
     | '/checklist'
+    | '/child-support'
     | '/credit'
     | '/documents'
     | '/home'
-    | '/mona'
     | '/money'
     | '/more'
     | '/path'
     | '/plan'
     | '/profile'
-    | '/support'
     | '/week'
     | '/api/mona'
     | '/auth/callback'
@@ -435,28 +455,30 @@ export interface FileRouteTypes {
     | '/helper'
     | '/login'
     | '/manifest.webmanifest'
+    | '/mona'
     | '/onboarding'
     | '/privacy'
     | '/reset-password'
     | '/signup'
+    | '/support'
     | '/terms'
     | '/verify'
     | '/afford'
     | '/agreements'
+    | '/ask'
     | '/bank'
     | '/big-sum'
     | '/budget'
     | '/checklist'
+    | '/child-support'
     | '/credit'
     | '/documents'
     | '/home'
-    | '/mona'
     | '/money'
     | '/more'
     | '/path'
     | '/plan'
     | '/profile'
-    | '/support'
     | '/week'
     | '/api/mona'
     | '/auth/callback'
@@ -478,28 +500,30 @@ export interface FileRouteTypes {
     | '/helper'
     | '/login'
     | '/manifest.webmanifest'
+    | '/mona'
     | '/onboarding'
     | '/privacy'
     | '/reset-password'
     | '/signup'
+    | '/support'
     | '/terms'
     | '/verify'
     | '/_app/afford'
     | '/_app/agreements'
+    | '/_app/ask'
     | '/_app/bank'
     | '/_app/big-sum'
     | '/_app/budget'
     | '/_app/checklist'
+    | '/_app/child-support'
     | '/_app/credit'
     | '/_app/documents'
     | '/_app/home'
-    | '/_app/mona'
     | '/_app/money'
     | '/_app/more'
     | '/_app/path'
     | '/_app/plan'
     | '/_app/profile'
-    | '/_app/support'
     | '/_app/week'
     | '/api/mona'
     | '/auth/callback'
@@ -522,10 +546,12 @@ export interface RootRouteChildren {
   HelperRoute: typeof HelperRoute
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
+  MonaRoute: typeof MonaRoute
   OnboardingRoute: typeof OnboardingRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   VerifyRoute: typeof VerifyRoute
   ApiMonaRoute: typeof ApiMonaRoute
@@ -586,6 +612,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mona': {
+      id: '/mona'
+      path: '/mona'
+      fullPath: '/mona'
+      preLoaderRoute: typeof MonaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding': {
       id: '/onboarding'
       path: '/onboarding'
@@ -612,6 +645,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -642,6 +682,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAgreementsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/ask': {
+      id: '/_app/ask'
+      path: '/ask'
+      fullPath: '/ask'
+      preLoaderRoute: typeof AppAskRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/bank': {
       id: '/_app/bank'
       path: '/bank'
@@ -670,6 +717,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChecklistRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/child-support': {
+      id: '/_app/child-support'
+      path: '/child-support'
+      fullPath: '/child-support'
+      preLoaderRoute: typeof AppChildSupportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/credit': {
       id: '/_app/credit'
       path: '/credit'
@@ -689,13 +743,6 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AppHomeRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/mona': {
-      id: '/_app/mona'
-      path: '/mona'
-      fullPath: '/mona'
-      preLoaderRoute: typeof AppMonaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/money': {
@@ -731,13 +778,6 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AppProfileRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/support': {
-      id: '/_app/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof AppSupportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/week': {
@@ -830,20 +870,20 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAffordRoute: typeof AppAffordRoute
   AppAgreementsRoute: typeof AppAgreementsRoute
+  AppAskRoute: typeof AppAskRoute
   AppBankRoute: typeof AppBankRoute
   AppBigSumRoute: typeof AppBigSumRoute
   AppBudgetRoute: typeof AppBudgetRoute
   AppChecklistRoute: typeof AppChecklistRoute
+  AppChildSupportRoute: typeof AppChildSupportRoute
   AppCreditRoute: typeof AppCreditRoute
   AppDocumentsRoute: typeof AppDocumentsRoute
   AppHomeRoute: typeof AppHomeRoute
-  AppMonaRoute: typeof AppMonaRoute
   AppMoneyRoute: typeof AppMoneyRoute
   AppMoreRoute: typeof AppMoreRoute
   AppPathRoute: typeof AppPathRoute
   AppPlanRoute: typeof AppPlanRoute
   AppProfileRoute: typeof AppProfileRoute
-  AppSupportRoute: typeof AppSupportRoute
   AppWeekRoute: typeof AppWeekRoute
   AppGoalsIdRoute: typeof AppGoalsIdRoute
   AppGoalsNewRoute: typeof AppGoalsNewRoute
@@ -856,20 +896,20 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAffordRoute: AppAffordRoute,
   AppAgreementsRoute: AppAgreementsRoute,
+  AppAskRoute: AppAskRoute,
   AppBankRoute: AppBankRoute,
   AppBigSumRoute: AppBigSumRoute,
   AppBudgetRoute: AppBudgetRoute,
   AppChecklistRoute: AppChecklistRoute,
+  AppChildSupportRoute: AppChildSupportRoute,
   AppCreditRoute: AppCreditRoute,
   AppDocumentsRoute: AppDocumentsRoute,
   AppHomeRoute: AppHomeRoute,
-  AppMonaRoute: AppMonaRoute,
   AppMoneyRoute: AppMoneyRoute,
   AppMoreRoute: AppMoreRoute,
   AppPathRoute: AppPathRoute,
   AppPlanRoute: AppPlanRoute,
   AppProfileRoute: AppProfileRoute,
-  AppSupportRoute: AppSupportRoute,
   AppWeekRoute: AppWeekRoute,
   AppGoalsIdRoute: AppGoalsIdRoute,
   AppGoalsNewRoute: AppGoalsNewRoute,
@@ -889,10 +929,12 @@ const rootRouteChildren: RootRouteChildren = {
   HelperRoute: HelperRoute,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
+  MonaRoute: MonaRoute,
   OnboardingRoute: OnboardingRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   VerifyRoute: VerifyRoute,
   ApiMonaRoute: ApiMonaRoute,

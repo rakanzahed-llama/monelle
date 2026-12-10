@@ -3,7 +3,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Icon } from '~/components/Icon'
 import { Alert, Card, Disclaimer, Field, Head, Muted, Pill, Stack, btn, inputCls, parseAmount } from '~/components/ui'
-import { lookAhead, planShortfallMessage, shortfallWarning, spendableBalance, whatIf, type LookAheadWeek, type WhatIfChanges } from '~/lib/finance'
+import { lookAhead, plan, planShortfallMessage, shortfallWarning, spendableBalance, sumMoney, tightReason, whatIf, type IsoDate, type LookAheadWeek, type TightReason, type WhatIfChanges } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { duration, shortDate } from '~/lib/dates'
 import { HELP } from '~/lib/field-help'
@@ -49,16 +49,14 @@ function LookAheadCard() {
   const start = startText.trim() === '' ? 0 : parseAmount(startText)
   const la = lookAhead(h, today, start)
   const lowWeek = la.weeks.find((w) => w.lowest === la.lowest)
+  const why = tightReason(la, h, today)
 
   return (
     <Card data-testid="look-ahead">
       <h2>The next three months</h2>
       <BalanceChart weeks={la.weeks} start={start} />
-      {la.firstShortDate ? (
-        <p className="mt-2.5 text-base" role="status">
-          <b className="font-semibold text-rose">Money looks tight around {shortDate(la.firstShortDate)}.</b> If things go as planned, you could run out of money around then. The lowest it gets: <b className="font-semibold">{fmt(la.lowest)}</b>. Moving a bill’s date, spending a little
-          less that week, or calling the company early can help.
-        </p>
+      {why ? (
+        <TightExplained r={why} allowance={plan(h).flexibleAllowance} today={today} />
       ) : (
         <p className="mt-2.5 text-base">
           <b className="font-semibold">You should have enough for the next three months.</b> At the lowest point, around {shortDate(lowWeek?.start ?? today)}, you’d still have <b className="font-semibold">{fmt(la.lowest)}</b>.
@@ -78,12 +76,83 @@ function LookAheadCard() {
         </summary>
         <ul className="m-0 mt-1 list-none p-0">
           {la.weeks.map((w) => (
-            <WeekRow key={w.start} w={w} open={open === w.start} onToggle={() => setOpen((x) => (x === w.start ? null : w.start))} />
+            <WeekRow key={w.start} w={w} below={la.days.filter((d) => d.date >= w.start && d.date <= w.end && d.balance < 0).map((d) => d.date)} open={open === w.start} onToggle={() => setOpen((x) => (x === w.start ? null : w.start))} />
           ))}
         </ul>
         <Muted className="mt-2 text-[13px]">Tap a week to see what comes in and goes out. Pay and support land on the days they usually arrive, bills on their due days, saving on the 1st, and spending money is spread evenly.</Muted>
       </details>
     </Card>
+  )
+}
+
+/** Why money looks tight, and what she can do, in plain words. */
+function TightExplained({ r, allowance, today }: { r: TightReason; allowance: number; today: IsoDate }) {
+  const next = r.nextIn
+  const nextWhat = next ? (next.kind === 'support' ? 'child support' : next.kind === 'income' ? 'pay' : next.name.toLowerCase()) : null
+  const until = next ? `${nextWhat} arrives on ${shortDate(next.date)}` : shortDate(r.lowestOn)
+  const billTotal = sumMoney(r.bills.map((b) => -b.amount))
+  const names = r.bills.slice(0, 3).map((b) => b.name)
+  const more = r.bills.length - names.length
+  const biggest = r.bills[0]
+  const row = (label: string, amount: string, detail?: string) => (
+    <li className="flex justify-between gap-3 py-1">
+      <span className="min-w-0">
+        {label}
+        {detail && <span className="block text-sm text-soft">{detail}</span>}
+      </span>
+      <span className="flex-none whitespace-nowrap tabular-nums">{amount}</span>
+    </li>
+  )
+  return (
+    <div className="mt-2.5 text-base" role="status" data-testid="tight-explained">
+      <p>
+        <b className="font-semibold text-rose">Money looks tight around {shortDate(r.shortOn)}.</b> If things go as planned, you could be about <b className="font-semibold">{fmt(r.shortBy)}</b> short {next ? `just before ${until}` : `around ${until}`}.
+      </p>
+      <h3 className="mt-3 text-[13px] font-bold tracking-[0.03em] text-soft uppercase">Why this happens</h3>
+      {r.timing ? (
+        <>
+          <p className="mt-1">
+            Your plan adds up over the month. The problem is timing. {r.from === today ? 'From today' : `From ${shortDate(r.from)}`} until {until}:
+          </p>
+          <ul className="m-0 mt-1 list-none rounded-[18px] bg-warm px-3.5 py-1.5 text-[15px]">
+            {row('You have', fmt(r.startAmount))}
+            {billTotal > 0 && row('Bills', `−${fmt(billTotal)}`, `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`)}
+            {r.saving > 0 && row('Moving to savings', `−${fmt(r.saving)}`)}
+            {row('Everyday spending', `−${fmt(r.everyday)}`, 'Groceries, transport and spending money, at your usual pace')}
+            <li className="flex justify-between gap-3 border-t border-line py-1 font-semibold">
+              <span>Short by</span>
+              <span className="whitespace-nowrap tabular-nums text-rose">{fmt(r.shortBy)}</span>
+            </li>
+          </ul>
+          {r.months > 1 && <p className="mt-2 text-[15px] text-soft">The same thing happens just before your money comes in, in later months too.</p>}
+        </>
+      ) : (
+        <p className="mt-1">Your plan is {fmt(-allowance)} short each month. More goes out than comes in, so your money gets a little lower each month.</p>
+      )}
+      <h3 className="mt-3 text-[13px] font-bold tracking-[0.03em] text-soft uppercase">What can help</h3>
+      <ul className="m-0 mt-1 list-disc space-y-1 pl-5">
+        {r.timing ? (
+          <>
+            <li>
+              Spend about <b className="font-semibold">{fmt(r.perWeekLess)}</b> less a week until {shortDate(r.lowestOn)}.
+            </li>
+            <li>Or have about {fmt(Math.ceil(r.shortBy / 10) * 10)} more in your everyday account by {shortDate(r.shortOn)}. If you have savings, you could move some back.</li>
+            {biggest && next?.kind === 'income' && (
+              <li>
+                Ask to move the due date for {biggest.name} to just after {shortDate(next.date)}. Many companies will do this if you call them.
+              </li>
+            )}
+            {next?.kind === 'support' && <li>This counts on child support arriving on {shortDate(next.date)}. If it’s late, things could be tighter.</li>}
+          </>
+        ) : (
+          <>
+            <li>Lowering what you save for now is a fine first step. Open Goals and tap a goal to change its amount.</li>
+            <li>Open My month to look at your bills and spending amounts.</li>
+            <li>Try a change in What if below to see what would make it add up.</li>
+          </>
+        )}
+      </ul>
+    </div>
   )
 }
 
@@ -119,7 +188,10 @@ function BalanceChart({ weeks, start }: { weeks: LookAheadWeek[]; start: number 
   )
 }
 
-function WeekRow({ w, open, onToggle }: { w: LookAheadWeek; open: boolean; onToggle: () => void }) {
+function WeekRow({ w, below, open, onToggle }: { w: LookAheadWeek; below: IsoDate[]; open: boolean; onToggle: () => void }) {
+  const first = below[0]
+  const last = below.at(-1)
+  const belowText = !first || !last ? null : first === last ? `Below $0 on ${shortDate(first)}` : last === w.end ? `Below $0 from ${shortDate(first)}` : `Below $0 from ${shortDate(first)} to ${shortDate(last)}`
   const out = w.bills + w.everyday + w.saving
   return (
     <li className="border-t border-line first:border-t-0">
@@ -131,6 +203,7 @@ function WeekRow({ w, open, onToggle }: { w: LookAheadWeek; open: boolean; onTog
           <span className="block text-sm text-soft">
             {w.moneyIn > 0 ? `In ${fmt(w.moneyIn)} · ` : ''}Out {fmt(out)}
           </span>
+          {belowText && <span className="block text-sm text-rose">{belowText}</span>}
         </span>
         <span className={`flex-none text-right font-semibold tabular-nums ${w.endBalance < 0 ? 'text-rose' : ''}`}>{fmt(w.endBalance)}</span>
       </button>
@@ -286,7 +359,7 @@ function WhatIfCard() {
       {any && (
         <div className="grid grid-cols-2 gap-2">
           <Link
-            to="/mona"
+            to="/ask"
             state={{ ask: `I’m thinking through a change: ${describe(changes, bills.find((b) => b.id === billId)?.name)}. My spending money would go from ${fmt(r.before.plan.flexibleAllowance)} to ${fmt(r.after.plan.flexibleAllowance)} a month. Can you help me think it through?` }}
             className={btn('ghost', 'sm')}
           >

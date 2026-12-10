@@ -53,9 +53,16 @@ test.describe('Ask Monelle', () => {
     if (userId) await admin.auth.admin.deleteUser(userId)
   })
 
-  test('the page greets her, with suggested prompts above the input', async ({ page }) => {
+  test('the old /mona address still opens Ask Monelle, at /ask', async ({ page }) => {
     await signIn(page, email, password)
     await page.goto('/mona')
+    await expect(page).toHaveURL(/\/ask$/)
+    await expect(page.getByRole('heading', { name: 'Ask Monelle' })).toBeVisible()
+  })
+
+  test('the page greets her, with suggested prompts above the input', async ({ page }) => {
+    await signIn(page, email, password)
+    await page.goto('/ask')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
     await expect(page.getByText('Hi Cleo. Ask me about your money in your own words')).toBeVisible()
     await expect(page.getByRole('button', { name: 'How much can I spend this week?' })).toBeVisible()
@@ -75,7 +82,7 @@ test.describe('Ask Monelle', () => {
     if (t.error) throw t.error
 
     await signIn(page, email, password)
-    await page.goto('/mona')
+    await page.goto('/ask')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
     // A new sign-in starts fresh, so open the saved conversation from the list.
     await page.getByRole('button', { name: 'Past conversations' }).click()
@@ -103,7 +110,7 @@ test.describe('Ask Monelle', () => {
     test.skip(!LIVE || info.project.name !== 'desktop', 'Calls the Anthropic API: set MONA_LIVE_AI=1 (runs on desktop only)')
     test.setTimeout(180_000)
     await signIn(page, email, password)
-    await page.goto('/mona')
+    await page.goto('/ask')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
 
     await page.getByLabel('Message Monelle').fill('How much do I have left to spend this month?')

@@ -8,6 +8,8 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import {
+  monthEnd,
+  overspendCauses,
   affordCheck,
   daysLeftInMonth,
   emergencyFund,
@@ -25,6 +27,7 @@ import {
   childCostLedger,
   lookAhead,
   whatIf,
+  tightReason,
   readyBy,
   weeklyToMonthly,
   type WhatIfChanges,
@@ -69,6 +72,17 @@ export const TOOLS: Tool[] = [
       properties: { limit: { type: 'integer', minimum: 1, maximum: 30, description: 'How many to return (default 10).' } },
       additionalProperties: false,
       required: [],
+    },
+  },
+  {
+    name: 'get_month_spending',
+    description:
+      'One month of her spending, this month or one of the last three: her spending money for that month and how much counted against it, each type of spending with its limit and what was spent, which went over and by how much (extra spent on essentials comes out of spending money), and the biggest payments. Use it for "where did my money go", "why did it run low" or anything about a past month. Limits are her current ones.',
+    input_schema: {
+      type: 'object',
+      properties: { month: { type: 'string', description: 'YYYY-MM, e.g. 2026-11. This month or up to three months back.' } },
+      additionalProperties: false,
+      required: ['month'],
     },
   },
   {
@@ -539,6 +553,7 @@ const AddGoal = z.object({
   kind: z.enum(['feeling_safe', 'home', 'kids', 'freedom', 'future', 'other']).optional(),
 })
 const Recent = z.object({ limit: z.number().int().min(1).max(30).optional() })
+const MonthArg = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'month must be YYYY-MM') })
 
 export class ToolInputError extends Error {}
 
@@ -643,6 +658,40 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         })),
       }
     }
+    case 'get_month_spending': {
+      const { month } = parse(MonthArg, input)
+      const first = `${month}-01` as IsoDate
+      const thisMonth = monthStart(today)
+      // fetchHousehold loads this month and the three before it.
+      const oldest = monthStart(addDays(monthStart(addDays(monthStart(addDays(thisMonth, -1)), -1)), -1))
+      if (first > thisMonth) throw new ToolInputError('That month hasn’t happened yet.')
+      if (first < oldest) throw new ToolInputError(`Monelle can only look back to ${oldest.slice(0, 7)}.`)
+      const isNow = first === thisMonth
+      const rows = (isNow ? d.transactions : d.recentTransactions).filter((t) => t.spent_on.startsWith(month))
+      const hm = { ...h, transactions: rows.map((t) => ({ id: t.id, categoryId: t.category_id, amount: t.amount, spentOn: t.spent_on as IsoDate })) }
+      const asOf = isNow ? today : monthEnd(first)
+      const s = monthSpending(hm, asOf)
+      const causes = overspendCauses(hm, asOf, 5)
+      const biggest = [...rows].sort((a, b) => b.amount - a.amount || b.spent_on.localeCompare(a.spent_on)).slice(0, 5)
+      return {
+        result: {
+          month,
+          finished: !isNow,
+          spending_money: s.plan.flexibleAllowance,
+          counted_against_spending_money: s.flexibleSpent,
+          spending_money_left: s.leftThisMonth,
+          total_recorded: sumMoney(rows.map((t) => t.amount)),
+          payments_recorded: rows.length,
+          by_type: s.categories
+            .filter((c) => c.bucket !== 'fixed' || c.spent > 0)
+            .map((c) => ({ name: catName(c.categoryId), kind: c.bucket, limit: c.limit, spent: c.spent }))
+            .sort((a, b) => b.spent - a.spent),
+          went_over: causes.categories.map((c) => ({ name: catName(c.categoryId), kind: c.bucket, over_by: c.overBy, note: c.bucket === 'variable' ? 'The extra came out of spending money.' : undefined })),
+          biggest_payments: biggest.map((t) => ({ date: t.spent_on, amount: t.amount, for: catName(t.category_id), note: t.note })),
+          ...(rows.length === 0 ? { note: 'Nothing was recorded that month.' } : {}),
+        },
+      }
+    }
     case 'list_bills':
       return { result: upcoming(h, today, 35).map((b) => ({ kind: b.kind, name: b.name, amount: b.amount, date: b.date, days_away: b.daysAway, owner: b.owner })) }
     case 'list_arrangements': {
@@ -743,6 +792,26 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           starting_from: la.startBalance,
           starting_from_is: a.start_balance === undefined ? 'Her own everyday accounts on What’s mine' : 'The amount she gave',
           first_day_money_could_run_out: la.firstShortDate,
+          ...(() => {
+            const r = tightReason(la, h, today)
+            return r
+              ? {
+                  why_tight: {
+                    short_by: r.shortBy,
+                    lowest_on: r.lowestOn,
+                    is_timing: r.timing,
+                    note: r.timing ? 'Her plan adds up over the month; money goes out before the next money in arrives.' : 'Her plan is short each month: more goes out than comes in.',
+                    goes_out_from: r.from,
+                    bills: r.bills.map((b) => ({ name: b.name, amount: -b.amount, date: b.date })),
+                    saving: r.saving,
+                    everyday_spending: r.everyday,
+                    next_money_in: r.nextIn ? { name: r.nextIn.name, amount: r.nextIn.amount, date: r.nextIn.date, is_support: r.nextIn.kind === 'support' } : null,
+                    months_affected: r.months,
+                    spend_less_each_week_to_cover_it: r.perWeekLess,
+                  },
+                }
+              : {}
+          })(),
           lowest_point: la.lowest,
           weeks: la.weeks.map((w) => ({ from: w.start, to: w.end, money_in: w.moneyIn, bills: w.bills, everyday_spending: w.everyday, saving: w.saving, balance_at_end: w.endBalance, tight: w.tight })),
         },

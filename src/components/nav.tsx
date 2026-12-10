@@ -6,7 +6,7 @@ import { leaveDemo } from '~/lib/demo'
 import { useIsDemo } from '~/lib/household'
 import { signOut } from '~/lib/sign-out'
 
-export type NavTo = '/home' | '/budget' | '/mona' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/support' | '/agreements' | '/path' | '/week' | '/big-sum' | '/learn' | '/credit' | '/profile'
+export type NavTo = '/home' | '/budget' | '/ask' | '/goals' | '/more' | '/bank' | '/plan' | '/documents' | '/money' | '/child-support' | '/agreements' | '/path' | '/week' | '/big-sum' | '/learn' | '/credit' | '/profile'
 
 export interface NavItem {
   to: NavTo
@@ -23,7 +23,7 @@ export interface NavItem {
 export const MAIN: NavItem[] = [
   { to: '/home', icon: 'home', label: 'Home' },
   { to: '/budget', icon: 'month', label: 'My month' },
-  { to: '/mona', icon: 'mona', label: 'Ask Monelle' },
+  { to: '/ask', icon: 'mona', label: 'Ask Monelle' },
   { to: '/goals', icon: 'goals', label: 'Goals' },
 ]
 
@@ -36,7 +36,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/bank', icon: 'payments', label: 'Payments from your bank', count: true },
       { to: '/money', icon: 'mine', label: 'What’s mine' },
       { to: '/big-sum', icon: 'sprout', label: 'A big sum (settlement, insurance)' },
-      { to: '/support', icon: 'support', label: 'Child support' },
+      { to: '/child-support', icon: 'support', label: 'Child support' },
       { to: '/agreements', icon: 'shared', label: 'Costs shared with your former partner' },
       { to: '/plan', icon: 'plan', label: 'Plan ahead (the next 3 months)' },
       { to: '/documents', icon: 'documents', label: 'Documents', plus: true },
@@ -65,7 +65,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
 export const MORE_PATHS = ['/more', ...new Set(MORE_GROUPS.flatMap((g) => g.items.map((i) => i.to)))]
 
 /** In discreet mode Ask Monelle is called "Assistant". */
-export const navLabel = (item: NavItem, discreet: boolean) => (discreet && item.to === '/mona' ? 'Assistant' : item.label)
+export const navLabel = (item: NavItem, discreet: boolean) => (discreet && item.to === '/ask' ? 'Assistant' : item.label)
 
 export function CountBadge({ n }: { n: number }) {
   return <span className="flex-none rounded-full bg-peach px-2.5 py-1 text-xs leading-none font-bold text-amber">{n}</span>

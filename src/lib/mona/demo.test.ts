@@ -95,6 +95,34 @@ describe('demo Monelle', () => {
     expect(JSON.stringify(d)).toBe(before)
   })
 
+  it('gives options, not just the record, when support is behind', () => {
+    const t = ask('My support payments are behind. What are my options?').text
+    expect(t).toMatch(/unpaid so far/)
+    expect(t).toMatch(/child support agency/)
+    expect(t).toMatch(/legal aid/)
+    expect(t).toMatch(/Payment history \(PDF\)/)
+    expect(t).not.toMatch(/\b(he|him|his|she|her|ex)\b|!/i)
+  })
+
+  it('answers every question the app’s own buttons ask', () => {
+    const qs = {
+      low: ask('My spending money for November ran low. Can you help me see why?').text,
+      word: ask('Can you explain a money word for me in plain language?').text,
+      arrears: ask('What does arrears mean?').text,
+      change: ask('I’m thinking through a change: rent goes up to $1,050. My spending money would go from $700 to $550 a month. Can you help me think it through?').text,
+      agreed: ask('My former partner agreed to pay Joint credit card minimum, but no payment shows this month. What should I do?').text,
+    }
+    expect(qs.low).toMatch(/Your spending money for November is \*\*\$700\*\*/)
+    expect(ask('My spending money ran low last month. Can you help me see why?').text).toMatch(/Your spending money for October was \*\*\$700\*\*, and \$[\d,.]+ counted against it/)
+    expect(qs.low).toMatch(/Where it went:/)
+    expect(qs.word).toMatch(/Which word\?/)
+    expect(qs.arrears).toMatch(/^\*\*Arrears\*\*/i)
+    expect(ask('What does compound interest mean?').text).toMatch(/^\*\*Compound interest\*\*/)
+    expect(qs.change).toMatch(/go down by \*\*\$150\*\* a month/)
+    expect(qs.agreed).toMatch(/written reminder/)
+    for (const t of Object.values(qs)) expect(t).not.toMatch(/\b(he|him|his|she|her|ex)\b|!/i)
+  })
+
   it('says what it can do otherwise', () => {
     expect(ask('Tell me a joke').text).toContain('Create an account')
   })

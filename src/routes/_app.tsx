@@ -119,7 +119,7 @@ function AppLayout() {
         className="fixed inset-x-4 bottom-[calc(18px+env(safe-area-inset-bottom))] z-20 flex h-[68px] items-center justify-around rounded-[34px] bg-card px-1.5 shadow-bar md:hidden"
       >
         {MAIN.map((item) =>
-          item.to === '/mona' ? (
+          item.to === '/ask' ? (
             <Link
               key={item.to}
               to={item.to}

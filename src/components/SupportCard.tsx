@@ -68,7 +68,7 @@ export function SupportCard({ data, today }: { data: HouseholdData; today: IsoDa
               <h2 className={`text-[13px] font-bold tracking-[0.03em] uppercase ${waiting ? 'text-amber' : 'text-soft'}`} style={{ fontFamily: 'inherit' }}>
                 {s.name}
               </h2>
-              <Link to="/support" className={`inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold ${waiting ? 'text-amber' : ''}`}>
+              <Link to="/child-support" className={`inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold ${waiting ? 'text-amber' : ''}`}>
                 See all
                 <Icon name="chevron" size={14} strokeWidth={2} />
               </Link>
@@ -110,7 +110,7 @@ export function SupportCard({ data, today }: { data: HouseholdData; today: IsoDa
                 <button type="button" className={btn('solid', 'sm', 'px-2')} onClick={arrived}>
                   It’s arrived
                 </button>
-                <Link to="/mona" state={{ ask: 'My support payment hasn’t arrived this month. What should I do?' }} className={btn('plain', 'sm', 'px-2 !text-amber shadow-none')}>
+                <Link to="/ask" state={{ ask: 'My support payment hasn’t arrived this month. What should I do?' }} className={btn('plain', 'sm', 'px-2 !text-amber shadow-none')}>
                   Ask what to do
                 </Link>
               </div>

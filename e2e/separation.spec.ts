@@ -104,7 +104,9 @@ test.describe('arrangements, support record, child costs, safety and Monelle Plu
     await expect(arrangements).toContainText('Agreed at mediation')
 
     // Support: last month unrecorded, this month due today; today's 580 deposit matches.
+    // The old /support address still opens it.
     await page.goto('/support')
+    await expect(page).toHaveURL(/\/child-support$/)
     await ready(page)
     const support = page.getByTestId('support-record')
     await expect(support).toContainText('$580 arrived on')
@@ -164,7 +166,7 @@ test.describe('arrangements, support record, child costs, safety and Monelle Plu
     await signIn(page)
     for (const [path, button, name] of [
       ['/money', 'Summary for my lawyer (PDF)', `financial-summary-${TODAY}.pdf`],
-      ['/support', 'Payment history (PDF)', `support-payment-history-${TODAY}.pdf`],
+      ['/child-support', 'Payment history (PDF)', `support-payment-history-${TODAY}.pdf`],
     ] as const) {
       await page.goto(path)
       await ready(page)

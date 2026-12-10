@@ -69,7 +69,7 @@ Shadows: cards use `0 10px 30px -20px rgba(120, 80, 50, 0.4)`; the tab bar uses 
 | M-Month | `/budget` | Tab label "My month". Keep the URL or redirect |
 | M-Spend | "Add spending" sheet | Bottom sheet, category chips, shows the effect before saving |
 | M-Afford | `/afford` | Opened from Home buttons and Monelle, not a tab |
-| M-Mona | `/mona` | Confirmation card style; questions-left line (section 5) |
+| M-Mona | `/ask` | Confirmation card style; questions-left line (section 5) |
 | M-Week | `/week` (new) | Sunday check-in, section 4.4 |
 | M-Goals | `/goals` | Goals tab, section 4.2 |
 | M-Goal | `/goals/$id` (new) | Goal page |
@@ -78,7 +78,7 @@ Shadows: cards use `0 10px 30px -20px rgba(120, 80, 50, 0.4)`; the tab bar uses 
 | M-Steady | shown once | Stage-complete screen, section 4.3 |
 | M-Review | `/bank` | Title "New payments" |
 | M-Mine | `/money` | Title "What's mine" |
-| M-Support | `/support` (new) | Support record, moved out of `/money` |
+| M-Support | `/child-support` (new) | Support record, moved out of `/money` |
 | M-Shared | `/agreements` (new) | Shared child costs + arrangements, moved out of `/money` |
 | M-Ahead | `/plan` | Free now |
 | M-Docs | `/documents` | Plus |

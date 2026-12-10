@@ -5,7 +5,7 @@ import { Card, Head, Stack } from '~/components/ui'
 import { formatMoney as fmt } from '~/lib/format'
 import { ordinal } from '~/lib/dates'
 
-export const Route = createFileRoute('/_app/support')({
+export const Route = createFileRoute('/_app/child-support')({
   head: () => ({ meta: [{ title: 'Child support · Monelle' }] }),
   component: Support,
 })

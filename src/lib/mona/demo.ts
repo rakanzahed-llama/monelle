@@ -9,6 +9,7 @@ import { affordCheck, daysLeftInMonth, type IsoDate } from '../finance'
 import { formatMoney as fmt } from '../format'
 import { duration, inDays, monthName, ordinal, shortDate } from '../dates'
 import { toHousehold, type HouseholdData } from '../household-data'
+import { GLOSSARY } from '../glossary'
 import { runTool, type Proposal } from './tools'
 
 export interface DemoReply {
@@ -38,6 +39,69 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
 
   const asking = /\?|^(has|have|did|does|do|is|was|were|when|which|what|how|will|can)\b/.test(s.trim())
   const fp = /former partner|\bhe\b|\bshe\b|\bthey\b|\bex\b|kids'? (dad|mom|father|mother)/.test(s)
+
+  // A money word
+  if (/money word|explain|what does .+ mean|what.s an? .+\?|meaning of/.test(s)) {
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
+    const q = norm(s)
+    const names = (g: (typeof GLOSSARY)[number]) => [g.term, g.term.replace(/\s*\(.*\)/, ''), ...(g.aka ?? [])].map(norm).filter(Boolean)
+    // The longest name that appears, so "compound interest" wins over "interest".
+    const term = GLOSSARY.flatMap((g) => names(g).filter((w) => new RegExp(`\\b${w}\\b`).test(q)).map((w) => ({ g, w })))
+      .sort((a, b) => b.w.length - a.w.length)[0]?.g
+    if (term) return { text: `**${term.term}**: ${term.meaning}${term.example ? `\n\nFor example: ${term.example}` : ''}\n\nYou can find more words under More, then Learn, then Words explained.` }
+    if (/money word|explain/.test(s))
+      return { text: 'Of course. Which word? For example arrears, interest rate or net worth. Type it and I’ll explain it in plain words.\n\nYou can also open More, then Learn, then Words explained.' }
+  }
+
+  // Thinking through a change from What if
+  if (/thinking through a change/.test(s)) {
+    const fromTo = /from \$?([\d,.]+) to (-?)\$?([\d,.]+)/.exec(s)
+    const num = (x: string) => parseFloat(x.replace(/,/g, ''))
+    if (fromTo) {
+      const before = num(fromTo[1]!)
+      const after = (fromTo[2] ? -1 : 1) * num(fromTo[3]!)
+      const diff = Math.round((after - before) * 100) / 100
+      const biggest = tool<{ name: string; bucket: string; spent: number }[]>('list_budgets')
+        .filter((c) => c.bucket === 'flexible')
+        .sort((a, b) => b.spent - a.spent)[0]
+      if (after < 0)
+        return {
+          text: `That’s a big change, and it’s good to look at it before it happens. Your plan would be **${fmt(-after)}** short each month.\n\nSome things to think about:\n\n- Which bills could go down, even for a while\n- Pausing what you add to your goals until things settle\n- Whether you can get help with costs, such as benefits or a payment plan\n\nGeneral information, not financial advice.`,
+        }
+      if (diff < 0)
+        return {
+          text: `Your spending money would go down by **${fmt(-diff)}** a month, about ${fmt((-diff * 12) / 52)} a week. Bills, groceries, transport and saving would still be covered.\n\nSome things to think about:\n\n${biggest && biggest.spent > 0 ? `- ${biggest.name} is where most of your spending money goes now (${fmt(biggest.spent)} so far this month)\n` : ''}- If it’s only for a while, you could add less to one goal until it passes\n- Try it for a week and see how it feels\n\nGeneral information, not financial advice.`,
+        }
+      return { text: `Your spending money would go up by **${fmt(diff)}** a month. If you can, putting some of it toward your safety cushion makes the next surprise easier.\n\nGeneral information, not financial advice.` }
+    }
+  }
+
+  // Why spending money ran low (this month, or a month she names)
+  if (/ran low|run low|ran out|running low|see why|where did .*money go|overspent/.test(s)) {
+    const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+    const named = MONTHS.findIndex((m) => s.includes(m))
+    const [ty, tm] = today.split('-').map(Number) as [number, number]
+    const ym = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
+    const month = /last month/.test(s) ? (tm === 1 ? ym(ty - 1, 12) : ym(ty, tm - 1)) : named >= 0 ? (named + 1 > tm ? ym(ty - 1, named + 1) : ym(ty, named + 1)) : ym(ty, tm)
+    type M = { finished: boolean; spending_money: number; counted_against_spending_money: number; by_type: { name: string; kind: string; limit: number; spent: number }[]; went_over: { name: string; kind: string; over_by: number }[] }
+    let m: M
+    try {
+      m = tool<M>('get_month_spending', { month })
+    } catch {
+      return { text: 'I can look back three months. Which month do you mean?' }
+    }
+    const label = monthName(`${month}-01`)
+    const top = m.by_type.filter((c) => c.kind === 'flexible' && c.spent > 0).slice(0, 3)
+    const over = m.went_over.filter((c) => c.kind === 'variable')
+    const used = m.counted_against_spending_money
+    return {
+      text:
+        `That happens, and looking at it is the hard part. Your spending money for ${label} ${m.finished ? 'was' : 'is'} **${fmt(Math.max(0, m.spending_money))}**, and ${fmt(used)} ${m.finished ? 'counted' : 'has counted'} against it.\n\n` +
+        (top.length ? `Where it went:\n\n${top.map((c) => `- ${c.name}: ${fmt(c.spent)} of ${fmt(c.limit)}`).join('\n')}` : 'Not much was recorded that month.') +
+        (over.length ? `\n\n${over.map((c) => `${c.name} went ${fmt(c.over_by)} over`).join(', ')}, and that came out of spending money too.` : '') +
+        (top[0] ? `\n\nOne small step: keep an eye on ${top[0].name.toLowerCase()} for the next week. You can see each week on My month.` : ''),
+    }
+  }
 
   // What if
   if (/what if|what happens if|what would happen/.test(s)) {
@@ -102,7 +166,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
           ? `Yes, a payment shows for **${a.what}** this month.`
           : state === 'Not due yet'
             ? `**${a.what}** isn’t due until ${shortDate(a.due_date!)}, so nothing shows yet. Monelle only sees what’s recorded here. If it’s been paid, tell me “My former partner paid the ${a.what.toLowerCase()}” and I’ll mark it.`
-            : `No payment shows for **${a.what}** this month. Monelle only sees what’s recorded here, so check your bank app or the company’s website. If it has been paid, open More, then Costs shared with your former partner, and tap It’s paid.`,
+            : `No payment shows for **${a.what}** this month. Monelle only sees what’s recorded here, so first check your bank app or the company’s website.\n\n- If it has been paid, tell me “My former partner paid it” and I’ll mark it.\n- If it hasn’t, send your former partner a short, polite written reminder and keep a copy.\n- If it keeps happening, a family lawyer or legal aid can explain your options.\n\nGeneral information, not legal advice.`,
     }
   }
 
@@ -139,6 +203,23 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
       const none = /didn.t come|never came|missed|nothing/.test(s)
       const { proposal } = runTool('record_support_payment', { amount_arrived: none ? 0 : amount || hist.expected_each_month }, d, today, newId)
       return { text: none ? 'I’m sorry. Here’s the record for this month. Tap Confirm and it’s saved, so you have it if you need it later.' : 'Thank you. Here’s this month’s payment. Tap Confirm if it’s right.', proposal }
+    }
+  }
+
+  // Support is behind: what she can do
+  if (/support/.test(s) && /option|what can i do|what should i do|what do i do|help/.test(s) && /behind|late|short|owe|unpaid|missed|not paying|stopped/.test(s)) {
+    const hist = tool<{ unpaid_to_date: number; months_not_recorded: number }[]>('get_support_history')[0]
+    if (hist) {
+      const unrecorded = hist.months_not_recorded ? ` ${hist.months_not_recorded === 1 ? 'One past month isn’t' : `${hist.months_not_recorded} past months aren’t`} recorded yet, so it isn’t counted.` : ''
+      return {
+        text:
+          `I’m sorry, that’s a lot to carry. Your record shows **${fmt(hist.unpaid_to_date)}** unpaid so far.${unrecorded}\n\nSome options, one step at a time:\n\n` +
+          `- Keep recording each month. Open More, then Child support, and tap a month to record it. Tap Payment history (PDF) to get a copy you can share.\n` +
+          `- Send your former partner a short, polite written reminder, and keep a copy.\n` +
+          `- If there’s a court order or written agreement, a child support agency can often help collect it, usually for free. In the US, that’s your state’s child support office.\n` +
+          `- A family lawyer or legal aid service can explain your options.\n\n` +
+          `General information, not legal advice.`,
+      }
     }
   }
 

@@ -146,7 +146,7 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
                 </button>
               </p>
               {sum.arrears > 0 && (
-                <Link to="/mona" state={{ ask: 'My support payments are behind. What are my options?' }} className={btn('ghost', 'sm', 'mt-3')}>
+                <Link to="/ask" state={{ ask: 'My support payments are behind. What are my options?' }} className={btn('ghost', 'sm', 'mt-3')}>
                   What can I do?
                 </Link>
               )}

@@ -256,7 +256,7 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
                   <button type="button" className={smallLink} onClick={() => edit(d)} aria-label={`Edit ${d.title}`}>
                     Edit
                   </button>
-                  <Link to="/mona" state={{ ask: `Please read my document “${d.title}” and tell me in plain words what it says.` }} className={smallLink}>
+                  <Link to="/ask" state={{ ask: `Please read my document “${d.title}” and tell me in plain words what it says.` }} className={smallLink}>
                     Ask Monelle about it
                   </Link>
                   <button type="button" className={`${smallLink} !text-rose`} onClick={() => setDeleting(d)} aria-label={`Delete ${d.title}`}>

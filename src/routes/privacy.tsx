@@ -34,6 +34,10 @@ function Privacy() {
           <b>Bank statements you upload:</b> the transactions in the file. Monelle never asks for or stores your bank password.
         </li>
         <li>
+          <b>Connected bank (Monelle Plus):</b> if you tap Connect your bank, your bank’s name, your account names and the last 4 digits of each account number, and your payments, which wait for you to check. Plaid gives us a key that lets us fetch new payments. The key is stored
+          separately and only our server can use it. We never see your bank password, and we can’t move money.
+        </li>
+        <li>
           <b>Ask Monelle:</b> your conversations, so you can come back to them, and a usage log (amount of text and cost, not content) for fair-use limits.
         </li>
         <li>
@@ -62,6 +66,10 @@ function Privacy() {
         <li>
           <b>Anthropic</b>: provides the AI behind Ask Monelle. When you ask a question, your message and the numbers needed to answer it are sent to Anthropic. If you ask about one of your documents, that document is sent too, for that answer only. Under its commercial terms, Anthropic doesn’t use this
           information to train its models. [Confirm current terms and data retention before launch.]
+        </li>
+        <li>
+          <b>Plaid</b>: connects your bank, if you choose to with Monelle Plus. Many banking apps use it. You sign in to your bank on Plaid’s secure screen, not in Monelle. Plaid then sends us your accounts and payments. You can disconnect at any time, and “Delete my
+          data” disconnects your bank too. Plaid’s own privacy policy is at plaid.com/legal.
         </li>
         <li>
           <b>Your device’s push service</b> (Apple, Google or Mozilla) carries reminders, if you turn them on. Reminders never contain amounts, names or details.

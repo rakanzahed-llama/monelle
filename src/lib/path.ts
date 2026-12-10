@@ -57,12 +57,12 @@ export const STEP_TODO: Record<JourneyStep['key'], string> = {
 }
 
 /** Where each step's next action is. */
-export const STEP_LINK: Record<JourneyStep['key'], '/budget' | '/money' | '/goals' | '/support' | '/credit' | '/goals/new'> = {
+export const STEP_LINK: Record<JourneyStep['key'], '/budget' | '/money' | '/goals' | '/child-support' | '/credit' | '/goals/new'> = {
   bills_covered: '/budget',
   own_account: '/money',
   one_month: '/money',
   own_and_owe: '/money',
-  support_record: '/support',
+  support_record: '/child-support',
   credit_check: '/credit',
   full_cushion: '/goals',
   first_goal: '/goals',

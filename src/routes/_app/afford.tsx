@@ -130,7 +130,7 @@ function Afford() {
             I bought it
           </button>
           <Link
-            to="/mona"
+            to="/ask"
             state={amount > 0 ? { ask: `I’m thinking of spending ${fmt(amount)} on ${what.trim() ? what.trim() : cat.name.toLowerCase()}. Is that wise right now?` } : undefined}
             className={btn('plain', 'md', 'px-2')}
           >

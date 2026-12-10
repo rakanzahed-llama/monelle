@@ -50,7 +50,10 @@ function household(): HouseholdData {
     arrangementPayments: [],
     bigSums: [],
     contributions: [],
-    recentTransactions: [],
+    recentTransactions: [
+      { id: 'r1', user_id: U, category_id: 'dine', amount: 150, spent_on: '2026-10-20', note: 'Birthday dinner', payment_method: null, source: 'manual', created_at: '' },
+      { id: 'r2', user_id: U, category_id: 'dine', amount: 60, spent_on: '2026-10-03', note: null, payment_method: null, source: 'manual', created_at: '' },
+    ],
     checklistDone: [],
     bankItems: [],
     bankRules: [],
@@ -63,7 +66,7 @@ const run = (name: string, input: unknown = {}) => runTool(name, input, househol
 
 describe('Ask Monelle tools', () => {
   it('defines the read, document and write tools, in a fixed order', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_arrangements', 'check_afford', 'list_accounts_and_debts', 'get_support_history', 'get_child_costs', 'get_plan_ahead', 'what_if', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'record_support_payment', 'add_to_goal', 'add_child_cost', 'mark_arrangement_paid', 'include_bank_payment', 'skip_bank_payment', 'update_balance', 'add_bill', 'add_goal', 'add_spending', 'set_budget'])
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'get_month_spending', 'list_bills', 'list_arrangements', 'check_afford', 'list_accounts_and_debts', 'get_support_history', 'get_child_costs', 'get_plan_ahead', 'what_if', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'record_support_payment', 'add_to_goal', 'add_child_cost', 'mark_arrangement_paid', 'include_bank_payment', 'skip_bank_payment', 'update_balance', 'add_bill', 'add_goal', 'add_spending', 'set_budget'])
   })
 
   it('reads the overview through finance.ts, keeping joint items out of her net position', () => {
@@ -107,6 +110,19 @@ describe('Ask Monelle tools', () => {
     const b = run('list_budgets').result as { id: string; spent: number; left: number }[]
     expect(b.find((x) => x.id === 'dine')).toMatchObject({ spent: 80, left: 100 })
     expect(run('list_recent_spending', { limit: 5 }).result).toEqual([{ date: '2026-11-17', amount: 80, category: 'Dining out', note: 'Pizza', from_bank: false }])
+  })
+
+  it('reads a past month of spending, with what went over', () => {
+    const r = run('get_month_spending', { month: '2026-10' }).result as Record<string, unknown>
+    expect(r).toMatchObject({ month: '2026-10', finished: true, total_recorded: 210, payments_recorded: 2, counted_against_spending_money: 210 })
+    expect(r.went_over).toEqual([{ name: 'Dining out', kind: 'flexible', over_by: 30, note: undefined }])
+    expect((r.biggest_payments as { amount: number }[]).map((p) => p.amount)).toEqual([150, 60])
+    // This month uses this month's spending only.
+    expect(run('get_month_spending', { month: '2026-11' }).result).toMatchObject({ finished: false, total_recorded: 80 })
+    expect(run('get_month_spending', { month: '2026-08' }).result).toMatchObject({ payments_recorded: 0, note: 'Nothing was recorded that month.' })
+    expect(() => run('get_month_spending', { month: '2026-07' })).toThrow(ToolInputError)
+    expect(() => run('get_month_spending', { month: '2026-12' })).toThrow(ToolInputError)
+    expect(() => run('get_month_spending', { month: 'November' })).toThrow(ToolInputError)
   })
 
   it('add_spending only proposes, with the budget impact', () => {

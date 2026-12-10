@@ -161,7 +161,7 @@ test.describe('emergency fund target and Ask Monelle history', () => {
 
   test('past conversations can be reopened and deleted', async ({ page }, info) => {
     await signIn(page)
-    await page.goto('/mona')
+    await page.goto('/ask')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
     // Each sign-in starts a fresh conversation; earlier ones wait under Past conversations.
     await expect(page.getByText(/Ask me about your money in your own words/)).toBeVisible()
@@ -181,7 +181,7 @@ test.describe('emergency fund target and Ask Monelle history', () => {
     await expect(page.getByText('left for groceries')).toBeVisible()
     await page.goto('/home')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
-    await page.goto('/mona')
+    await page.goto('/ask')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
     await expect(page.getByText('left for groceries')).toBeVisible()
     await page.getByRole('button', { name: 'Past conversations' }).click()

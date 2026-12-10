@@ -107,7 +107,7 @@ function Glossary() {
 
       <Card className="mt-6">
         <p>
-          Still not sure what something means? <Link to="/mona" state={{ ask: 'Can you explain a money word for me in plain language?' }} className="font-semibold text-sage">Ask Monelle</Link>, in your own words.
+          Still not sure what something means? <Link to="/ask" state={{ ask: 'Can you explain a money word for me in plain language?' }} className="font-semibold text-sage">Ask Monelle</Link>, in your own words.
         </p>
       </Card>
       <Disclaimer />

@@ -94,7 +94,7 @@ export function WhatHappened({ view, compact }: { view: MoneyView; compact?: boo
             See what happened
           </Link>
         ) : (
-          <Link to="/mona" state={{ ask: `My spending money for ${month} ran low. Can you help me see why?` }} className="inline-flex min-h-11 items-center text-[15px] font-semibold">
+          <Link to="/ask" state={{ ask: `My spending money for ${month} ran low. Can you help me see why?` }} className="inline-flex min-h-11 items-center text-[15px] font-semibold">
             Ask Monelle about it
           </Link>
         )}

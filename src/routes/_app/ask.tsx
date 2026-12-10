@@ -15,7 +15,7 @@ import { cardOps, cardView } from '~/lib/mona/cards'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { useToast } from '~/components/Toast'
 
-export const Route = createFileRoute('/_app/mona')({
+export const Route = createFileRoute('/_app/ask')({
   head: () => ({ meta: [{ title: 'Ask Monelle · Monelle' }] }),
   component: AskMona,
 })
@@ -202,7 +202,7 @@ function AskMona() {
     const q = location.state.ask
     if (!q || asked.current || !t) return
     asked.current = true
-    void router.navigate({ to: '/mona', replace: true, state: {} })
+    void router.navigate({ to: '/ask', replace: true, state: {} })
     void ask(q)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state.ask, t])

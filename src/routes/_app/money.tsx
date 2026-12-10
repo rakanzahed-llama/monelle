@@ -226,7 +226,7 @@ function Money() {
         {(hasSupport || showChild) && (
           <MoreCard
             items={[
-              ...(hasSupport ? [{ to: '/support' as const, icon: 'support' as const, label: 'Child support record' }] : []),
+              ...(hasSupport ? [{ to: '/child-support' as const, icon: 'support' as const, label: 'Child support record' }] : []),
               ...(showChild ? [{ to: '/agreements' as const, icon: 'shared' as const, label: 'Costs shared with your former partner' }] : []),
             ]}
             review={0}

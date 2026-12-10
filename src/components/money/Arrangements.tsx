@@ -134,7 +134,7 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
                   <button type="button" className={btn('solid', 'sm', 'px-2')} onClick={() => markPaid(a)}>
                     It’s paid
                   </button>
-                  <Link to="/mona" state={{ ask: `My former partner agreed to pay ${c.linkedName ?? a.title}, but no payment shows this month. What should I do?` }} className={btn('plain', 'sm', 'px-2 !text-amber shadow-none')}>
+                  <Link to="/ask" state={{ ask: `My former partner agreed to pay ${c.linkedName ?? a.title}, but no payment shows this month. What should I do?` }} className={btn('plain', 'sm', 'px-2 !text-amber shadow-none')}>
                     What can I do?
                   </Link>
                 </div>

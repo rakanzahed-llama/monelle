@@ -152,8 +152,8 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
         <PlusBadge />
       </Row>
       <Muted className="mt-1.5">
-        Your payments come in by themselves and wait here for you to check, just like a statement. You sign in to your bank on a secure screen from Plaid. Monelle never sees your bank
-        password and can’t move money.
+        Your payments come in by themselves and wait here for you to check, just like a statement. When you tap Connect your bank, a secure screen opens from Plaid, a company
+        many banking apps use to link to banks. Sign in to your bank there. Monelle never sees your bank password and can’t move money.
       </Muted>
 
       {connections.map((c) => (

@@ -88,6 +88,12 @@ test.describe('plan ahead (example household)', () => {
     expect(await ahead.locator('li').count()).toBeGreaterThanOrEqual(13)
     await ahead.getByLabel('Starting from').fill('0')
     await expect(ahead.getByText(/Money looks tight around/)).toBeVisible()
+    // It says why, and what can help.
+    const why = ahead.getByTestId('tight-explained')
+    await expect(why).toContainText('Why this happens')
+    await expect(why).toContainText('What can help')
+    await expect(why).toContainText(/less a week until/)
+    await expect(ahead.getByText(/Below \$0 from/).first()).toBeVisible()
 
     const wi = page.getByTestId('what-if')
     await wi.getByLabel('Support payments stop').check()
@@ -138,7 +144,7 @@ test.describe('Monelle Plus with real accounts', () => {
     const at = new Date().toISOString()
     const asked = (n: number, status = 'done') => Array.from({ length: n }, () => ({ user_id: free!.id, status, created_at: at }))
     await admin.from('ai_usage').insert([...asked(3), ...asked(2, 'failed')])
-    await page.goto('/mona')
+    await page.goto('/ask')
     await expect(page.getByTestId('mona-allowance')).toHaveText('27 of 30 free questions left this month')
     await admin.from('ai_usage').insert(asked(27))
     await page.reload()

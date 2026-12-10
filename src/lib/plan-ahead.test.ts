@@ -1,6 +1,6 @@
 /** Plan ahead: the three-month look-ahead and "what if". Written before the UI. */
 import { describe, expect, it } from 'vitest'
-import { lookAhead, monthSpending, spendableBalance, sumMoney, whatIf } from './finance'
+import { lookAhead, monthSpending, spendableBalance, sumMoney, tightReason, whatIf } from './finance'
 import { SARAH_TODAY, sarah } from './fixtures/sarah'
 
 // Sarah, Wednesday 18 November 2026: pay (2,400) on the 1st, support (600) on the 5th.
@@ -56,6 +56,41 @@ describe('look ahead', () => {
     const plenty = lookAhead(h, SARAH_TODAY, 10_000)
     expect(plenty.firstShortDate).toBeNull()
     expect(plenty.weeks.every((w) => !w.tight)).toBe(true)
+  })
+})
+
+describe('why money looks tight', () => {
+  it('is null when it never goes below zero', () => {
+    expect(tightReason(lookAhead(h, SARAH_TODAY, 10_000), h, SARAH_TODAY)).toBeNull()
+  })
+
+  it('says what goes out before the next pay, and what would cover it', () => {
+    const la = lookAhead(h, SARAH_TODAY, 600)
+    const r = tightReason(la, h, SARAH_TODAY)!
+    expect(r.shortBy).toBe(-la.lowest)
+    // The plan adds up each month: it's the timing.
+    expect(r.timing).toBe(true)
+    // The lowest day is just before money comes in, and money in comes next.
+    expect(r.nextIn!.amount).toBeGreaterThan(0)
+    expect(r.nextIn!.date > r.lowestOn).toBe(true)
+    // What goes out from the last money in to the lowest day adds up to the drop.
+    const before = la.days.find((d) => d.date === r.from)
+    const dayBefore = la.days[la.days.indexOf(before!) - 1]
+    const startOfWindow = r.from === SARAH_TODAY ? la.startBalance : dayBefore!.balance + sumMoney(la.weeks.flatMap((w) => w.events).filter((e) => e.date === r.from && e.amount > 0).map((e) => e.amount))
+    const out = sumMoney([...r.bills.map((b) => -b.amount), r.saving, r.everyday])
+    expect(Math.abs(sumMoney([startOfWindow, -out]) - la.lowest)).toBeLessThanOrEqual(0.01)
+    expect(Math.abs(r.startAmount - startOfWindow)).toBeLessThanOrEqual(0.01)
+    // Biggest bill first.
+    expect(r.bills.every((b, i) => i === 0 || r.bills[i - 1]!.amount <= b.amount)).toBe(true)
+    expect(r.perWeekLess * Math.ceil((la.days.findIndex((d) => d.date === r.lowestOn) + 1) / 7)).toBeGreaterThanOrEqual(r.shortBy)
+  })
+
+  it('is not timing when the plan itself is short each month', () => {
+    const short = whatIf(h, { supportStops: true, newMonthlyCost: 300 })
+    expect(short.after.plan.flexibleAllowance).toBeLessThan(0)
+    const h2 = { ...h, income: h.income.filter((i) => !i.isSupport), categories: [...h.categories, { id: 'x', name: 'New', bucket: 'fixed' as const, monthlyLimit: 300, dueDay: 15, owner: 'mine' as const }] }
+    const r = tightReason(lookAhead(h2, SARAH_TODAY, 600), h2, SARAH_TODAY)!
+    expect(r.timing).toBe(false)
   })
 })
 
