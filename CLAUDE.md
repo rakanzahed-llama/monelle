@@ -47,7 +47,7 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 - Phase 1 is CSV upload. Live bank connections (Plaid in the US, Lean or Tarabut in the GCC) come later behind a provider interface.
 
 ## Ask Monelle
-- Read tools: `get_money_overview`, `list_budgets`, `list_recent_spending`, `list_bills`, `list_goals`, `list_bank_inbox`, `get_big_sum_plan`
+- Read tools: `get_money_overview`, `list_budgets`, `list_recent_spending`, `list_bills`, `list_arrangements`, `list_goals`, `list_bank_inbox`, `get_big_sum_plan`
 - Document tools (`src/lib/mona/documents.server.ts`): `list_documents`, and `ask_document` (Monelle Plus), which reads one file in a separate request and returns only a short quoted answer, so files never enter the saved conversation.
 - Write tools: `add_spending`, `set_budget`. These NEVER write directly. They return a pending proposal, and the UI renders a confirmation card (amount, category, date, budget impact) with Confirm and Cancel. Data changes only when she taps Confirm.
 - Tone: calm, warm, plain words, no jargon, no judgement, short answers (about 110 words). Bold the key number. Acknowledge stress before numbers. For legal, tax or investment decisions, give general information and suggest a professional or legal aid.

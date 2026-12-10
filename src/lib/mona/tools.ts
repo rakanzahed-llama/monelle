@@ -62,6 +62,12 @@ export const TOOLS: Tool[] = [
     input_schema: noInput,
   },
   {
+    name: 'list_arrangements',
+    description:
+      'Who agreed to pay what for now, from Costs shared with your former partner (including the list of children’s costs): for each, what it is, who pays (her, her former partner, or split with her share), the bill or debt it is linked to, since when, and any note she wrote. For things her former partner pays that are linked to a bill or debt, it also says this month: payment shows, not due yet, or no payment shows. Monelle only knows about payments recorded in Monelle: spending added to that bill, or her tapping It’s paid. Read only.',
+    input_schema: noInput,
+  },
+  {
     name: 'list_goals',
     description:
       'Her goals, safety cushion first (the emergency fund; its target is 3 x monthly essentials unless she set her own). For each: what it is for, saved and target, her plan, ready-by date, milestones (first $100, a quarter, halfway, there) and the next one, weeks in a row she added money, and ideas to get there sooner. Recording money toward a goal never moves money.',
@@ -275,6 +281,26 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
     }
     case 'list_bills':
       return { result: upcoming(h, today, 35).map((b) => ({ kind: b.kind, name: b.name, amount: b.amount, date: b.date, days_away: b.daysAway, owner: b.owner })) }
+    case 'list_arrangements': {
+      const checks = arrangementChecks(h, toArrangements(d), toArrangementPayments(d), today)
+      const THIS_MONTH = { not_started: 'Starts later', paid: 'Payment shows', due: 'Not due yet', missing: 'No payment shows' } as const
+      return {
+        result: d.arrangements.map((a) => {
+          const c = checks.find((x) => x.id === a.id)
+          return {
+            what: a.title,
+            who_pays: a.payer === 'me' ? 'She pays' : a.payer === 'former_partner' ? 'Her former partner pays' : `Split: her share is ${a.her_share_pct}%`,
+            linked_to: c?.linkedName ?? null,
+            monthly_amount: c?.amount ?? null,
+            her_part: c?.herPart ?? null,
+            due_date: c?.dueDate ?? null,
+            since: a.start_date,
+            note: a.notes,
+            this_month: c && c.state !== 'none' ? THIS_MONTH[c.state] : null,
+          }
+        }),
+      }
+    }
     case 'list_goals': {
       const g = goalsSummary(d, today)
       return {

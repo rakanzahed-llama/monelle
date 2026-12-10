@@ -61,7 +61,7 @@ const run = (name: string, input: unknown = {}) => runTool(name, input, househol
 
 describe('Ask Monelle tools', () => {
   it('defines the read tools, the two document tools and the two write tools, in a fixed order', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'add_spending', 'set_budget'])
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_arrangements', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'add_spending', 'set_budget'])
   })
 
   it('reads the overview through finance.ts, keeping joint items out of her net position', () => {
@@ -150,6 +150,48 @@ describe('Ask Monelle tools', () => {
     expect(outcomeNote({ ...p, status: 'confirmed' })).toBe(`(She tapped Confirm: $20.50 logged to Dining out on ${TODAY}.)`)
     expect(outcomeNote({ ...p, status: 'cancelled' })).toBe('(She tapped Cancel on the spending card; nothing changed.)')
     expect(outcomeNote(p)).toBeNull()
+  })
+})
+
+describe('list_arrangements', () => {
+  const arr = (id: string, title: string, payer: 'me' | 'former_partner' | 'split', extra: Partial<HouseholdData['arrangements'][number]> = {}): HouseholdData['arrangements'][number] => ({
+    id, user_id: U, title, payer, her_share_pct: payer === 'split' ? 40 : payer === 'me' ? 100 : 0, category_id: null, debt_id: null, start_date: '2026-09-01', notes: null, created_at: '', ...extra,
+  })
+  function withArrangements(): HouseholdData {
+    const d = household()
+    d.categories = [...d.categories, cat('elec', 'Electric', 'fixed', 120, { due_day: 25 })]
+    d.arrangements = [
+      arr('x1', 'Rent', 'former_partner', { category_id: 'rent', notes: 'Agreed until the house is sold.' }),
+      arr('x2', 'Electric', 'former_partner', { category_id: 'elec' }),
+      arr('x3', 'School trips', 'split'),
+      arr('x4', 'Car insurance', 'me', { start_date: '2027-01-01' }),
+    ]
+    return d
+  }
+
+  it('says who pays what, and whether a payment shows this month', () => {
+    const r = runTool('list_arrangements', {}, withArrangements(), TODAY, () => 'p').result as Record<string, unknown>[]
+    expect(r).toEqual([
+      expect.objectContaining({ what: 'Rent', who_pays: 'Her former partner pays', linked_to: 'Rent', monthly_amount: 1400, her_part: 0, note: 'Agreed until the house is sold.', this_month: 'No payment shows' }),
+      expect.objectContaining({ what: 'Electric', who_pays: 'Her former partner pays', linked_to: 'Electric', due_date: '2026-11-25', this_month: 'Not due yet' }),
+      expect.objectContaining({ what: 'School trips', who_pays: 'Split: her share is 40%', linked_to: null, this_month: null }),
+      expect.objectContaining({ what: 'Car insurance', who_pays: 'She pays', this_month: 'Starts later' }),
+    ])
+  })
+
+  it('shows a payment once she taps It’s paid', () => {
+    const d = withArrangements()
+    d.arrangementPayments = [{ id: 'ap1', user_id: U, arrangement_id: 'x1', month: '2026-11-01', paid_on: null, created_at: '' }]
+    const r = runTool('list_arrangements', {}, d, TODAY, () => 'p').result as { what: string; this_month: string | null }[]
+    expect(r.find((x) => x.what === 'Rent')?.this_month).toBe('Payment shows')
+  })
+
+  it('only reads: nothing is proposed or changed', () => {
+    const d = withArrangements()
+    const before = JSON.stringify(d)
+    const out = runTool('list_arrangements', {}, d, TODAY, () => 'p')
+    expect(out.proposal).toBeUndefined()
+    expect(JSON.stringify(d)).toBe(before)
   })
 })
 
