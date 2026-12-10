@@ -126,7 +126,7 @@ test.describe('Ask Monelle', () => {
     expect(before.data).toHaveLength(0)
 
     await card.getByRole('button', { name: 'Confirm' }).click()
-    await expect(page.getByRole('status')).toContainText('Logged $20 for Dining out')
+    await expect(page.getByRole('status')).toContainText('Added $20 for Dining out')
     await expect(card).toContainText('Confirmed')
     await page.locator('html:not([data-saving])').waitFor({ state: 'attached' })
     const after = await admin.from('transactions').select('amount, source').eq('user_id', userId)

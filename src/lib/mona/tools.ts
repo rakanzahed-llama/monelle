@@ -24,6 +24,11 @@ import {
   supportSummary,
   childCostLedger,
   lookAhead,
+  supportStatusFor,
+  dueDateIn,
+  addDays,
+  sumMoney,
+  type SupportStatus,
   spendableBalance,
   type BigSumStep,
 } from '../finance'
@@ -148,6 +153,70 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'record_support_payment',
+    description:
+      'Propose recording one month of her support payment: what arrived and when. Shows her a card with Confirm and Cancel; nothing is saved until she confirms. Whether it counts as received, late (more than 3 days after the due date), partial or missed is worked out from the amount and date. Use 0 if nothing arrived. support_id from get_support_history; needed only if she has more than one.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        amount_arrived: { type: 'number', description: 'Dollars that arrived. 0 only if she says nothing came. Leave out if she didn’t say how much: the usual amount is used.' },
+        received_on: { type: 'string', description: 'YYYY-MM-DD it arrived, not in the future. Defaults to today. Leave out if nothing came.' },
+        month: { type: 'string', description: 'YYYY-MM the payment is for. Defaults to this month.' },
+        support_id: { type: 'string' },
+      },
+      additionalProperties: false,
+      required: [],
+    },
+  },
+  {
+    name: 'add_to_goal',
+    description:
+      'Propose recording money she put aside (or is about to) for a goal or her safety cushion. Shows her a card with Confirm and Cancel; nothing is saved until she confirms. This never moves money: she moves it in her bank app herself. goal_id from list_goals.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        goal_id: { type: 'string' },
+        amount: { type: 'number', description: 'Dollars, positive.' },
+        date: { type: 'string', description: 'YYYY-MM-DD, not in the future. Defaults to today.' },
+      },
+      additionalProperties: false,
+      required: ['goal_id', 'amount'],
+    },
+  },
+  {
+    name: 'add_child_cost',
+    description:
+      'Propose adding a shared cost for the children (kind cost: who paid it and her share), or a payment between her and her former partner (kind payment: who paid whom). Shows her a card with the new balance, and Confirm and Cancel; nothing is saved until she confirms.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['cost', 'payment'] },
+        what: { type: 'string', description: 'For a cost, what it was, like "Swim lessons". For a payment, an optional note.' },
+        amount: { type: 'number', description: 'Dollars, positive.' },
+        paid_by: { type: 'string', enum: ['her', 'former_partner'], description: 'For a cost, who paid it. For a payment, who paid the other.' },
+        her_share_pct: { type: 'number', description: 'For a cost: her share, 0-100. Defaults to her usual split.' },
+        date: { type: 'string', description: 'YYYY-MM-DD, not in the future. Defaults to today.' },
+      },
+      additionalProperties: false,
+      required: ['kind', 'amount', 'paid_by'],
+    },
+  },
+  {
+    name: 'mark_arrangement_paid',
+    description:
+      'Propose marking this month’s payment as made, for something her former partner agreed to pay (the It’s paid button on Costs shared with your former partner). Use only when she says it was paid. Shows her a card with Confirm and Cancel; nothing is saved until she confirms. arrangement_id from list_arrangements.',
+    eager_input_streaming: true,
+    input_schema: {
+      type: 'object',
+      properties: { arrangement_id: { type: 'string' } },
+      additionalProperties: false,
+      required: ['arrangement_id'],
+    },
+  },
+  {
     name: 'add_spending',
     description:
       'Propose logging something she spent. Shows her a card with Confirm and Cancel; nothing is saved until she confirms. category_id must be a variable or flexible category id from list_budgets.',
@@ -177,7 +246,7 @@ export const TOOLS: Tool[] = [
   },
 ]
 
-export const WRITE_TOOLS = new Set(['add_spending', 'set_budget'])
+export const WRITE_TOOLS = new Set(['record_support_payment', 'add_to_goal', 'add_child_cost', 'mark_arrangement_paid', 'add_spending', 'set_budget'])
 /** Run on the server with her session (they read storage and call the model), not by runTool. */
 export const DOCUMENT_TOOLS = new Set(['list_documents', 'ask_document'])
 
@@ -210,6 +279,58 @@ export type Proposal =
       impact: { allowance: { before: number; after: number } }
       noted?: boolean
     }
+  | {
+      id: string
+      kind: 'record_support'
+      status: ProposalStatus
+      incomeSourceId: string
+      sourceName: string
+      /** First day of the month the payment is for. */
+      month: IsoDate
+      supportStatus: SupportStatus
+      expected: number
+      amount: number
+      receivedOn: IsoDate | null
+      /** What she had recorded for that month before, if anything. */
+      replaces: SupportStatus | null
+      impact: { unpaid: { before: number; after: number } }
+      noted?: boolean
+    }
+  | {
+      id: string
+      kind: 'add_to_goal'
+      status: ProposalStatus
+      goalId: string
+      goalTitle: string
+      isCushion: boolean
+      amount: number
+      date: IsoDate
+      impact: { saved: { before: number; after: number }; target: number }
+      noted?: boolean
+    }
+  | {
+      id: string
+      kind: 'add_child_cost'
+      status: ProposalStatus
+      costKind: 'cost' | 'payment'
+      what: string
+      amount: number
+      paidBy: 'me' | 'former_partner'
+      herSharePct: number
+      date: IsoDate
+      /** Positive: her former partner owes her. */
+      impact: { balance: { before: number; after: number } }
+      noted?: boolean
+    }
+  | {
+      id: string
+      kind: 'arrangement_paid'
+      status: ProposalStatus
+      arrangementId: string
+      title: string
+      month: IsoDate
+      noted?: boolean
+    }
 
 const AddSpending = z.object({
   amount: z.number().finite().positive().max(100_000),
@@ -223,6 +344,23 @@ const PlanAhead = z.object({ start_balance: z.number().finite().min(-1_000_000).
 const OWNER_WORDS = { mine: 'Hers', joint: 'Joint (not counted as hers)', former_partner: 'Her former partner’s (for reference only)' } as const
 const SUPPORT_WORDS = { received: 'Received', late: 'Late', partial: 'Partial', missed: 'Missed', unmarked: 'Not recorded', due: 'Not due yet' } as const
 const ACCOUNT_WORDS: Record<string, string> = { checking: 'Everyday account', savings: 'Savings', retirement: 'Retirement or pension', investment: 'Investment', property: 'Property', other: 'Other' }
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const RecordSupport = z.object({
+  amount_arrived: z.number().finite().min(0).max(1_000_000).optional(),
+  received_on: day.optional(),
+  month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  support_id: z.string().min(1).max(64).optional(),
+})
+const AddToGoal = z.object({ goal_id: z.string().min(1).max(64), amount: z.number().finite().positive().max(1_000_000), date: day.optional() })
+const AddChildCost = z.object({
+  kind: z.enum(['cost', 'payment']),
+  what: z.string().max(60).optional(),
+  amount: z.number().finite().positive().max(100_000),
+  paid_by: z.enum(['her', 'former_partner']),
+  her_share_pct: z.number().finite().min(0).max(100).optional(),
+  date: day.optional(),
+})
+const MarkPaid = z.object({ arrangement_id: z.string().min(1).max(64) })
 const Recent = z.object({ limit: z.number().int().min(1).max(30).optional() })
 
 export class ToolInputError extends Error {}
@@ -337,6 +475,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         result: d.arrangements.map((a) => {
           const c = checks.find((x) => x.id === a.id)
           return {
+            id: a.id,
             what: a.title,
             who_pays: a.payer === 'me' ? 'She pays' : a.payer === 'former_partner' ? 'Her former partner pays' : `Split: her share is ${a.her_share_pct}%`,
             linked_to: c?.linkedName ?? null,
@@ -388,6 +527,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         result: toSupportSources(d).map((src) => {
           const s = supportSummary(src, records, today)
           return {
+            id: src.id,
             name: src.name,
             expected_each_month: src.amount,
             usual_day: src.payDay,
@@ -439,6 +579,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           added_something_this_week: g.streak.thisWeek,
           typical_sunday_leftover: g.weeklyLeftover,
           goals: g.goals.map((v) => ({
+            id: v.id,
             title: v.title,
             for: kindInfo(v.kind).label,
             ...(v.isCushion ? { safety_cushion: true, months_of_bills_covered: v.monthsCovered } : {}),
@@ -494,6 +635,103 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           }
         }),
       }
+    case 'record_support_payment': {
+      const a = parse(RecordSupport, input)
+      const sources = toSupportSources(d)
+      if (!sources.length) throw new ToolInputError('She has no support payment set up. Tell her to open More, then What’s mine, and add it under Money coming in.')
+      const src = a.support_id ? sources.find((x) => x.id === a.support_id) : sources.length === 1 ? sources[0] : undefined
+      if (!src) throw new ToolInputError(`Which support payment? Use support_id from get_support_history: ${sources.map((x) => `${x.id} (${x.name})`).join(', ')}.`)
+      const month = a.month ? `${a.month}-01` : monthStart(today)
+      if (month > monthStart(today)) throw new ToolInputError('That month hasn’t started yet.')
+      if (month < monthStart(src.since)) throw new ToolInputError(`Her record for ${src.name} starts in ${src.since.slice(0, 7)}.`)
+      const records = toSupportRecords(d)
+      const existing = records.find((r) => r.incomeSourceId === src.id && monthStart(r.month) === month)
+      const expected = roundMoney(existing?.expectedAmount ?? src.amount)
+      const amount = roundMoney(a.amount_arrived ?? expected)
+      const receivedOn = amount > 0 ? (a.received_on ?? today) : null
+      if (receivedOn && receivedOn > today) throw new ToolInputError('received_on can’t be in the future.')
+      const supportStatus = supportStatusFor(expected, amount, receivedOn, dueDateIn(month, src.payDay))
+      const next = [...records.filter((r) => r !== existing), { incomeSourceId: src.id, month, status: supportStatus, receivedOn, amount, expectedAmount: expected }]
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'record_support',
+        status: 'pending',
+        incomeSourceId: src.id,
+        sourceName: src.name,
+        month,
+        supportStatus,
+        expected,
+        amount,
+        receivedOn,
+        replaces: existing?.status ?? null,
+        impact: { unpaid: { before: supportSummary(src, records, today).arrears, after: supportSummary(src, next, today).arrears } },
+      }
+      return {
+        proposal,
+        result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id, will_be_recorded_as: SUPPORT_WORDS[supportStatus], unpaid_to_date_after: proposal.impact.unpaid.after },
+      }
+    }
+    case 'add_to_goal': {
+      const a = parse(AddToGoal, input)
+      const g = goalsSummary(d, today).goals.find((x) => x.id === a.goal_id)
+      if (!g) throw new ToolInputError('Unknown goal_id. Use an id from list_goals. If she has no safety cushion yet, tell her to open Goals and tap Safety cushion to set it up.')
+      const date = a.date ?? today
+      if (date > today || date < addDays(today, -366)) throw new ToolInputError('date must be within the last year and not in the future.')
+      const amount = roundMoney(a.amount)
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'add_to_goal',
+        status: 'pending',
+        goalId: g.id,
+        goalTitle: g.title,
+        isCushion: g.isCushion,
+        amount,
+        date,
+        impact: { saved: { before: g.outlook.current, after: sumMoney([g.outlook.current, amount]) }, target: g.outlook.target },
+      }
+      return {
+        proposal,
+        result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved, and Monelle never moves money: remind her to move it in her bank app if she hasn’t.', proposal_id: proposal.id },
+      }
+    }
+    case 'add_child_cost': {
+      const a = parse(AddChildCost, input)
+      const date = a.date ?? today
+      if (date > today) throw new ToolInputError('date can’t be in the future.')
+      const what = (a.what ?? '').trim().slice(0, 60)
+      if (a.kind === 'cost' && !what) throw new ToolInputError('Say what the cost was for, in "what".')
+      const herSharePct = a.kind === 'cost' ? Math.round(a.her_share_pct ?? d.profile.child_cost_share_pct ?? 50) : 50
+      const paidBy = a.paid_by === 'her' ? ('me' as const) : ('former_partner' as const)
+      const amount = roundMoney(a.amount)
+      const costs = toChildCosts(d)
+      const added = { id: 'new', date, name: what, amount, herSharePct, paidBy, settled: false, kind: a.kind === 'payment' ? ('repayment' as const) : ('cost' as const), note: null }
+      const proposal: Proposal = {
+        id: newId(),
+        kind: 'add_child_cost',
+        status: 'pending',
+        costKind: a.kind,
+        what,
+        amount,
+        paidBy,
+        herSharePct,
+        date,
+        impact: { balance: { before: childCostLedger(costs).net, after: childCostLedger([...costs, added]).net } },
+      }
+      return {
+        proposal,
+        result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved. Balance: positive means her former partner owes her.', proposal_id: proposal.id, balance_after: proposal.impact.balance.after },
+      }
+    }
+    case 'mark_arrangement_paid': {
+      const a = parse(MarkPaid, input)
+      const arr = d.arrangements.find((x) => x.id === a.arrangement_id)
+      if (!arr) throw new ToolInputError('Unknown arrangement_id. Use an id from list_arrangements.')
+      if (arr.payer !== 'former_partner') throw new ToolInputError('Only things her former partner agreed to pay can be marked paid.')
+      const month = monthStart(today)
+      if (d.arrangementPayments.some((x) => x.arrangement_id === arr.id && x.month === month)) throw new ToolInputError('It is already marked paid this month.')
+      const proposal: Proposal = { id: newId(), kind: 'arrangement_paid', status: 'pending', arrangementId: arr.id, title: arr.title, month }
+      return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id } }
+    }
     case 'add_spending': {
       const a = parse(AddSpending, input)
       const cat = d.categories.find((c) => c.id === a.category_id)
@@ -543,11 +781,24 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
 /** What the app tells Monelle after she taps Confirm or Cancel (sent with her next message). */
 export function outcomeNote(p: Proposal): string | null {
   const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
-  if (p.status === 'confirmed')
-    return p.kind === 'add_spending'
-      ? `(She tapped Confirm: ${money(p.amount)} logged to ${p.categoryName} on ${p.date}.)`
-      : `(She tapped Confirm: ${p.categoryName} limit changed from ${money(p.from)} to ${money(p.to)}.)`
-  if (p.status === 'cancelled') return `(She tapped Cancel on the ${p.kind === 'add_spending' ? 'spending' : 'budget'} card; nothing changed.)`
+  const what = (): string => {
+    switch (p.kind) {
+      case 'add_spending':
+        return `${money(p.amount)} added to ${p.categoryName} on ${p.date}`
+      case 'set_budget':
+        return `${p.categoryName} changed from ${money(p.from)} to ${money(p.to)} a month`
+      case 'record_support':
+        return `${p.sourceName} for ${p.month.slice(0, 7)} recorded as ${SUPPORT_WORDS[p.supportStatus].toLowerCase()} (${money(p.amount)} arrived)`
+      case 'add_to_goal':
+        return `${money(p.amount)} recorded toward ${p.goalTitle}`
+      case 'add_child_cost':
+        return p.costKind === 'cost' ? `shared child cost "${p.what}" of ${money(p.amount)} added` : `payment between them of ${money(p.amount)} recorded`
+      case 'arrangement_paid':
+        return `${p.title} marked paid for ${p.month.slice(0, 7)}`
+    }
+  }
+  if (p.status === 'confirmed') return `(She tapped Confirm: ${what()}.)`
+  if (p.status === 'cancelled') return `(She tapped Cancel on the card for ${what()}; nothing changed.)`
   if (p.status === 'failed') return '(The change on the last card could not be saved; nothing changed.)'
   return null
 }

@@ -864,7 +864,7 @@ function addMonths(month: IsoDate, n: number): IsoDate {
   return toIso({ y: Math.floor(total / 12), m: (total % 12) + 1, d: 1 })
 }
 
-const dueDateIn = (month: IsoDate, payDay: number): IsoDate => toIso({ ...parseIso(month), d: Math.min(28, Math.max(1, payDay)) })
+export const dueDateIn = (month: IsoDate, payDay: number): IsoDate => toIso({ ...parseIso(month), d: Math.min(28, Math.max(1, payDay)) })
 
 /** Received, late or partial from what arrived and when. Nothing arrived means missed. */
 export function supportStatusFor(expected: number, amount: number, receivedOn: IsoDate | null, dueDate: IsoDate): SupportStatus {

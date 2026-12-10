@@ -197,7 +197,7 @@ function AddSpending({ amount, categoryId, note, onDone }: { amount?: number; ca
     const c = cats.find((x) => x.id === parsed.data.categoryId)
     change(
       [{ kind: 'insert', list: 'transactions', row: { id: crypto.randomUUID(), category_id: parsed.data.categoryId, amount: parsed.data.amount, spent_on: date, note: parsed.data.note || null } }],
-      { message: `Logged ${formatMoney(parsed.data.amount)} for ${c?.name ?? 'spending'}` },
+      { message: `Added ${formatMoney(parsed.data.amount)} for ${c?.name ?? 'spending'}` },
     )
     onDone()
   }

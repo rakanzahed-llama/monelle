@@ -147,7 +147,7 @@ test.describe('onboarding and core pages', () => {
     await expect(page.getByTestId('spend-effect')).toContainText('$655')
     await page.getByLabel('Where? (optional)').fill('Pizza night')
     await page.getByRole('button', { name: 'Add it' }).click()
-    await expect(page.getByRole('status')).toContainText('Logged $45 for Dining out')
+    await expect(page.getByRole('status')).toContainText('Added $45 for Dining out')
     await expect(left).toHaveText('$655')
 
     // Undo puts it back.

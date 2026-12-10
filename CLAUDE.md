@@ -49,7 +49,7 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 ## Ask Monelle
 - Read tools: `get_money_overview`, `list_budgets`, `list_recent_spending`, `list_bills`, `list_arrangements`, `check_afford`, `list_accounts_and_debts`, `get_support_history`, `get_child_costs`, `get_plan_ahead`, `list_goals`, `list_bank_inbox`, `get_big_sum_plan`
 - Document tools (`src/lib/mona/documents.server.ts`): `list_documents`, and `ask_document` (Monelle Plus), which reads one file in a separate request and returns only a short quoted answer, so files never enter the saved conversation.
-- Write tools: `add_spending`, `set_budget`. These NEVER write directly. They return a pending proposal, and the UI renders a confirmation card (amount, category, date, budget impact) with Confirm and Cancel. Data changes only when she taps Confirm.
+- Write tools: `add_spending`, `set_budget`, `record_support_payment`, `add_to_goal`, `add_child_cost`, `mark_arrangement_paid`. These NEVER write directly. They return a pending proposal, and the UI renders a confirmation card (`src/lib/mona/cards.ts`: what will be saved and its effect) with Confirm and Cancel. Data changes only when she taps Confirm, through the same helpers the screens use. Tests in `src/lib/mona/cards.test.ts`.
 - Tone: calm, warm, plain words, no jargon, no judgement, short answers (about 110 words). Bold the key number. Acknowledge stress before numbers. For legal, tax or investment decisions, give general information and suggest a professional or legal aid.
 - Rate-limit per user and cap monthly AI cost per user.
 - The system prompt is in `docs/SPEC.md`. Keep it in one file so it can be reviewed.

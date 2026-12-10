@@ -36,6 +36,112 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   }
   const nameOf = (id: string) => d.categories.find((c) => c.id === id)?.name ?? ''
 
+  const asking = /\?|^(has|have|did|does|do|is|was|were|when|which|what|how|will|can)\b/.test(s.trim())
+  const fp = /former partner|\bhe\b|\bshe\b|\bthey\b|\bex\b|kids'? (dad|mom|father|mother)/.test(s)
+
+  // Something her former partner agreed to pay
+  const agreed = d.arrangements.filter((a) => a.payer === 'former_partner').find((a) => s.includes(a.title.toLowerCase().split(/[ ’']/)[0]!))
+  if (agreed && fp && /\bpa(id|y)\b/.test(s)) {
+    if (!asking) {
+      try {
+        const { proposal } = runTool('mark_arrangement_paid', { arrangement_id: agreed.id }, d, today, newId)
+        return { text: `Thank you for telling me. Check the card and tap Confirm to mark **${agreed.title}** as paid for ${monthName(today)}.`, proposal }
+      } catch {
+        return { text: `**${agreed.title}** is already marked as paid for ${monthName(today)}.` }
+      }
+    }
+    const a = tool<{ id: string; what: string; this_month: string | null; due_date: string | null }[]>('list_arrangements').find((x) => x.id === agreed.id)!
+    const state = a.this_month
+    return {
+      text:
+        state === 'Payment shows'
+          ? `Yes, a payment shows for **${a.what}** this month.`
+          : state === 'Not due yet'
+            ? `**${a.what}** isn’t due until ${shortDate(a.due_date!)}, so nothing shows yet. Monelle only sees what’s recorded here. If it’s been paid, tell me “My former partner paid the ${a.what.toLowerCase()}” and I’ll mark it.`
+            : `No payment shows for **${a.what}** this month. Monelle only sees what’s recorded here, so check your bank app or the company’s website. If it has been paid, open More, then Costs shared with your former partner, and tap It’s paid.`,
+    }
+  }
+
+  // Shared costs for the children
+  if (/kid|child|school|swim|split|paid me back|pay me back|owe/.test(s) && !/support|loan|credit|card|debt/.test(s)) {
+    const back = /paid me( back)?|pay me back|gave me|sent me/.test(s) && fp
+    const split = /split|half|share|50\/50/.test(s)
+    if (amount && !asking && (back || split || /i paid/.test(s))) {
+      const what = /\bfor (?:the |her |his |their |my )?([a-z' ]{3,40}?)(?:,|\.|$| and | we | so )/.exec(s)?.[1]?.trim()
+      const input = back
+        ? { kind: 'payment', amount, paid_by: 'former_partner' }
+        : { kind: 'cost', amount, paid_by: fp && !/\bi paid\b/.test(s) ? 'former_partner' : 'her', what: what ? what[0]!.toUpperCase() + what.slice(1) : 'Kids’ costs' }
+      const { proposal } = runTool('add_child_cost', input, d, today, newId)
+      return { text: back ? `Here’s the payment from your former partner. Tap Confirm if it’s right.` : `Here’s the shared cost. Check who paid and your share, then tap Confirm.`, proposal }
+    }
+    if (/owe|balance|even|square|shared cost/.test(s)) {
+      const c = tool<{ former_partner_owes_her: number; she_owes_former_partner: number; items: { what: string; settled: boolean }[] }>('get_child_costs')
+      const open = c.items.filter((i) => !i.settled && !i.what.startsWith('Payment')).map((i) => i.what)
+      return {
+        text:
+          c.former_partner_owes_her > 0
+            ? `Your former partner owes you **${fmt(c.former_partner_owes_her)}** for the children’s costs${open.length ? `, from ${open.join(', ').toLowerCase()}` : ''}. To see each one, open More, then Costs shared with your former partner.`
+            : c.she_owes_former_partner > 0
+              ? `You owe your former partner **${fmt(c.she_owes_former_partner)}** for the children’s costs. To see each one, open More, then Costs shared with your former partner.`
+              : 'You and your former partner are even on the children’s costs.',
+      }
+    }
+  }
+
+  // Support: record what arrived
+  if (/support/.test(s) && /\b(came|arrived|got|received|didn.t come|never came|missed)\b/.test(s) && !/hasn.t|has not|not yet|isn.t|still/.test(s) && !asking) {
+    const hist = tool<{ expected_each_month: number }[]>('get_support_history')[0]
+    if (hist) {
+      const none = /didn.t come|never came|missed|nothing/.test(s)
+      const { proposal } = runTool('record_support_payment', { amount_arrived: none ? 0 : amount || hist.expected_each_month }, d, today, newId)
+      return { text: none ? 'I’m sorry. Here’s the record for this month. Tap Confirm and it’s saved, so you have it if you need it later.' : 'Thank you. Here’s this month’s payment. Tap Confirm if it’s right.', proposal }
+    }
+  }
+
+  // Support: which months were late or short
+  if (/support/.test(s) && /late|short|partial|missed|history|which months|owe|behind|unpaid/.test(s)) {
+    const hist = tool<{ name: string; months: { month: string; arrived: number; expected: number; status: string }[]; unpaid_to_date: number }[]>('get_support_history')[0]
+    if (hist) {
+      const off = hist.months.filter((x) => ['Late', 'Partial', 'Missed'].includes(x.status))
+      const name = (ym: string) => monthName(`${ym}-01`)
+      return {
+        text: off.length
+          ? `Here’s your record:\n\n${off.map((x) => `- ${name(x.month)}: ${x.status === 'Partial' ? `short, ${fmt(x.arrived)} of ${fmt(x.expected)} arrived` : x.status.toLowerCase()}`).join('\n')}\n\nUnpaid so far: **${fmt(hist.unpaid_to_date)}**. To see every month, open More, then Child support.`
+          : 'Every month you’ve recorded arrived in full and on time.',
+      }
+    }
+  }
+
+  // Money put aside for a goal
+  const goal = /cushion|emergency|safety/.test(s) ? d.goals.find((g) => g.is_emergency_fund) : d.goals.find((g) => !g.is_emergency_fund && s.includes(g.title.toLowerCase().split(' ')[0]!))
+  if (goal && amount && /\b(put|saved|save|set|moved|added|add)\b/.test(s) && !asking) {
+    const { proposal } = runTool('add_to_goal', { goal_id: goal.id, amount }, d, today, newId)
+    return { text: `Well done. Here’s **${fmt(amount)}** for ${goal.title}. Monelle doesn’t move money, so if it’s still in your everyday account, move it in your bank app. Then tap Confirm.`, proposal }
+  }
+
+  // Debts and accounts
+  if (/\bowe\b|debt|loan|credit card|pay off/.test(s)) {
+    const a = tool<{ debts: { name: string; whose: string; owed: number; interest_rate_pct: number | null; least_to_pay_each_month: number }[]; hers: { owes: number } }>('list_accounts_and_debts')
+    const mine = a.debts.filter((x) => x.whose === 'Hers')
+    const named = mine.find((x) => s.includes(x.name.toLowerCase().split(' ')[0]!) && s.includes(x.name.toLowerCase().split(' ').at(-1)!))
+    if (named) return { text: `You owe **${fmt(named.owed)}** on your ${named.name.toLowerCase()}${named.interest_rate_pct ? `, at ${named.interest_rate_pct}% interest` : ''}. The least to pay each month is ${fmt(named.least_to_pay_each_month)}.` }
+    if (!mine.length) return { text: 'You don’t have any debts in your name on What’s mine.' }
+    const first = [...mine].sort((x, y) => (y.interest_rate_pct ?? 0) - (x.interest_rate_pct ?? 0))[0]!
+    return {
+      text: `In your name you owe **${fmt(a.hers.owes)}**:\n\n${mine.map((x) => `- ${x.name}: ${fmt(x.owed)}${x.interest_rate_pct ? ` at ${x.interest_rate_pct}%` : ''}`).join('\n')}\n\nMany people pay the highest interest first (here, the ${first.name.toLowerCase()}) and the least on the rest. Joint debts are kept apart until they’re divided. General information, not financial advice.`,
+    }
+  }
+
+  // Plan ahead
+  if (/enough|run out|plan ahead|next month|coming months|january|february|march|april|may|june|july|august|september|october|november|december/.test(s) && !/support|bill|due|afford/.test(s)) {
+    const pa = tool<{ first_day_money_could_run_out: string | null; lowest_point: number }>('get_plan_ahead')
+    return {
+      text: pa.first_day_money_could_run_out
+        ? `If things go as planned, your money could run short around **${shortDate(pa.first_day_money_could_run_out)}**. To see it week by week, open More, then Plan ahead.`
+        : `If things go as planned, your money doesn’t run out in the next three months. The lowest it gets is about **${fmt(pa.lowest_point)}**. This is a guess, not a promise. To see it week by week, open More, then Plan ahead.`,
+    }
+  }
+
   // Change a budget
   if (/\b(set|change|raise|lower|increase|reduce|make)\b/.test(s) && /budget|limit/.test(s) && amount) {
     const c = categoryIn()
@@ -144,6 +250,6 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   }
 
   return {
-    text: 'In the example, I can help with a few things: how much spending money you have left, whether you can afford something, bills due, groceries, goals, support payments, and adding what you spent, like “I spent $20 on lunch”.\n\nCreate an account to ask me anything about your own money.',
+    text: 'In the example, I can help with a few things: how much spending money you have left, whether you can afford something, bills, goals, debts, the next few months, child support, costs shared with your former partner, and recording things, like “I spent $20 on lunch” or “The child support came today”.\n\nCreate an account to ask me anything about your own money.',
   }
 }

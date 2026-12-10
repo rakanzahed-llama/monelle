@@ -62,8 +62,8 @@ let n = 0
 const run = (name: string, input: unknown = {}) => runTool(name, input, household(), TODAY, () => `p${++n}`)
 
 describe('Ask Monelle tools', () => {
-  it('defines the read tools, the two document tools and the two write tools, in a fixed order', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_arrangements', 'check_afford', 'list_accounts_and_debts', 'get_support_history', 'get_child_costs', 'get_plan_ahead', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'add_spending', 'set_budget'])
+  it('defines the read, document and write tools, in a fixed order', () => {
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_money_overview', 'list_budgets', 'list_recent_spending', 'list_bills', 'list_arrangements', 'check_afford', 'list_accounts_and_debts', 'get_support_history', 'get_child_costs', 'get_plan_ahead', 'list_goals', 'list_bank_inbox', 'get_big_sum_plan', 'list_documents', 'ask_document', 'record_support_payment', 'add_to_goal', 'add_child_cost', 'mark_arrangement_paid', 'add_spending', 'set_budget'])
   })
 
   it('reads the overview through finance.ts, keeping joint items out of her net position', () => {
@@ -149,8 +149,8 @@ describe('Ask Monelle tools', () => {
 
   it('tells Monelle what she decided', () => {
     const p = run('add_spending', { amount: 20.5, category_id: 'dine' }).proposal as Proposal
-    expect(outcomeNote({ ...p, status: 'confirmed' })).toBe(`(She tapped Confirm: $20.50 logged to Dining out on ${TODAY}.)`)
-    expect(outcomeNote({ ...p, status: 'cancelled' })).toBe('(She tapped Cancel on the spending card; nothing changed.)')
+    expect(outcomeNote({ ...p, status: 'confirmed' })).toBe(`(She tapped Confirm: $20.50 added to Dining out on ${TODAY}.)`)
+    expect(outcomeNote({ ...p, status: 'cancelled' })).toBe(`(She tapped Cancel on the card for $20.50 added to Dining out on ${TODAY}; nothing changed.)`)
     expect(outcomeNote(p)).toBeNull()
   })
 })

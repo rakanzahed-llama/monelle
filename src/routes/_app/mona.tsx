@@ -3,8 +3,7 @@ import { Link, createFileRoute, useLocation, useRouter } from '@tanstack/react-r
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { renderMarkdown } from '~/components/Markdown'
 import { Disclaimer, Panel, Sheet, btn, linkBtn } from '~/components/ui'
-import { formatMoney as fmt } from '~/lib/format'
-import { shortDate, todayIso } from '~/lib/dates'
+import { todayIso } from '~/lib/dates'
 import { useChange, useHousehold, useIsDemo, useUserId } from '~/lib/household'
 import { demoReply } from '~/lib/mona/demo'
 import type { DisplayItem, StreamEvent } from '~/lib/mona/chat'
@@ -12,6 +11,7 @@ import { SUGGESTED_PROMPTS } from '~/lib/mona/prompt'
 import { allowanceLine, questionsLeft } from '~/lib/mona/usage'
 import { getMonaAllowance } from '~/lib/mona.functions'
 import type { Proposal } from '~/lib/mona/tools'
+import { cardOps, cardView } from '~/lib/mona/cards'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { useToast } from '~/components/Toast'
 
@@ -454,7 +454,7 @@ function Bubble({ role, typing, children }: { role: 'user' | 'assistant'; typing
   )
 }
 
-/** The confirmation card for add_spending / set_budget. Data changes only on Confirm. */
+/** Ask Monelle's confirmation card (see cards.ts). Data changes only on Confirm. */
 function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Proposal; threadId: string | null; demo: boolean; onStatus: (id: string, s: Proposal['status']) => void }) {
   const { change } = useChange()
   const household = useHousehold().data
@@ -477,58 +477,26 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
       // Awaited inside, because a Supabase query only runs once it's awaited.
       if (!demo && threadId) void (async () => await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'failed' }))()
     }
-    const category = household?.categories.find((c) => c.id === p.categoryId)
-    if (!category) return fail()
-    if (p.kind === 'add_spending')
-      change(
-        [{ kind: 'insert', list: 'transactions', row: { id: crypto.randomUUID(), category_id: p.categoryId, amount: p.amount, spent_on: p.date, note: p.note || null, source: 'mona' } }],
-        { message: `Logged ${fmt(p.amount)} for ${p.categoryName}`, undoable: false, onError: fail },
-      )
-    else change([{ kind: 'update', list: 'categories', id: p.categoryId, patch: { monthly_limit: p.to } }], { message: `${p.categoryName} set to ${fmt(p.to)}`, undoable: false, onError: fail })
+    const plan = household ? cardOps(household, p, todayIso()) : 'missing'
+    if (typeof plan === 'string') return fail()
+    if (plan.ops.length) change(plan.ops, { message: plan.message, undoable: false, onError: fail })
   }
 
   const decided = p.status !== 'pending'
+  const view = cardView(p)
   return (
     <div className={`w-[min(440px,100%)] self-start rounded-[22px] border-2 bg-card p-[18px] shadow-card ${decided ? 'border-line opacity-85' : 'border-sage-bg'}`} data-testid="confirm-card">
-      <p className="text-[13px] font-bold tracking-[0.03em] text-sage-dark uppercase">{p.kind === 'add_spending' ? 'Add spending' : 'Change your plan'}</p>
-      <h3 className="mt-1 text-[17px] font-semibold">{p.kind === 'add_spending' ? 'Log this spending?' : 'Change this budget?'}</h3>
+      <p className="text-[13px] font-bold tracking-[0.03em] text-sage-dark uppercase">{view.label}</p>
+      <h3 className="mt-1 text-[17px] font-semibold">{view.title}</h3>
       <div className="mt-2.5 mb-3.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[15px] [&>span]:text-soft">
-        {p.kind === 'add_spending' ? (
-          <>
-            <span>Amount</span>
-            <b className="text-right">{fmt(p.amount)}</b>
-            <span>Category</span>
-            <b className="text-right">{p.categoryName}</b>
-            <span>Date</span>
-            <b className="text-right">{shortDate(p.date)}</b>
-            {p.note && (
-              <>
-                <span>Note</span>
-                <b className="text-right">{p.note}</b>
-              </>
-            )}
-            <span>{p.categoryName} left</span>
-            <b className="text-right">
-              {fmt(p.impact.categoryLeft.before)} → {fmt(p.impact.categoryLeft.after)}
-            </b>
-            <span>Spending money left</span>
-            <b className="text-right">
-              {fmt(p.impact.monthLeft.before)} → <span className={p.impact.monthLeft.after < 0 ? 'text-rose' : ''}>{fmt(p.impact.monthLeft.after)}</span>
-            </b>
-          </>
-        ) : (
-          <>
-            <span>{p.categoryName}</span>
-            <b className="text-right">
-              {fmt(p.from)} → {fmt(p.to)} a month
-            </b>
-            <span>Spending money each month</span>
-            <b className="text-right">
-              {fmt(p.impact.allowance.before)} → <span className={p.impact.allowance.after < 0 ? 'text-rose' : ''}>{fmt(p.impact.allowance.after)}</span>
-            </b>
-          </>
-        )}
+        {view.rows.map((r) => (
+          <Fragment key={r.label}>
+            <span>{r.label}</span>
+            <b className={`text-right ${r.warn ? 'text-rose' : ''}`}>{r.value}</b>
+          </Fragment>
+        ))}
       </div>
+      {view.note && <p className="-mt-1 mb-3.5 text-[14px] text-soft">{view.note}</p>}
       {decided ? (
         <p className="text-sm font-semibold text-soft">{p.status === 'confirmed' ? 'Confirmed' : p.status === 'cancelled' ? 'Cancelled. Nothing changed.' : 'Couldn’t save this. Nothing changed.'}</p>
       ) : (
