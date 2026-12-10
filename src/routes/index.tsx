@@ -3,9 +3,10 @@ import { LegalLinks } from '~/components/LegalPage'
 import { Logo } from '~/components/Logo'
 import { btn } from '~/components/ui'
 import { SampleQr } from '~/components/SampleQr'
+import { shareMeta } from '~/lib/share-meta'
 
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [{ title: 'Monelle · Your household money, made simple' }] }),
+  head: () => ({ meta: shareMeta('Monelle · Your household money, made simple', '/') }),
   component: Landing,
 })
 
