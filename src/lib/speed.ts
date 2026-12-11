@@ -13,3 +13,16 @@ export function anonymousPage(url: string): string {
     .join('/')
   return `${u.origin}${path}`
 }
+
+/**
+ * The page's name for Speed Insights, from the router's route id: layout parts ("_app") are left
+ * out and each changing part ("$id") is shown as ":id". "/_app/goals/$id" becomes "/goals/:id".
+ */
+export function pageRoute(routeId: string | undefined): string | null {
+  if (!routeId || routeId === '__root__') return null
+  const parts = routeId
+    .split('/')
+    .filter((p) => p && !p.startsWith('_'))
+    .map((p) => (p.startsWith('$') ? `:${p.slice(1) || 'path'}` : p))
+  return `/${parts.join('/')}`
+}
