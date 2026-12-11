@@ -122,6 +122,7 @@ Text contrast is at least 4.5:1 in both modes. Cards use the shadow `0 10px 30px
 - **Quick exit**: a small "Exit" chip at the top right of every screen (`QuickExit.tsx`). Page titles leave room for it.
 - **Plus badge**: a small amber-ink "PLUS" pill beside a title or row, only on Plus features.
 - "Add spending" is available from Home, My month, Can I afford it?, What's mine and Bank payments.
+- **Children.** Show children's costs, child-only Learn lessons and "Child support" only when `hasChildren` (`src/lib/kids.ts`: her answer in `profiles.has_children`, set in setup and on Your details; worked out from what she entered when blank). Support can be spousal, so the support record follows `getsSupport` and is called "Support payments" without children; the agreements page is "Agreements with your former partner". Agreements (including children's costs) are one list, "Who pays for what". Never hide what she already entered.
 
 ## Working rules
 - Work in the phases in `docs/BUILD_PLAN.md`. Finish, test and commit each phase before starting the next.

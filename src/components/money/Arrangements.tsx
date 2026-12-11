@@ -9,7 +9,7 @@ import { toHousehold, useChange, type HouseholdData, type Row as DbRow } from '~
 import { toArrangementPayments, toArrangements } from '~/lib/household-data'
 import { markArrangementPaidOps } from '~/lib/support-actions'
 import { DocLink, useLinkedDocs } from './DocLink'
-import { fromKidsList } from './KidsWhoPays'
+import { KIDS_ITEMS, hasChildren } from '~/lib/kids'
 
 type Arrangement = DbRow<'arrangements'>
 const PAYERS: [string, string][] = [
@@ -26,7 +26,11 @@ const STATE: Partial<Record<ArrangementState, [string, string, 'ok' | 'quiet' | 
 }
 const payerText = (a: Arrangement) => (a.payer === 'me' ? 'You pay' : a.payer === 'former_partner' ? 'Former partner pays' : `Split, your share ${a.her_share_pct}%`)
 
-/** Temporary separation agreements: who pays what, and a flag when a bill the former partner agreed to pay shows no payment. */
+/**
+ * Who pays for what (M-Shared): every agreement with her former partner, with a flag
+ * when a bill the former partner agreed to pay shows no payment. With children,
+ * common children's costs she hasn't added yet sit underneath as one-tap starts.
+ */
 export function Arrangements({ data, today }: { data: HouseholdData; today: IsoDate }) {
   const { change } = useChange()
   const { openForm } = useSheets()
@@ -34,18 +38,22 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
   const check = (id: string) => checks.find((c) => c.id === id)
   const bills = data.categories.filter((c) => c.bucket === 'fixed')
   const linked = useLinkedDocs()
-  // Answers from the kids list are shown there, not again here.
-  const shown = data.arrangements.filter((a) => !fromKidsList(a))
+  const shown = data.arrangements
+  const kids = hasChildren(data)
+  const have = new Set(shown.map((a) => a.title.trim().toLowerCase()))
+  const kidsToAdd = kids ? KIDS_ITEMS.filter((k) => !have.has(k.toLowerCase())) : []
+  const childShare = data.profile.child_cost_share_pct ?? 50
 
-  function edit(x: Arrangement | null) {
+  /** Edit an agreement, or add one (optionally starting from a children's cost). */
+  function edit(x: Arrangement | null, preset?: string) {
     const link = x?.category_id ? `cat:${x.category_id}` : x?.debt_id ? `debt:${x.debt_id}` : 'none'
     openForm({
-      title: x ? 'Edit arrangement' : 'Add an arrangement',
+      title: x ? 'Edit agreement' : preset ? `Who pays for ${preset.toLowerCase()}?` : 'Add an agreement',
       sub: 'A temporary agreement about who pays what, for example until your divorce or separation is final. Linking it to a bill lets Monelle tell you if a payment doesn’t show.',
       fields: [
-        { key: 'title', label: 'What is it?', value: x?.title, placeholder: 'e.g. Former partner pays the mortgage', maxLength: 80 },
-        { key: 'payer', label: 'Who pays', type: 'select', value: x?.payer ?? 'former_partner', options: PAYERS, info: HELP.arrangementPayer },
-        { key: 'share', label: 'Your share if you split it (%)', type: 'number', value: x?.her_share_pct ?? 50, info: HELP.arrangementShare },
+        { key: 'title', label: 'What is it?', value: x?.title ?? preset, placeholder: 'e.g. Former partner pays the mortgage', maxLength: 80 },
+        { key: 'payer', label: 'Who pays', type: 'select', value: x?.payer ?? (preset ? 'split' : 'former_partner'), options: PAYERS, info: HELP.arrangementPayer },
+        { key: 'share', label: 'Your share if you split it (%)', type: 'number', value: x?.her_share_pct ?? (preset ? childShare : 50), info: HELP.arrangementShare },
         {
           key: 'link',
           label: 'Linked bill or debt',
@@ -86,15 +94,18 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
 
   return (
     <section data-testid="arrangements" aria-labelledby="agreements-title" className="grid gap-3.5">
-      <Row>
-        <h2 id="agreements-title">Agreements</h2>
-        <button type="button" className={btn('ghost', 'sm')} onClick={() => edit(null)}>
-          Add an agreement
-        </button>
-      </Row>
+      <div>
+        <Row>
+          <h2 id="agreements-title">Who pays for what</h2>
+          <button type="button" className={btn('ghost', 'sm')} onClick={() => edit(null)}>
+            Add an agreement
+          </button>
+        </Row>
+        <p className="mt-1 text-[15px] text-soft">What you and your former partner agreed about who pays{kids ? ', for the home and for the children' : ''}. Tap one to change it.</p>
+      </div>
       {shown.length === 0 && (
         <p className="rounded-[22px] border-2 border-dashed border-sand px-[18px] py-4 text-[15px] text-soft">
-          Nothing added yet. For example: “Former partner pays the car loan until the house is sold.”
+          Nothing added yet. For example: “Former partner pays the car loan until the house is sold.”{kids ? ' Or tap one of the children’s costs below.' : ''}
         </p>
       )}
       {shown.map((a) => {
@@ -144,6 +155,19 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
           </div>
         )
       })}
+      {kidsToAdd.length > 0 && (
+        <div data-testid="kids-to-add">
+          <p className="text-[13px] font-bold tracking-[0.03em] text-soft uppercase">Common costs for the children</p>
+          <p className="mt-1 text-[15px] text-soft">Tap one to say who pays. Skip anything you don’t have.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {kidsToAdd.map((k) => (
+              <button key={k} type="button" onClick={() => edit(null, k)} className="min-h-11 rounded-full border-2 border-dashed border-sand bg-card px-4 text-[15px] font-semibold text-ink">
+                + {k}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }

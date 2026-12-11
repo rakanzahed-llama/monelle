@@ -535,6 +535,15 @@ Free help exists too. Many places have non-profit credit counselors, legal aid o
 
 export const ALL_LESSONS: Lesson[] = LESSON_GROUPS.flatMap((g) => g.lessons)
 
+/** Lessons only for people with children. */
+const KIDS_ONLY = new Set(['splitting-child-costs-fairly'])
+
+/** The lesson groups for her: without children, the children's lessons are left out. */
+export function lessonGroupsFor(hasChildren: boolean): LessonGroup[] {
+  if (hasChildren) return LESSON_GROUPS
+  return LESSON_GROUPS.map((g) => ({ ...g, lessons: g.lessons.filter((l) => !KIDS_ONLY.has(l.slug)) })).filter((g) => g.lessons.length > 0)
+}
+
 /** Reading time from the article's length, at about 200 words a minute. */
 export function readingMinutes(article: string): number {
   return Math.max(1, Math.round(article.split(/\s+/).filter(Boolean).length / 200))

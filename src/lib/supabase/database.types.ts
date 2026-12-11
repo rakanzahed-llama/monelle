@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "auto_include_known_vendors": boolean,"checkin_week": string | null,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"involvement": string | null,"no_debts": boolean,"notify_arrangements": boolean,"notify_bills": boolean,"notify_checkin": boolean,"notify_review": boolean,"notify_support": boolean,"onboarded_at": string | null,"shares_child_costs": boolean,"situation": string | null,"steady_seen_at": string | null,"user_id": string
+                    "auto_include_known_vendors": boolean,"checkin_week": string | null,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"has_children": boolean | null,"involvement": string | null,"no_debts": boolean,"notify_arrangements": boolean,"notify_bills": boolean,"notify_checkin": boolean,"notify_review": boolean,"notify_support": boolean,"onboarded_at": string | null,"shares_child_costs": boolean,"situation": string | null,"steady_seen_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_include_known_vendors"?: boolean,"checkin_week"?: string | null,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"no_debts"?: boolean,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_checkin"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"steady_seen_at"?: string | null,"user_id"?: string
+                    "auto_include_known_vendors"?: boolean,"checkin_week"?: string | null,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"has_children"?: boolean | null,"involvement"?: string | null,"no_debts"?: boolean,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_checkin"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"steady_seen_at"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "auto_include_known_vendors"?: boolean,"checkin_week"?: string | null,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"involvement"?: string | null,"no_debts"?: boolean,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_checkin"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"steady_seen_at"?: string | null,"user_id"?: string
+                    "auto_include_known_vendors"?: boolean,"checkin_week"?: string | null,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"has_children"?: boolean | null,"involvement"?: string | null,"no_debts"?: boolean,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_checkin"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"steady_seen_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     

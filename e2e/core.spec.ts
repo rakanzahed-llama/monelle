@@ -223,6 +223,30 @@ test.describe('onboarding and core pages', () => {
     await page.reload()
     await expect(page.getByText('$3,000 − $2,070 − $250 =')).toBeVisible()
   })
+
+  test('her answer about children is saved, and she can change it', async ({ page }) => {
+    await signIn(page, email, password)
+    // Setup said "Yes, we share costs".
+    await go(page, '/profile')
+    await expect(page.getByText(/· Has children/)).toBeVisible()
+    const setKids = async (answer: 'yes' | 'no') => {
+      await page.getByRole('button', { name: 'Edit' }).first().click()
+      await page.getByLabel('Do you have children?').selectOption(answer)
+      const saved = page.waitForResponse((r) => r.url().includes('/rest/v1/profiles') && r.request().method() === 'PATCH')
+      await page.getByRole('button', { name: 'Save' }).click()
+      expect((await saved).ok()).toBe(true)
+    }
+    await setKids('no')
+    await page.reload()
+    await expect(page.getByText(/· No children/)).toBeVisible()
+    await go(page, '/agreements')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agreements')
+    await expect(page.getByTestId('kids-to-add')).toHaveCount(0)
+    await go(page, '/profile')
+    await setKids('yes')
+    await page.reload()
+    await expect(page.getByText(/· Has children/)).toBeVisible()
+  })
 })
 
 async function signIn(page: Page, email: string, password: string) {

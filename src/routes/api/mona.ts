@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { hasChildren } from '~/lib/kids'
 import { createFileRoute } from '@tanstack/react-router'
 import { fetchHousehold } from '~/lib/household-data'
 import { longDate } from '~/lib/dates'
@@ -97,6 +98,8 @@ export const Route = createFileRoute('/api/mona')({
         // What she decided on earlier cards, told to Monelle once.
         const decided = Object.values(thread.proposals).filter((p) => p.status !== 'pending' && !p.noted)
         const notes = decided.map(outcomeNote).filter((x): x is string => !!x)
+        if (!hasChildren(household))
+          notes.push('She has no children. Don’t bring up children, child support or children’s costs unless she does. If she gets support from her former partner, it is spousal support, and the screen is called Support payments (under More).')
         const newProposals: Record<string, Proposal> = Object.fromEntries(decided.map((p) => [p.id, { ...p, noted: true }]))
 
         const messages: Anthropic.Beta.BetaMessageParam[] = [

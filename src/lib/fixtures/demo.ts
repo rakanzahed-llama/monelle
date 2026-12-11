@@ -138,6 +138,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       situation: 'separated',
       involvement: 'partner',
       shares_child_costs: true,
+      has_children: true,
       child_cost_share_pct: 50,
       auto_include_known_vendors: false,
       discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true,

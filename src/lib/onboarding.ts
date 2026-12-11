@@ -184,6 +184,7 @@ export function onboardingRows(a: Answers) {
       situation: a.situation,
       involvement: a.involvement,
       shares_child_costs: a.sharesChildCosts,
+      has_children: a.hasChildren ?? a.sharesChildCosts,
       child_cost_share_pct: a.childSharePct,
     },
     p_income: household.income.map((i) => ({ name: i.name, amount: i.amount, pay_day: i.payDay ?? 1, owner: i.owner, is_support: !!i.isSupport })),

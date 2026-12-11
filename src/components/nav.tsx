@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { agreementsLabel, getsSupport, hasChildren, supportLabel } from '~/lib/kids'
 import { useQueryClient } from '@tanstack/react-query'
 import { Icon, type IconName } from '~/components/Icon'
 import { PlusBadge } from '~/components/ui'
@@ -61,6 +62,21 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
     ],
   },
 ]
+
+/**
+ * The More groups for her: the support record only when she gets support, and the
+ * support and agreements rows named to fit whether she has children. Until her data
+ * loads, every row shows.
+ */
+export function moreGroups(d: Parameters<typeof hasChildren>[0] | undefined): typeof MORE_GROUPS {
+  if (!d) return MORE_GROUPS
+  return MORE_GROUPS.map((g) => ({
+    ...g,
+    items: g.items
+      .filter((i) => i.to !== '/child-support' || getsSupport(d))
+      .map((i) => (i.to === '/child-support' ? { ...i, label: supportLabel(d) } : i.to === '/agreements' ? { ...i, label: agreementsLabel(d) } : i)),
+  }))
+}
 
 /** Pages that live under More: the More tab shows as current on them. */
 // Can I afford it? also opens from Home and My month, so it doesn't light up More.

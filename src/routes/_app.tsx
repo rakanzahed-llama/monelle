@@ -3,7 +3,7 @@ import { Link, Outlet, createFileRoute, redirect, useLocation } from '@tanstack/
 import { useIsMutating, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '~/components/Icon'
 import { SheetsProvider } from '~/components/Sheets'
-import { CountBadge, MAIN, MORE_GROUPS, MORE_PATHS, navLabel, useLeave, type NavItem } from '~/components/nav'
+import { CountBadge, MAIN, MORE_GROUPS, MORE_PATHS, moreGroups, navLabel, useLeave, type NavItem } from '~/components/nav'
 import { PlusBadge, btn, linkBtn } from '~/components/ui'
 import { getViewer } from '~/lib/auth.functions'
 import { leaveDemo, resetDemo } from '~/lib/demo'
@@ -82,7 +82,7 @@ function AppLayout() {
             {appName(discreet)}
           </Link>
           {MAIN.map(sideRow)}
-          {MORE_GROUPS.map((g) => (
+          {moreGroups(household.data).map((g) => (
             <div key={g.title} className="mt-4 grid gap-0.5">
               <p className="px-3 pb-1 text-[13px] font-bold tracking-[0.03em] text-soft uppercase">{g.title}</p>
               {g.items.map(sideRow)}

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { hasChildren } from '~/lib/kids'
 import { Link, createFileRoute, useLocation } from '@tanstack/react-router'
 import { useSheets, type FormValues } from '~/components/Sheets'
 import { Icon } from '~/components/Icon'
@@ -49,7 +50,7 @@ function Budget() {
   const spentOf = (id: string) => s.categories.find((c) => c.categoryId === id)
   // Child costs she may not have in her plan yet, offered only when she has children.
   const names = new Set(data.categories.map((c) => c.name.toLowerCase()))
-  const hasKids = data.profile.shares_child_costs || data.income.some((i) => i.is_support) || data.categories.some((c) => /kid|child/i.test(c.name))
+  const hasKids = hasChildren(data)
   const kidsToAdd = hasKids ? KIDS_COSTS.filter(([label]) => !names.has(label.toLowerCase())) : []
   const moreToAdd = MORE_COSTS.filter(([label]) => !names.has(label.toLowerCase()))
 

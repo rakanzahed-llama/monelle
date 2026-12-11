@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { MORE_GROUPS, MoreCard, useLeave } from '~/components/nav'
+import { MoreCard, moreGroups, useLeave } from '~/components/nav'
 import { GroupLabel, Head, btn } from '~/components/ui'
 import { useHousehold, useIsDemo } from '~/lib/household'
 
@@ -19,7 +19,7 @@ function More() {
     <>
       <Head title="More" />
       <div className="grid gap-2" data-testid="more">
-        {MORE_GROUPS.map((g) => (
+        {moreGroups(household.data).map((g) => (
           <section key={g.title} aria-label={g.title} className="grid gap-2">
             <GroupLabel>{g.title}</GroupLabel>
             <MoreCard items={g.items} review={review} discreet={discreet} />

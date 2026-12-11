@@ -4,9 +4,10 @@ import { PageLoading, useMoney } from '~/components/useMoney'
 import { Card, Head, Stack } from '~/components/ui'
 import { formatMoney as fmt } from '~/lib/format'
 import { ordinal } from '~/lib/dates'
+import { supportLabel } from '~/lib/kids'
 
 export const Route = createFileRoute('/_app/child-support')({
-  head: () => ({ meta: [{ title: 'Child support · Monelle' }] }),
+  head: () => ({ meta: [{ title: 'Support payments · Monelle' }] }),
   component: Support,
 })
 
@@ -19,7 +20,7 @@ function Support() {
   const one = sources.length === 1 ? sources[0]! : null
   return (
     <>
-      <Head title={one?.name ?? 'Child support'} sub={one ? `${fmt(one.amount)} due on the ${ordinal(one.pay_day)} each month` : undefined} back={{ to: '/more' }} />
+      <Head title={one?.name ?? supportLabel(data)} sub={one ? `${fmt(one.amount)} due on the ${ordinal(one.pay_day)} each month` : undefined} back={{ to: '/more' }} />
       <Stack className="max-w-[640px]">
         {sources.length === 0 ? (
           <Card>

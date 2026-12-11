@@ -1,27 +1,35 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Arrangements } from '~/components/money/Arrangements'
 import { ChildCosts } from '~/components/money/ChildCosts'
-import { KidsWhoPays } from '~/components/money/KidsWhoPays'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Head, Stack } from '~/components/ui'
+import { hasChildren } from '~/lib/kids'
 
 export const Route = createFileRoute('/_app/agreements')({
-  head: () => ({ meta: [{ title: 'Shared costs · Monelle' }] }),
+  head: () => ({ meta: [{ title: 'Agreements · Monelle' }] }),
   component: Agreements,
 })
 
-/** Shared child costs and the agreements about who pays what, for now (M-Shared). */
+/**
+ * Who pays for what with her former partner (M-Shared). With children, also the
+ * running balance of shared children's costs. Without children, only agreements,
+ * unless she already recorded shared costs.
+ */
 function Agreements() {
   const { view, error } = useMoney()
   if (!view) return <PageLoading error={error} />
   const { data, today } = view
+  const kids = hasChildren(data)
   return (
     <>
-      <Head title="Shared costs" sub="Costs for the children, and who agreed to pay what" back={{ to: '/more' }} />
+      <Head
+        title={kids ? 'Shared costs' : 'Agreements'}
+        sub={kids ? 'Who pays for what, and costs for the children' : 'Who pays for what, agreed with your former partner'}
+        back={{ to: '/more' }}
+      />
       <Stack className="max-w-[640px]">
-        <KidsWhoPays data={data} today={today} />
-        <ChildCosts data={data} today={today} />
         <Arrangements data={data} today={today} />
+        {(kids || data.childCosts.length > 0) && <ChildCosts data={data} today={today} />}
         <p className="text-center text-[13px] text-soft">Keep a copy of anything you agreed in writing. General information, not legal advice.</p>
       </Stack>
     </>

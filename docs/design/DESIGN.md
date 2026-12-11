@@ -79,7 +79,7 @@ Shadows: cards use `0 10px 30px -20px rgba(120, 80, 50, 0.4)`; the tab bar uses 
 | M-Review | `/bank` | Title "New payments" |
 | M-Mine | `/money` | Title "What's mine" |
 | M-Support | `/child-support` (new) | Support record, moved out of `/money` |
-| M-Shared | `/agreements` (new) | Shared child costs + arrangements, moved out of `/money` |
+| M-Shared | `/agreements` | "Who pays for what" (every agreement, plus common children's costs to add) and, with children, the shared child costs balance. Titled "Agreements" without children |
 | M-Ahead | `/plan` | Free now |
 | M-Docs | `/documents` | Plus |
 | M-More | More sheet/page | Three groups: Your money, Help, You |

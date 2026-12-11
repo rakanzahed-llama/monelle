@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { agreementsLabel, getsSupport, hasChildren, supportLabel } from '~/lib/kids'
 import { AddSpendingButton, useSheets, type FormValues } from '~/components/Sheets'
 import { MoreCard } from '~/components/nav'
 import { usePdfExport } from '~/components/usePdfExport'
@@ -159,8 +160,9 @@ function Money() {
   const jointDebts = mine(data.debts, 'joint')
   const exAccounts = mine(data.accounts, 'former_partner')
   const exDebts = mine(data.debts, 'former_partner')
-  const hasSupport = data.income.some((i) => i.is_support)
-  const showChild = data.profile.shares_child_costs || data.childCosts.length > 0 || data.arrangements.length > 0
+  const hasSupport = getsSupport(data)
+  // Agreements matter with or without children; child costs only with them.
+  const showChild = hasChildren(data) || data.childCosts.length > 0 || data.arrangements.length > 0
 
   return (
     <>
@@ -226,8 +228,8 @@ function Money() {
         {(hasSupport || showChild) && (
           <MoreCard
             items={[
-              ...(hasSupport ? [{ to: '/child-support' as const, icon: 'support' as const, label: 'Child support record' }] : []),
-              ...(showChild ? [{ to: '/agreements' as const, icon: 'shared' as const, label: 'Costs shared with your former partner' }] : []),
+              ...(hasSupport ? [{ to: '/child-support' as const, icon: 'support' as const, label: `${supportLabel(data)} record` }] : []),
+              ...(showChild ? [{ to: '/agreements' as const, icon: 'shared' as const, label: agreementsLabel(data) }] : []),
             ]}
             review={0}
             discreet={false}

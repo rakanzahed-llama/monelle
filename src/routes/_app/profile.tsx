@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hasChildren } from '~/lib/kids'
 import { Link, createFileRoute, useRouteContext } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSheets } from '~/components/Sheets'
@@ -87,6 +88,7 @@ function Profile() {
   if (!view) return <PageLoading error={error} />
   const { data, today, spending, position: pos } = view
   const p = data.profile
+  const kids = hasChildren(data)
 
   function editDetails() {
     openForm({
@@ -100,12 +102,23 @@ function Profile() {
           value: p.situation ?? 'prefer_not_to_say',
           options: SITUATIONS.map((s) => [s, SITUATION_LABEL[s]]),
         },
+        {
+          key: 'kids',
+          label: 'Do you have children?',
+          type: 'select',
+          value: kids ? 'yes' : 'no',
+          options: [
+            ['yes', 'Yes'],
+            ['no', 'No'],
+          ],
+          info: 'If you choose No, Monelle leaves out children’s costs and calls support “Support payments”. Nothing you entered is deleted.',
+        },
       ],
       onSave: (v) => {
         const name = String(v.name).trim().slice(0, 80)
         if (!name) return 'Add your name.'
         const situation = SITUATIONS.find((s) => s === v.situation) ?? 'prefer_not_to_say'
-        change([{ kind: 'profile', patch: { first_name: name, situation } }], { message: 'Saved' })
+        change([{ kind: 'profile', patch: { first_name: name, situation, has_children: v.kids === 'yes' } }], { message: 'Saved' })
       },
     })
   }
@@ -155,7 +168,9 @@ function Profile() {
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="text-[20px]">{p.first_name || 'You'}</h2>
-              <p className="text-sm text-soft">{p.situation ? SITUATION_LABEL[p.situation as keyof typeof SITUATION_LABEL] : 'Situation not set'}</p>
+              <p className="text-sm text-soft">
+                {p.situation ? SITUATION_LABEL[p.situation as keyof typeof SITUATION_LABEL] : 'Situation not set'} · {kids ? 'Has children' : 'No children'}
+              </p>
             </div>
             <button type="button" className={btn('ghost', 'sm')} onClick={editDetails}>
               Edit

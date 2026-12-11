@@ -2,7 +2,9 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { Icon } from '~/components/Icon'
 import { Head, Stack } from '~/components/ui'
 import { GLOSSARY } from '~/lib/glossary'
-import { ALL_LESSONS, LESSON_GROUPS, readingMinutes } from '~/lib/lessons'
+import { lessonGroupsFor, readingMinutes } from '~/lib/lessons'
+import { useHousehold } from '~/lib/household'
+import { hasChildren } from '~/lib/kids'
 import { useLessonsRead } from '~/lib/lessons-read'
 
 export const Route = createFileRoute('/_app/learn/')({
@@ -14,6 +16,10 @@ const rowCls = 'flex min-h-11 items-center gap-3 py-3 text-ink no-underline'
 
 function Learn() {
   const read = useLessonsRead()
+  const household = useHousehold()
+  // Until her data loads, show every lesson.
+  const groups = lessonGroupsFor(household.data ? hasChildren(household.data) : true)
+  const ALL_LESSONS = groups.flatMap((g) => g.lessons)
   const done = ALL_LESSONS.filter((l) => read.includes(l.slug)).length
   const next = ALL_LESSONS.find((l) => !read.includes(l.slug))
   return (
@@ -41,7 +47,7 @@ function Learn() {
             </span>
           </Link>
         </div>
-        {LESSON_GROUPS.map((g) => (
+        {groups.map((g) => (
           <section key={g.group} aria-label={g.group}>
             <h2 className="mb-2 px-1 text-[13px] font-bold tracking-[0.03em] text-soft uppercase [font-family:inherit]">{g.group}</h2>
             <ul className="m-0 list-none rounded-[26px] bg-card px-5 py-1 shadow-card [&>li+li]:border-t [&>li+li]:border-line">
