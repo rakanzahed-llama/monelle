@@ -41,13 +41,14 @@ const ServerEnv = z.object({
   PLAID_SECRET: z.string().min(8).optional(),
   /** sandbox: Plaid's test banks only. production: real banks (needs Plaid's approval). */
   PLAID_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
-  /** The daily alert email to whoever runs Monelle (counts only). Without all three, no email is sent. */
-  RESEND_API_KEY: unset(z.string().min(10).optional()),
-  ALERT_EMAIL_TO: unset(z.string().email().optional()),
-  ALERT_EMAIL_FROM: unset(z.string().min(3).optional()),
+  /** The daily alert email to whoever runs Monelle (counts only). Without all three, no email is sent.
+      A mistyped value only turns the alert off (the job reports which one); it never stops the app. */
+  RESEND_API_KEY: unset(z.string().trim().min(10).optional()).catch(undefined),
+  ALERT_EMAIL_TO: unset(z.string().trim().email().optional()).catch(undefined),
+  ALERT_EMAIL_FROM: unset(z.string().trim().min(3).optional()).catch(undefined),
   /** Alert when Ask Monelle costs more than this in a day, or in a month (US dollars, all users together). */
-  ALERT_AI_DAILY_USD: unset(z.coerce.number().positive().default(5)),
-  ALERT_AI_MONTHLY_USD: unset(z.coerce.number().positive().default(100)),
+  ALERT_AI_DAILY_USD: unset(z.coerce.number().positive().default(5)).catch(5),
+  ALERT_AI_MONTHLY_USD: unset(z.coerce.number().positive().default(100)).catch(100),
 })
 export type ServerEnv = z.infer<typeof ServerEnv>
 

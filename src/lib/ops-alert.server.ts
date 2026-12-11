@@ -20,7 +20,7 @@ async function all<T>(query: (from: number, to: number) => PromiseLike<{ data: T
   }
 }
 
-export type AlertRun = { sent: boolean; configured: boolean; errors: number }
+export type AlertRun = { sent: boolean; configured: boolean; missing?: string[]; errors: number }
 
 export async function runDailyAlert(now = new Date()): Promise<AlertRun> {
   const env = serverEnv()
@@ -43,14 +43,21 @@ export async function runDailyAlert(now = new Date()): Promise<AlertRun> {
     aiMonthlyLimit: env.ALERT_AI_MONTHLY_USD,
   }
   const email = buildAlert(input)
-  const configured = !!(env.RESEND_API_KEY && env.ALERT_EMAIL_TO && env.ALERT_EMAIL_FROM)
-  if (!email || !configured) return { sent: false, configured, errors: errors.length }
+  // Names only, never values: which settings are missing or mistyped.
+  const missing = (['RESEND_API_KEY', 'ALERT_EMAIL_TO', 'ALERT_EMAIL_FROM'] as const).filter((k) => !env[k])
+  const configured = missing.length === 0
+  if (!configured) console.warn(`Alert email is off: check ${missing.join(', ')} in the host's settings`)
+  if (!email || !configured) return { sent: false, configured, ...(configured ? {} : { missing }), errors: errors.length }
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: env.ALERT_EMAIL_FROM, to: [env.ALERT_EMAIL_TO], subject: email.subject, text: email.text }),
   })
-  if (!res.ok) throw new Error(`Resend ${res.status}`)
+  if (!res.ok) {
+    // Resend's reason is about our own settings (sender, domain, key), never about a user.
+    const reason = ((await res.json().catch(() => null)) as { message?: string } | null)?.message ?? ''
+    throw new Error(`Resend ${res.status}: ${reason.slice(0, 200)}`)
+  }
   return { sent: true, configured, errors: errors.length }
 }
