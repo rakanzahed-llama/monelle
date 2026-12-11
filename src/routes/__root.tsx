@@ -1,11 +1,13 @@
 /// <reference types="vite/client" />
 import { useEffect, type ReactNode } from 'react'
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext, type ErrorComponentProps } from '@tanstack/react-router'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AppLock } from '~/components/AppLock'
 import { QuickExit, quickExitScript } from '~/components/QuickExit'
 import { btn } from '~/components/ui'
 import { lockScript } from '~/lib/app-lock'
 import { installErrorReporting, report } from '~/lib/report-client'
+import { anonymousPage } from '~/lib/speed'
 import { APP_ICON, discreetScript } from '~/lib/discreet'
 import type { RouterContext } from '~/router'
 import appCss from '~/styles/app.css?url'
@@ -78,6 +80,8 @@ function RootDocument({ children }: { children: ReactNode }) {
         {children}
         <AppLock />
         <Scripts />
+        {/* Page speed on real phones, from Monelle's own address (no cookies, no ids). Live site only. */}
+        {import.meta.env.PROD && <SpeedInsights beforeSend={(e) => ({ ...e, url: anonymousPage(e.url) })} />}
       </body>
     </html>
   )

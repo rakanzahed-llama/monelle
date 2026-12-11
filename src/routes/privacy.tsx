@@ -18,6 +18,7 @@ function Privacy() {
       <ul>
         <li>Your information is used only to run Monelle for you. We don’t sell it, rent it or use it for advertising.</li>
         <li>No advertising or tracking tools, and no third-party cookies.</li>
+        <li>We measure how fast pages load, without cookies or anything that identifies you.</li>
         <li>You can download everything, and “Delete my data” permanently deletes your account and all of it.</li>
         <li>Each person can only ever see their own information. This is enforced by the database itself.</li>
       </ul>
@@ -61,7 +62,7 @@ function Privacy() {
           <b>Supabase</b>: our database and sign-in. Your information is stored in [region, for example Tokyo, Japan].
         </li>
         <li>
-          <b>Vercel</b>: hosts the app and runs it when you use it.
+          <b>Vercel</b>: hosts the app and runs it when you use it. It also measures how fast each page loads (Speed Insights): only the load times and the page’s name, without cookies, your details or anything you entered.
         </li>
         <li>
           <b>Anthropic</b>: provides the AI behind Ask Monelle. When you ask a question, your message and the numbers needed to answer it are sent to Anthropic. If you ask about one of your documents, that document is sent too, for that answer only. Under its commercial terms, Anthropic doesn’t use this
