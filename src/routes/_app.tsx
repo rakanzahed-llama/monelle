@@ -100,7 +100,7 @@ function AppLayout() {
                 You’re looking at <b className="font-semibold text-ink">example data</b> for Sarah’s household. Changes stay until you reload.
               </span>
               <span className="flex-1" />
-              <button type="button" className={linkBtn} onClick={resetExample}>
+              <button type="button" className={linkBtn.replace('text-sage', 'text-sage-dark')} onClick={resetExample}>
                 Reset
               </button>
               <a href="/signup" onClick={() => leaveDemo()} className={btn('solid', 'sm')}>

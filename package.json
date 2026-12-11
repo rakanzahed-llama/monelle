@@ -14,6 +14,7 @@
     "db:push": "node scripts/db.mjs push",
     "db:types": "node scripts/db.mjs types",
     "test:rls": "vitest run --config vitest.rls.config.ts",
+    "eval:mona": "vitest run --config vitest.eval.config.ts --reporter=verbose --silent=false",
     "plus:code": "node scripts/plus-code.mjs"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",

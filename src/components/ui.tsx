@@ -117,7 +117,9 @@ export function ItemRow({ title, sub, right, onClick, label, children }: { title
   )
   const cls = 'flex w-full min-h-[52px] items-center gap-3 py-3 text-left text-ink'
   const row = onClick ? (
-    <button type="button" className={cls} onClick={onClick} aria-label={label}>
+    <button type="button" className={cls} onClick={onClick}>
+      {/* Read first by screen readers ("Edit Car loan, …"), then what's written on the row, so voice control can use the visible words. */}
+      {label && <span className="sr-only">{label}, </span>}
       {body}
     </button>
   ) : (

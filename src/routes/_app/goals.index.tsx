@@ -55,7 +55,7 @@ function CushionCard({ v, today }: { v: GoalView | undefined; today: string }) {
   const o = v?.outlook
   const months = v?.monthsCovered ?? 0
   return (
-    <Link to="/goals/$id" params={{ id: 'cushion' }} className="flex items-center gap-4 rounded-[26px] bg-card px-[18px] py-4 text-ink no-underline shadow-card" aria-label="Safety cushion">
+    <Link to="/goals/$id" params={{ id: 'cushion' }} className="flex items-center gap-4 rounded-[26px] bg-card px-[18px] py-4 text-ink no-underline shadow-card">
       <Ring progress={o?.progress ?? 0} />
       <div className="min-w-0">
         <p className="text-[17px] font-semibold">Safety cushion</p>

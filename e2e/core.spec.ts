@@ -213,7 +213,7 @@ test.describe('onboarding and core pages', () => {
     // What's mine: joint kept apart; editing a debt minimum updates the fixed bill.
     await go(page, '/money')
     await expect(page.getByText('Not counted in your $3,200.')).toBeVisible()
-    await page.getByRole('button', { name: 'Edit Credit card', exact: true }).click()
+    await page.getByRole('button', { name: /^Edit Credit card,/ }).click()
     await page.getByLabel('Minimum payment each month').fill('60')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText(/Pay at least \$60 a month/)).toBeVisible()

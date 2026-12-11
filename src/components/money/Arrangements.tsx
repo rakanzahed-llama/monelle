@@ -103,7 +103,8 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
         const docs = linked('arrangement_id', a.id)
         return (
           <div key={a.id} className="rounded-[22px] bg-card px-[18px] py-4 shadow-card">
-            <button type="button" className="block w-full text-left" onClick={() => edit(a)} aria-label={`Edit ${a.title}`}>
+            <button type="button" className="block w-full text-left" onClick={() => edit(a)}>
+              <span className="sr-only">Edit </span>
               <span className="block text-base font-semibold">{a.title}</span>
               <span className="mt-0.5 block text-sm text-soft">
                 {payerText(a)}

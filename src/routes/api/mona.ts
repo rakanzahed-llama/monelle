@@ -3,8 +3,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import { fetchHousehold } from '~/lib/household-data'
 import { longDate } from '~/lib/dates'
 import { ChatRequest, MAX_TURNS_PER_THREAD, echoForHistory, plausibleToday, skippedToolResults, type DisplayItem, type StreamEvent } from '~/lib/mona/chat'
-import { SYSTEM_PROMPT, turnContext } from '~/lib/mona/prompt'
-import { DOCUMENT_TOOLS, TOOLS, ToolInputError, coveredBy, outcomeNote, runTool, type Proposal } from '~/lib/mona/tools'
+import { turnContext } from '~/lib/mona/prompt'
+import { monaRequest } from '~/lib/mona/request'
+import { DOCUMENT_TOOLS, ToolInputError, coveredBy, outcomeNote, runTool, type Proposal } from '~/lib/mona/tools'
 import { runDocumentTool } from '~/lib/mona/documents.server'
 import { LIMIT_MESSAGE, MODEL, addUsage, costUsd, emptyUsage, usageFrom } from '~/lib/mona/usage'
 import { isPlusUser, overLimit } from '~/lib/mona/limits'
@@ -117,23 +118,7 @@ export const Route = createFileRoute('/api/mona')({
             try {
               for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
                 let text = ''
-                const s = client.beta.messages.stream(
-                  {
-                    model: MODEL,
-                    max_tokens: 8000,
-                    betas: ['server-side-fallback-2026-07-01', 'thinking-binding-controls-2026-08-01'],
-                    fallbacks: 'default',
-                    // If the prompt or tools changed since an older conversation was saved, its stored
-                    // reasoning no longer matches; drop it quietly instead of failing the request.
-                    thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
-                    output_config: { effort: 'low' },
-                    cache_control: { type: 'ephemeral' },
-                    system: [{ type: 'text', text: SYSTEM_PROMPT }],
-                    tools: TOOLS,
-                    messages,
-                  },
-                  { signal: request.signal },
-                )
+                const s = client.beta.messages.stream(monaRequest(messages), { signal: request.signal })
                 s.on('text', (d) => {
                   text += d
                   send({ t: 'text', d })

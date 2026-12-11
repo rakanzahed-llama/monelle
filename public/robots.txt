@@ -1,0 +1,13 @@
+# Only the public pages may be listed by search engines.
+# Everything else needs her to sign in, and must never show up in search results.
+User-agent: *
+Allow: /$
+Allow: /signup
+Allow: /login
+Allow: /privacy
+Allow: /terms
+Allow: /support
+Allow: /icons/
+Disallow: /
+
+Sitemap: https://monelle.app/sitemap.xml
