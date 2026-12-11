@@ -8,7 +8,9 @@ export default defineConfig({
   // Signed-in tests load her data from the real Supabase project over the internet. With the whole
   // suite running at once that can take longer than the default 5 seconds, so allow 10.
   expect: { timeout: 10_000 },
-  use: { baseURL: `http://localhost:${PORT}` },
+  // A failed test keeps a full recording (screens, clicks, network) to replay with
+  // `npx playwright show-trace test-results/<test>/trace.zip`, so a one-off failure can still be explained.
+  use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   // Tests run against a production build: closer to what she'll use, and no dev-server reloads mid-test.
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,

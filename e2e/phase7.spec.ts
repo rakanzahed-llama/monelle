@@ -32,7 +32,7 @@ test.describe('public pages, headers and the app manifest', () => {
     await page.getByRole('link', { name: 'Terms of use' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms of use')
     await page.goto('/signup')
-    await expect(page.getByText(/By creating an account, you agree to the Terms/)).toBeVisible()
+    await expect(page.getByText(/By creating an account, you confirm you’re 18 or over and agree to the Terms/)).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
   })

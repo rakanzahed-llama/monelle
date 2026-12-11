@@ -157,6 +157,36 @@ The browser tests and the data-safety tests aren't in the automatic checks yet, 
 - Vercel: **Settings → Billing → Spend Management** (Pro plan): set a limit and an alert.
 - Supabase: **Organization → Billing**: keep the **Spend Cap** on.
 
+## 12. Undo a bad release
+
+If something breaks right after a push, go back to the last version that worked. It takes under a minute and needs no code.
+
+1. Vercel → your project → **Deployments**.
+2. Find the last deployment from before the problem (it says **Ready**, with the commit message you recognise).
+3. Tap **⋯** next to it → **Instant Rollback** (or **Promote**) → confirm.
+
+Monelle is back on that version straight away. The broken commit is still on GitHub: fix it there and push again; the next push becomes the live version as usual.
+
+Rolling back only changes the code. If the release also changed the database (a new file in `supabase/migrations/`), the database stays changed: tell Claude Code what happened before rolling back, so the older code and the newer database still fit together.
+
+## 13. If a key leaks
+
+If a secret key was shared by mistake (pasted in a chat, a screenshot, a commit, an email), replace it straight away. Make the new key first, put it in Vercel, redeploy, and only then delete the old one, so Monelle never stops working.
+
+| Key | Make a new one | Then |
+|---|---|---|
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → **Project Settings → API Keys** → create a new **secret** key | Put it in Vercel and `.env.local`, redeploy, then delete the old key in Supabase. This is the most important one: it can read every user's data. |
+| `ANTHROPIC_API_KEY` | console.anthropic.com → **API Keys → Create Key** | Put it in Vercel and `.env.local`, redeploy, then **Disable** the old key. |
+| `RESEND_API_KEY` | Resend → **API Keys → Create API key** (Sending access) | Put it in Vercel, redeploy, then delete the old key in Resend. |
+| `CRON_SECRET` | any new long random value (Terminal: `openssl rand -hex 32`) | Put it in Vercel and redeploy. Nothing else to delete. |
+| `PLAID_SECRET` | Plaid → **Developers → Keys → Rotate** | Put it in Vercel, redeploy. |
+| `VAPID_PRIVATE_KEY` (with `VITE_VAPID_PUBLIC_KEY`) | `node scripts/setup-push.mjs` | Put both in Vercel, redeploy. Phones that had reminders on stop getting them until she turns reminders on again in Profile. Only do this if the private key really leaked. |
+| Database password (`SUPABASE_DB_URL`) | Supabase → **Project Settings → Database → Reset database password** | Update `.env.local`. It isn't in Vercel. |
+
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are public on purpose (every visitor's browser has them), so they don't need replacing.
+
+After replacing a key, check: `https://your-site/api/health` says `{"ok":true}`, and the next morning's alert email shows no new errors.
+
 ## Before inviting real users
 
 From `docs/BUILD_PLAN.md`, still to do:
@@ -168,5 +198,6 @@ From `docs/BUILD_PLAN.md`, still to do:
 - Move to Vercel Pro and a paid Supabase plan (daily backups, no pausing) before launch. Then test a restore once: restore a backup into a new Supabase project and check you can sign in and see your data.
 - Create a separate Supabase project for tests, so the tests never touch real users' data.
 - Set up the alert email, the uptime check and the spend limits (step 11).
+- Read steps 12 and 13 once, so you know where Instant Rollback is and what to do if a key leaks.
 - Add a DMARC record for your email domain, so sign-in emails aren't marked as spam or faked. Resend → **Domains** → your domain shows the record to add.
 - Check the Resend plan covers your expected sign-ups, and that the sign-in email templates are neutral (step 6).

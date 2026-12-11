@@ -161,7 +161,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
         )}
         {mode === 'signup' && (
           <p className="mb-3.5 text-sm text-soft">
-            By creating an account, you agree to the <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy policy</Link>.
+            By creating an account, you confirm you’re 18 or over and agree to the <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy policy</Link>.
           </p>
         )}
         <button className={btnCls} disabled={busy}>
