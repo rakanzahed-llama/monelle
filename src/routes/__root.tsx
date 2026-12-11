@@ -24,12 +24,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { title: 'Monelle' },
     ],
     links: [
-      { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-      { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-      {
-        rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,0..100&family=Figtree:wght@400;500;600;700&display=swap',
-      },
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', href: APP_ICON, id: 'app-icon' },
       { rel: 'apple-touch-icon', href: '/icons/monelle-180.png' },

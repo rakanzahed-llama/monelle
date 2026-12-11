@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+/* Fonts are served by Monelle itself, never by Google, so a visit doesn't send her address to anyone else.
+   Fraunces "full" keeps every axis (optical size, weight, SOFT); browsers only download the alphabets a page uses. */
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/figtree';
 
 /* Colour tokens: "Morning light" (docs/design/DESIGN.md). Dark values keep the same
    warmth: a warm near-black page, lighter sage and peach. Text is 4.5:1 or better. */
@@ -64,8 +68,8 @@
   --color-slate-bg: var(--slate-bg);
   --color-rose: var(--rose);
   --color-rose-bg: var(--rose-bg);
-  --font-heading: Fraunces, Georgia, serif;
-  --font-sans: Figtree, system-ui, sans-serif;
+  --font-heading: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
   --shadow-card: var(--sh-card);
   --shadow-bar: var(--sh-bar);
   /* Cards 26 (big) / 22 (rows) / 18-20 (panels); sheets 28; inputs 16; buttons are pills. */

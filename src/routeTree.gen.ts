@@ -41,6 +41,7 @@ import { Route as AppPathRouteImport } from './routes/_app/path'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppWeekRouteImport } from './routes/_app/week'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMonaRouteImport } from './routes/api/mona'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as SharedIndexRouteImport } from './routes/shared.index'
@@ -51,6 +52,7 @@ import { Route as AppGoalsNewRouteImport } from './routes/_app/goals.new'
 import { Route as AppLearnIndexRouteImport } from './routes/_app/learn.index'
 import { Route as AppLearnSlugRouteImport } from './routes/_app/learn.$slug'
 import { Route as AppLearnGlossaryRouteImport } from './routes/_app/learn.glossary'
+import { Route as ApiCronAlertsRouteImport } from './routes/api/cron/alerts'
 import { Route as ApiCronRemindersRouteImport } from './routes/api/cron/reminders'
 
 const IndexRoute = IndexRouteImport.update({
@@ -212,6 +214,11 @@ const AppWeekRoute = AppWeekRouteImport.update({
   path: '/week',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMonaRoute = ApiMonaRouteImport.update({
   id: '/api/mona',
   path: '/api/mona',
@@ -262,6 +269,11 @@ const AppLearnGlossaryRoute = AppLearnGlossaryRouteImport.update({
   path: '/learn/glossary',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiCronAlertsRoute = ApiCronAlertsRouteImport.update({
+  id: '/api/cron/alerts',
+  path: '/api/cron/alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCronRemindersRoute = ApiCronRemindersRouteImport.update({
   id: '/api/cron/reminders',
   path: '/api/cron/reminders',
@@ -300,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
   '/week': typeof AppWeekRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -308,6 +321,7 @@ export interface FileRoutesByFullPath {
   '/goals/new': typeof AppGoalsNewRoute
   '/learn/$slug': typeof AppLearnSlugRoute
   '/learn/glossary': typeof AppLearnGlossaryRoute
+  '/api/cron/alerts': typeof ApiCronAlertsRoute
   '/api/cron/reminders': typeof ApiCronRemindersRoute
   '/goals/': typeof AppGoalsIndexRoute
   '/learn/': typeof AppLearnIndexRoute
@@ -344,6 +358,7 @@ export interface FileRoutesByTo {
   '/plan': typeof AppPlanRoute
   '/profile': typeof AppProfileRoute
   '/week': typeof AppWeekRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -352,6 +367,7 @@ export interface FileRoutesByTo {
   '/goals/new': typeof AppGoalsNewRoute
   '/learn/$slug': typeof AppLearnSlugRoute
   '/learn/glossary': typeof AppLearnGlossaryRoute
+  '/api/cron/alerts': typeof ApiCronAlertsRoute
   '/api/cron/reminders': typeof ApiCronRemindersRoute
   '/goals': typeof AppGoalsIndexRoute
   '/learn': typeof AppLearnIndexRoute
@@ -390,6 +406,7 @@ export interface FileRoutesById {
   '/_app/plan': typeof AppPlanRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/week': typeof AppWeekRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/mona': typeof ApiMonaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/shared/$ownerId': typeof SharedOwnerIdRoute
@@ -398,6 +415,7 @@ export interface FileRoutesById {
   '/_app/goals/new': typeof AppGoalsNewRoute
   '/_app/learn/$slug': typeof AppLearnSlugRoute
   '/_app/learn/glossary': typeof AppLearnGlossaryRoute
+  '/api/cron/alerts': typeof ApiCronAlertsRoute
   '/api/cron/reminders': typeof ApiCronRemindersRoute
   '/_app/goals/': typeof AppGoalsIndexRoute
   '/_app/learn/': typeof AppLearnIndexRoute
@@ -436,6 +454,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/profile'
     | '/week'
+    | '/api/health'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -444,6 +463,7 @@ export interface FileRouteTypes {
     | '/goals/new'
     | '/learn/$slug'
     | '/learn/glossary'
+    | '/api/cron/alerts'
     | '/api/cron/reminders'
     | '/goals/'
     | '/learn/'
@@ -480,6 +500,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/profile'
     | '/week'
+    | '/api/health'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -488,6 +509,7 @@ export interface FileRouteTypes {
     | '/goals/new'
     | '/learn/$slug'
     | '/learn/glossary'
+    | '/api/cron/alerts'
     | '/api/cron/reminders'
     | '/goals'
     | '/learn'
@@ -525,6 +547,7 @@ export interface FileRouteTypes {
     | '/_app/plan'
     | '/_app/profile'
     | '/_app/week'
+    | '/api/health'
     | '/api/mona'
     | '/auth/callback'
     | '/shared/$ownerId'
@@ -533,6 +556,7 @@ export interface FileRouteTypes {
     | '/_app/goals/new'
     | '/_app/learn/$slug'
     | '/_app/learn/glossary'
+    | '/api/cron/alerts'
     | '/api/cron/reminders'
     | '/_app/goals/'
     | '/_app/learn/'
@@ -554,10 +578,12 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   VerifyRoute: typeof VerifyRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiMonaRoute: typeof ApiMonaRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   SharedOwnerIdRoute: typeof SharedOwnerIdRoute
   SharedIndexRoute: typeof SharedIndexRoute
+  ApiCronAlertsRoute: typeof ApiCronAlertsRoute
   ApiCronRemindersRoute: typeof ApiCronRemindersRoute
 }
 
@@ -787,6 +813,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWeekRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mona': {
       id: '/api/mona'
       path: '/api/mona'
@@ -856,6 +889,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/learn/glossary'
       preLoaderRoute: typeof AppLearnGlossaryRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/cron/alerts': {
+      id: '/api/cron/alerts'
+      path: '/api/cron/alerts'
+      fullPath: '/api/cron/alerts'
+      preLoaderRoute: typeof ApiCronAlertsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/cron/reminders': {
       id: '/api/cron/reminders'
@@ -937,10 +977,12 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   VerifyRoute: VerifyRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiMonaRoute: ApiMonaRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   SharedOwnerIdRoute: SharedOwnerIdRoute,
   SharedIndexRoute: SharedIndexRoute,
+  ApiCronAlertsRoute: ApiCronAlertsRoute,
   ApiCronRemindersRoute: ApiCronRemindersRoute,
 }
 export const routeTree = rootRouteImport

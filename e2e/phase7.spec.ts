@@ -72,6 +72,15 @@ test.describe('public pages, headers and the app manifest', () => {
     expect(await values('link[rel="manifest"]', 'href')).not.toContain('/manifest.webmanifest')
   })
 
+  test('the health check says only ok, and the alert job needs its secret', async ({ request }) => {
+    const health = await request.get('/api/health')
+    expect(health.status()).toBe(200)
+    expect(health.headers()['cache-control']).toBe('no-store')
+    expect(await health.json()).toEqual({ ok: true })
+    expect((await request.get('/api/cron/alerts')).status()).toBe(401)
+    expect((await request.get('/api/cron/alerts', { headers: { Authorization: 'Bearer wrong-secret-wrong-secret' } })).status()).toBe(401)
+  })
+
   test('the daily reminders job only runs with its secret', async ({ request }) => {
     expect((await request.get('/api/cron/reminders')).status()).toBe(401)
     expect((await request.get('/api/cron/reminders', { headers: { Authorization: 'Bearer wrong-secret-wrong-secret' } })).status()).toBe(401)

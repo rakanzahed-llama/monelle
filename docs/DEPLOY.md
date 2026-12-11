@@ -35,6 +35,10 @@ Add each of these in the Vercel project (**Settings → Environment Variables**)
 | `MONA_AI_PER_MONTH`, `MONA_PLUS_PER_MONTH` | optional: Ask Monelle questions a calendar month, default `30` free and `100` with Plus | No |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET` | optional: Plaid → **Developers → Keys**. Without them, Connect your bank says "Coming soon" | Yes (the secret) |
 | `PLAID_ENV` | optional: `sandbox` (Plaid's test banks, the default) or `production` (real banks, after Plaid approves you) | No |
+| `RESEND_API_KEY` | optional, for the daily alert email (step 11): Resend → **API Keys → Create API key**, with **Sending access** only | **Yes** |
+| `ALERT_EMAIL_TO` | optional: your own email address, where the alert goes | No |
+| `ALERT_EMAIL_FROM` | optional: an address on your verified Resend domain, e.g. `Monelle alerts <alerts@yourdomain.com>` | No |
+| `ALERT_AI_DAILY_USD`, `ALERT_AI_MONTHLY_USD` | optional: email you when Ask Monelle costs more than this in a day or a month, all users together. Default `5` and `100` | No |
 
 Do **not** add `SUPABASE_DB_URL` to Vercel. It’s only for applying migrations from your computer.
 
@@ -107,11 +111,14 @@ Resend’s free plan caps emails a day and a month. That is plenty for a beta; c
 
 Your Supabase database is in Tokyo (`ap-northeast-1`), and `vite.config.ts` already tells Vercel to run Monelle’s server in Tokyo too (`hnd1`), because every page talks to the database. After the first deploy, **Settings → Functions** should show Tokyo. If you ever move the database, change the region in `vite.config.ts` to match.
 
-## 8. Check the daily reminders job
+## 8. Check the daily jobs
 
-`vite.config.ts` asks Vercel to call `/api/cron/reminders` once a day at 14:00 UTC (6pm in Dubai, 9am in New York). After deploying, **Settings → Cron Jobs** should list it. Vercel sends your `CRON_SECRET` with each run; anyone else gets “Unauthorized”.
+`vite.config.ts` asks Vercel to call two jobs once a day:
 
-The Hobby plan allows one run a day, which is all Monelle needs.
+- `/api/cron/reminders` at 14:00 UTC (6pm in Dubai, 9am in New York): the phone reminders.
+- `/api/cron/alerts` at 06:00 UTC: the alert email to you (step 11).
+
+After deploying, **Settings → Cron Jobs** should list both. Vercel sends your `CRON_SECRET` with each run; anyone else gets “Unauthorized”. Each runs once a day, which the Hobby plan allows.
 
 ## 9. Try it
 
@@ -130,6 +137,26 @@ On your phone:
 - **Server logs**: Vercel → your project → **Logs**.
 - **Ask Monelle spend**: Supabase → `ai_usage` (cost per request).
 
+## 11. Get told when something breaks
+
+So you hear about a problem before a user does.
+
+**A daily email when something needs a look.** Add `RESEND_API_KEY`, `ALERT_EMAIL_TO` and `ALERT_EMAIL_FROM` (step 3), then redeploy. Every morning at 06:00 UTC Monelle checks the last 24 hours. If there were errors, failed Ask Monelle questions, or AI cost over your alert amounts, it emails you. On a quiet day it sends nothing. The email only has counts, page addresses and dollar totals: never anything a user wrote or entered.
+
+To test it: in Vercel, **Settings → Cron Jobs**, find `/api/cron/alerts` and tap **Run**. If there was an error in the last day, the email arrives within a minute.
+
+**An uptime check.** `https://your-site/api/health` answers `{"ok":true}` when Monelle is running and can reach the database. Sign up for a free uptime monitor (for example UptimeRobot or Better Stack), add a check for that address every 5 minutes, and set it to email you when it fails. It shows nothing about users.
+
+**Automatic checks on GitHub.** Every push to `main` runs the types, lint, unit tests (including the money numbers), a production build and a security check of the packages Monelle ships (`.github/workflows/ci.yml`). In GitHub Desktop, after **Push origin**, open the repository on github.com: a green tick next to the latest commit means it passed, a red cross means look before deploying. To be emailed when it fails: github.com → your picture → **Settings → Notifications → Actions**, tick **Email** for failed workflows.
+
+The browser tests and the data-safety tests aren't in the automatic checks yet, because they use a real Supabase project. Once you have a separate test project, they can be added.
+
+**Spend limits on your accounts.** These stop a surprise bill, whatever happens in the code:
+
+- Anthropic: console.anthropic.com → **Settings → Limits**: set a monthly spend limit.
+- Vercel: **Settings → Billing → Spend Management** (Pro plan): set a limit and an alert.
+- Supabase: **Organization → Billing**: keep the **Spend Cap** on.
+
 ## Before inviting real users
 
 From `docs/BUILD_PLAN.md`, still to do:
@@ -138,5 +165,8 @@ From `docs/BUILD_PLAN.md`, still to do:
 - A lawyer reviews and completes the privacy policy (`/privacy`) and terms (`/terms`), and the Learn content. Fill in every `[bracket]`.
 - Decide how you’ll help someone who loses the phone with their authenticator app (the code page tells them to contact support from their account email).
 - Apply to a bank-data provider early (approval can take weeks).
-- Move to Vercel Pro and a paid Supabase plan (daily backups, no pausing) before launch.
+- Move to Vercel Pro and a paid Supabase plan (daily backups, no pausing) before launch. Then test a restore once: restore a backup into a new Supabase project and check you can sign in and see your data.
+- Create a separate Supabase project for tests, so the tests never touch real users' data.
+- Set up the alert email, the uptime check and the spend limits (step 11).
+- Add a DMARC record for your email domain, so sign-in emails aren't marked as spam or faked. Resend → **Domains** → your domain shows the record to add.
 - Check the Resend plan covers your expected sign-ups, and that the sign-in email templates are neutral (step 6).

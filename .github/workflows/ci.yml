@@ -1,0 +1,45 @@
+# Runs on every push and pull request: types, lint, unit tests (including the finance
+# acceptance numbers) and a production build. Needs no keys, so nothing secret is in CI.
+#
+# Not run here: the browser tests and the data-isolation (RLS) tests, because they use a real
+# Supabase project. Add them once there is a separate test project (docs/DEPLOY.md).
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Placeholders: some modules check these public settings exist when they load.
+      # The unit tests never connect to Supabase.
+      VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-placeholder-not-a-real-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Known vulnerabilities in what the app ships
+        run: npm audit --omit=dev --audit-level=high

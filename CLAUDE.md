@@ -9,7 +9,7 @@ Monelle is a personal finance web app for women managing household money on thei
 
 ## Stack
 - TanStack Start (React 19, Vite, file-based routing), TypeScript strict
-- Tailwind CSS v4. Fonts: Fraunces with `"SOFT" 100`, weight 400 (headings and big numbers), Figtree 400/500/600/700 (everything else, tabular figures for numbers)
+- Tailwind CSS v4. Fonts: Fraunces with `"SOFT" 100`, weight 400 (headings and big numbers), Figtree 400/500/600/700 (everything else, tabular figures for numbers). Served by Monelle itself (`@fontsource-variable`), never from Google or another outside server.
 - Supabase: Postgres, Auth (email/password + Google/Apple), Row-Level Security on every table
 - TanStack Query for data fetching, with optimistic updates
 - Ask Monelle: Anthropic API, called only from the server. Never expose the API key to the browser.
@@ -66,7 +66,7 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 - No secrets in client code. Validate every server input with Zod.
 - Two-step sign-in (TOTP) is optional. Once she has a verified factor, the database refuses her data until the session is `aal2` (`public.mfa_ok()`), and server code that uses the service role must call `verifiedUserId()` from `src/lib/mfa.server.ts` first. `fetchHousehold` names `user_id` in every query so it is safe with the service role.
 - Every response gets security headers (CSP, HSTS, no framing, no caching of pages) and server functions refuse cross-site calls: `src/start.ts`.
-- Errors go to the private `error_reports` table through `logError` / `logServerError` (scrubbed by `src/lib/scrub.ts`). Never log her messages, amounts or names. There is no third-party error service.
+- Errors go to the private `error_reports` table through `logError` / `logServerError` (scrubbed by `src/lib/scrub.ts`). Never log her messages, amounts or names. There is no third-party error service. A daily job (`/api/cron/alerts`, `src/lib/ops-alert.ts`) emails whoever runs Monelle counts only: errors by page, failed Ask Monelle questions and AI cost. `/api/health` is for an uptime monitor and says only ok or not.
 - Monelle Plus (`src/lib/plus.ts`, `public.is_plus()`), $4.99 a month or $49 a year. Rule: **Plus only includes things that cost us money to run.** Everything she needs to get steady and reach her goals is free.
   - Free: 30 Ask Monelle questions a month; unlimited goals, goal plans, Sunday check-in and streaks; Plan ahead and What if; trusted helpers; bank file import, support record, shared costs, PDFs, Learn, credit check and every safety feature.
   - Plus: 100 Ask Monelle questions a month; documents and asking Monelle about them; live bank connection (Plaid in the US, `plaid.server.ts`, sandbox until Plaid approves production; Lean or Tarabut later); Monelle on WhatsApp (coming soon).
@@ -126,5 +126,5 @@ Text contrast is at least 4.5:1 in both modes. Cards use the shadow `0 10px 30px
 ## Working rules
 - Work in the phases in `docs/BUILD_PLAN.md`. Finish, test and commit each phase before starting the next.
 - Write unit tests for `finance.ts` before building UI on it.
-- Run typecheck, lint and tests before every commit.
+- Run typecheck, lint and tests before every commit. GitHub runs them too on every push (`.github/workflows/ci.yml`).
 - Ask before adding a new paid service or dependency with a cost.

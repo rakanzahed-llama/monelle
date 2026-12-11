@@ -12,8 +12,8 @@ const supabase = new URL(publicEnv.VITE_SUPABASE_URL)
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://cdn.plaid.com/link/v2/stable/link-initialize.js",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob:",
   // In development, Vite's live reload also needs a websocket.
   `connect-src 'self' ${supabase.origin} wss://${supabase.host} https://production.plaid.com https://sandbox.plaid.com${import.meta.env.DEV ? ' ws: wss:' : ''}`,

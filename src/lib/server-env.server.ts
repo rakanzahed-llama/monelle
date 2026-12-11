@@ -4,6 +4,9 @@ import { z } from 'zod'
  * Server-only secrets and settings. Import only from server functions and server
  * routes. Nothing here has a VITE_ prefix, so Vite never puts it in the browser bundle.
  */
+/** A blank line in .env (NAME=) counts as not set. */
+const unset = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === '' ? undefined : v), schema)
+
 const ServerEnv = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20, 'SUPABASE_SERVICE_ROLE_KEY is missing'),
   /** Ask Monelle. Without it, Ask Monelle says it isn't set up (the rest of the app works). */
@@ -38,6 +41,13 @@ const ServerEnv = z.object({
   PLAID_SECRET: z.string().min(8).optional(),
   /** sandbox: Plaid's test banks only. production: real banks (needs Plaid's approval). */
   PLAID_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  /** The daily alert email to whoever runs Monelle (counts only). Without all three, no email is sent. */
+  RESEND_API_KEY: unset(z.string().min(10).optional()),
+  ALERT_EMAIL_TO: unset(z.string().email().optional()),
+  ALERT_EMAIL_FROM: unset(z.string().min(3).optional()),
+  /** Alert when Ask Monelle costs more than this in a day, or in a month (US dollars, all users together). */
+  ALERT_AI_DAILY_USD: unset(z.coerce.number().positive().default(5)),
+  ALERT_AI_MONTHLY_USD: unset(z.coerce.number().positive().default(100)),
 })
 export type ServerEnv = z.infer<typeof ServerEnv>
 

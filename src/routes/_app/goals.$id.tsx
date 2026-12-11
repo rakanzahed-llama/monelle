@@ -211,7 +211,7 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
               </div>
             ) : (
               <p className="soft text-[36px] leading-tight">
-                {fmt(o?.current ?? 0)} <span className="font-[Figtree] text-base text-soft">of {fmt(o?.target ?? 0)}</span>
+                {fmt(o?.current ?? 0)} <span className="font-sans text-base text-soft">of {fmt(o?.target ?? 0)}</span>
               </p>
             )}
             {v && v.streak.weeks >= 2 && <Pill tone="warn">{v.streak.weeks} weeks in a row</Pill>}
