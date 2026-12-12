@@ -39,7 +39,7 @@ function balanceRow(b: { before: number; after: number }): CardRow {
 const STATUS_WORDS = { received: 'Received', late: 'Late', partial: 'Part of it', missed: 'Missed' } as const
 const monthYear = (iso: IsoDate) => `${monthName(iso)} ${iso.slice(0, 4)}`
 
-export function cardView(p: Proposal): CardView {
+export function cardView(p: Proposal, supportName = 'Support payments'): CardView {
   switch (p.kind) {
     case 'add_spending':
       return {
@@ -65,7 +65,7 @@ export function cardView(p: Proposal): CardView {
       }
     case 'record_support':
       return {
-        label: 'Child support',
+        label: supportName,
         title: `Record ${monthName(p.month)}’s payment?`,
         rows: [
           { label: 'Month', value: monthYear(p.month) },

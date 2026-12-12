@@ -33,6 +33,9 @@ export const GOAL_KINDS: { kind: GoalKind; label: string; section: string; icon:
   { kind: 'other', label: 'Something else', section: 'Something else', icon: 'plusSign' },
 ]
 
+/** The kinds to choose from: "For my kids" only with children, or when the goal already is one. */
+export const goalKindsFor = (hasKids: boolean, current?: GoalKind | null) => GOAL_KINDS.filter((k) => k.kind !== 'kids' || hasKids || current === 'kids')
+
 export const kindInfo = (k: GoalKind) => GOAL_KINDS.find((x) => x.kind === k) ?? GOAL_KINDS[GOAL_KINDS.length - 1]!
 
 export const MILESTONE_LABEL: Record<MilestoneKey, string> = {

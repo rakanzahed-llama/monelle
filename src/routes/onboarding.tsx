@@ -99,22 +99,24 @@ const clampInt = (v: string, lo: number, hi: number, dflt: number) => {
 
 /** Draft (what she has typed) -> validated answers, or null if something is out of range. */
 function toAnswers(d: Draft, fallbackName: string): Answers | null {
+  // Widowed: the questions about a former partner aren't asked, so earlier answers to them don't count.
+  const widowed = d.situation === 'widowed'
   const r = Answers.safeParse({
     firstName: d.firstName.trim() || fallbackName,
     situation: d.situation || 'prefer_not_to_say',
     involvement: d.involvement || 'new',
-    sharesChildCosts: d.kids === 'shared',
+    sharesChildCosts: d.kids === 'shared' && !widowed,
     hasChildren: d.kids !== 'none',
     childSharePct: clampInt(d.split, 0, 100, 50),
     pay: Math.max(0, n(d.pay)),
-    support: d.support && n(d.supAmt) > 0 ? { amount: n(d.supAmt), day: clampInt(d.supDay, 1, 28, 5) } : null,
+    support: !widowed && d.support && n(d.supAmt) > 0 ? { amount: n(d.supAmt), day: clampInt(d.supDay, 1, 28, 5) } : null,
     rent: Math.max(0, n(d.rent)),
     utilities: Math.max(0, n(d.utilities)),
     insurance: Math.max(0, n(d.insurance)),
     phone: Math.max(0, n(d.phone)),
     // Child costs only count while she says she has children.
     childcare: d.kids && d.kids !== 'none' ? Math.max(0, n(d.childcare)) : 0,
-    supportPaid: d.kids && d.kids !== 'none' ? Math.max(0, n(d.supportPaid)) : 0,
+    supportPaid: !widowed && d.kids && d.kids !== 'none' ? Math.max(0, n(d.supportPaid)) : 0,
     streaming: Math.max(0, n(d.streaming)),
     health: Math.max(0, n(d.health)),
     household: Math.max(0, n(d.household)),
@@ -124,7 +126,7 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     transport: Math.max(0, n(d.transport)),
     kidsCosts: d.kids && d.kids !== 'none' ? Math.max(0, n(d.kidsCosts)) : 0,
     accounts: d.accounts.map((a) => ({ name: a.name.trim().slice(0, 60), type: a.type, balance: n(a.balance), owner: a.owner })),
-    debts: d.debts.map((x) => ({ name: x.name.trim().slice(0, 60), balance: Math.max(0, n(x.balance)), rate: x.rate.trim() ? Math.min(100, Math.max(0, n(x.rate))) : null, minimum: Math.max(0, n(x.minimum)), owner: x.owner })),
+    debts: d.debts.map((x) => ({ name: x.name.trim().slice(0, 60), balance: Math.max(0, n(x.balance)), rate: x.rate.trim() ? Math.min(100, Math.max(0, n(x.rate))) : null, minimum: Math.max(0, n(x.minimum)), owner: widowed && x.owner === 'former_partner' ? 'joint' : x.owner })),
     emergencyMonthly: Math.max(0, n(d.efMonthly)),
     goal: d.goalTitle.trim() && n(d.goalTarget) > 0 ? { title: d.goalTitle.trim().slice(0, 60), target: n(d.goalTarget), monthly: Math.max(0, n(d.goalMonthly)) } : null,
   })
@@ -156,14 +158,15 @@ function Onboarding() {
   const name = d.firstName.trim() || knownName
   const k = STEPS[step]
   const done = step >= STEPS.length
+  const widowed = d.situation === 'widowed'
 
   function validate(): string {
     if (!parsed) return 'One of the amounts looks too large. Please check it.'
     if (k === 'situation' && !name) return 'Tell us what to call you.'
     if (k === 'situation' && !d.situation) return 'Choose one to continue.'
     if (k === 'involve' && !d.involvement) return 'Choose one to continue.'
-    if (k === 'kids' && d.kids === null) return 'Choose one of the three answers.'
-    if (k === 'income' && !(n(d.pay) > 0 || (d.support && n(d.supAmt) > 0))) return 'Enter your monthly take-home pay.'
+    if (k === 'kids' && d.kids === null) return 'Choose one to continue.'
+    if (k === 'income' && !(n(d.pay) > 0 || (!widowed && d.support && n(d.supAmt) > 0))) return widowed ? 'Enter the money that comes in each month.' : 'Enter your monthly take-home pay.'
     return ''
   }
 
@@ -221,7 +224,7 @@ function Onboarding() {
         )}
         <div className="mt-3.5 rounded-[26px] bg-sage-bg px-5 py-[18px] text-sage-dark">
           <p className="text-[13px] font-bold tracking-[0.03em] uppercase">What’s next</p>
-          <p className="mt-2 text-base">You’ve already taken a big step just by setting up. Next: put your first month of bills aside, and record each support payment as it arrives.</p>
+          <p className="mt-2 text-base">You’ve already taken a big step just by setting up. Next: put your first month of bills aside{!widowed && d.support ? ', and record each support payment as it arrives' : ''}.</p>
         </div>
         <p className="mt-3.5 text-center text-[13px] text-soft">General information, not financial or legal advice. You can change any of this later.</p>
         <p className="mt-2.5 text-[13px] text-amber" role="alert">
@@ -282,20 +285,29 @@ function Onboarding() {
       />
     )
   } else if (k === 'kids') {
-    title = 'Do you share costs for children with a former partner?'
-    sub = 'For example, school things, clubs or clothes for the children. If you do, Monelle keeps track of who paid and who owes.'
+    title = widowed ? 'Do you have children?' : 'Do you share costs for children with a former partner?'
+    sub = widowed
+      ? 'Say yes if you pay for things like school, childcare or clothes. Monelle then adds them to your plan.'
+      : 'For example, school things, clubs or clothes for the children. If you do, Monelle keeps track of who paid and who owes.'
     body = (
       <>
         <Choice
-          value={d.kids ?? ''}
+          value={widowed && d.kids === 'shared' ? 'own' : (d.kids ?? '')}
           onPick={(v) => set({ kids: v as Draft['kids'] })}
-          options={[
-            ['shared', 'Yes, we share costs', ''],
-            ['own', 'I have children, but we don’t share costs', ''],
-            ['none', 'I don’t have children', ''],
-          ]}
+          options={
+            widowed
+              ? [
+                  ['own', 'Yes', ''],
+                  ['none', 'No', ''],
+                ]
+              : [
+                  ['shared', 'Yes, we share costs', ''],
+                  ['own', 'I have children, but we don’t share costs', ''],
+                  ['none', 'I don’t have children', ''],
+                ]
+          }
         />
-        {d.kids === 'shared' && (
+        {d.kids === 'shared' && !widowed && (
           <div className="mt-4">
             <Field label="How much of these costs do you pay? (%)" htmlFor="ob_split">
               <input id="ob_split" className={inputCls} type="number" min={0} max={100} inputMode="numeric" value={d.split} onChange={(e) => set({ split: e.target.value })} />
@@ -309,12 +321,14 @@ function Onboarding() {
     sub = 'Use what lands in your bank account, after tax. A rough amount is fine.'
     body = (
       <>
-        <MoneyRow id="pay" label="Your pay each month" hint="After tax" value={d.pay} onChange={(v) => set({ pay: v })} />
-        <label className="flex cursor-pointer items-start gap-3 py-3">
-          <input type="checkbox" className="mt-0.5 size-[22px] flex-none accent-sage" checked={d.support} onChange={(e) => set({ support: e.target.checked })} />
-          <span>My former partner pays me child or spousal support</span>
-        </label>
-        {d.support && (
+        <MoneyRow id="pay" label={widowed ? 'Your pay, pension or benefits each month' : 'Your pay each month'} hint="After tax" value={d.pay} onChange={(v) => set({ pay: v })} />
+        {!widowed && (
+          <label className="flex cursor-pointer items-start gap-3 py-3">
+            <input type="checkbox" className="mt-0.5 size-[22px] flex-none accent-sage" checked={d.support} onChange={(e) => set({ support: e.target.checked })} />
+            <span>My former partner pays me child or spousal support</span>
+          </label>
+        )}
+        {!widowed && d.support && (
           <>
             <MoneyRow id="supAmt" label="Support each month" value={d.supAmt} onChange={(v) => set({ supAmt: v })} />
             <MoneyRow id="supDay" label="Day of the month it usually arrives" hint="Use 28 for the end of the month" value={d.supDay} onChange={(v) => set({ supDay: v })} plain />
@@ -335,7 +349,7 @@ function Onboarding() {
         {hasKids && (
           <>
             <MoneyRow id="childcare" label="Childcare" hint="Daycare, after-school care, a sitter" value={d.childcare} onChange={(v) => set({ childcare: v })} />
-            <MoneyRow id="supportPaid" label="Child support I pay" hint="Only if you pay it to your former partner" value={d.supportPaid} onChange={(v) => set({ supportPaid: v })} />
+            {!widowed && <MoneyRow id="supportPaid" label="Child support I pay" hint="Only if you pay it to your former partner" value={d.supportPaid} onChange={(v) => set({ supportPaid: v })} />}
           </>
         )}
         <p className="mt-2 text-sm text-soft">Payments on cards or loans come in a later step.</p>
@@ -389,7 +403,7 @@ function Onboarding() {
             <div className="col-span-full flex gap-2">
               {(['mine', 'joint'] as const).map((o) => (
                 <button key={o} type="button" aria-pressed={a.owner === o} onClick={() => upd(i, { owner: o })} className={chipCls(a.owner === o)}>
-                  {o === 'mine' ? 'Just mine' : 'Joint, shared with former partner'}
+                  {o === 'mine' ? 'Just mine' : widowed ? 'Joint, in both names' : 'Joint, shared with former partner'}
                 </button>
               ))}
             </div>
@@ -421,10 +435,10 @@ function Onboarding() {
               <input className={edCls} type="number" inputMode="decimal" placeholder="$0" value={x.minimum} aria-label={`Debt ${i + 1} minimum payment`} onChange={(e) => upd(i, { minimum: e.target.value })} />
             </Small>
             <Small label="Whose">
-              <select className={edCls} value={x.owner} aria-label={`Debt ${i + 1} owner`} onChange={(e) => upd(i, { owner: e.target.value as DebtOwner })}>
+              <select className={edCls} value={widowed && x.owner === 'former_partner' ? 'joint' : x.owner} aria-label={`Debt ${i + 1} owner`} onChange={(e) => upd(i, { owner: e.target.value as DebtOwner })}>
                 <option value="mine">Mine</option>
                 <option value="joint">Joint (shared)</option>
-                <option value="former_partner">Former partner’s</option>
+                {!widowed && <option value="former_partner">Former partner’s</option>}
               </select>
             </Small>
             <RemoveBtn label={`Remove debt ${i + 1}`} onClick={() => set({ debts: d.debts.filter((_, j) => j !== i) })} />

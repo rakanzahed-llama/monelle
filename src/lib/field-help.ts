@@ -5,6 +5,7 @@
 export const HELP = {
   // Who owns it (CLAUDE.md rule 8).
   owner: 'Mine: only in your name. Joint: shared with your former partner, shown separately and not counted as yours. Former partner: theirs, kept for your records only.',
+  ownerWidowed: 'Mine: only in your name. Joint: still in both names, shown separately and not counted as yours until it’s in your name only.',
 
   // Income
   incomeAmount: 'What actually lands in your account each month, after tax and anything else taken off. This is sometimes called take-home pay.',

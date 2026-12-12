@@ -3,6 +3,8 @@
  * To be reviewed by a family lawyer and a financial counselor before launch.
  */
 
+import type { FitsHer } from './kids'
+
 export interface ChecklistPhase {
   key: string
   title: string
@@ -51,10 +53,44 @@ export const CHECKLIST: ChecklistPhase[] = [
   ]),
 ]
 
-export const CHECKLIST_KEYS = new Set(CHECKLIST.flatMap((p) => p.tasks.map((t) => t.key)))
+/** First for someone whose partner has died. Shown only to her (situation "widowed"). */
+export const WIDOWED_PHASE: ChecklistPhase = phase('w', 'First calls to make', 'Money and help you may be due. One call at a time is enough.', [
+  'Ask for several official copies of the death certificate. Banks and insurers ask to see one',
+  'Ask your partner’s employer about unpaid wages, life insurance and any pension',
+  'Look for life insurance papers, then call the insurer and ask how to claim',
+  'Ask the government benefits office if you can get survivor benefits (monthly money after a partner dies)',
+  'Tell the bank, and ask what happens to your partner’s accounts and any you shared',
+  'Before you pay a debt that was only in your partner’s name, ask a lawyer or legal aid if you have to',
+])
+
+/** To-dos that only fit some people, and the same to-dos worded for someone widowed. */
+const SUPPORT_TASK = 's4'
+const SHARED_BILLS_TASK = 't5'
+const WIDOWED_TEXT: Record<string, string> = {
+  t2: 'Have your pay, pension or benefits go to your own account',
+  t3: 'Change passwords and PINs on accounts you shared',
+  t4: 'Ask the bank or company what happens now to loans and cards you shared',
+}
+
+/** Her to-do list: only what fits her life. Ticks are kept by key, so nothing she did is lost. */
+export function checklistFor(h: FitsHer): ChecklistPhase[] {
+  const phases = CHECKLIST.map((p) => ({
+    ...p,
+    title: h.widowed && p.key === 't' ? 'Put things in your name' : p.title,
+    sub: p.key === 'p' && !h.kids ? 'Look after future you.' : h.widowed && p.key === 't' ? 'Accounts, bills and letters, one at a time.' : p.sub,
+    tasks: p.tasks
+      .filter((t) => (t.key !== SUPPORT_TASK || h.support) && (t.key !== SHARED_BILLS_TASK || !h.widowed))
+      .map((t) => (h.widowed && WIDOWED_TEXT[t.key] ? { ...t, text: WIDOWED_TEXT[t.key]! } : t)),
+  }))
+  return h.widowed ? [WIDOWED_PHASE, ...phases] : phases
+}
+
+/** Every key that can be saved, whoever she is. */
+export const CHECKLIST_KEYS = new Set([...CHECKLIST, WIDOWED_PHASE].flatMap((p) => p.tasks.map((t) => t.key)))
 
 /** A gentle pointer based on how involved she was in household money before. */
-export function checklistTip(involvement: string | null): string | null {
+export function checklistTip(involvement: string | null, widowed = false): string | null {
+  if (widowed) return 'Start with First calls to make. Some of that money can take weeks to arrive, so it helps to ask early. There’s no rush on the rest.'
   if (involvement === 'partner' || involvement === 'new') return 'Since someone else mostly looked after the money, start with See where things stand. It makes everything after it easier.'
   if (involvement === 'me') return 'You know your numbers well. Separate your money is likely where the work is.'
   return null

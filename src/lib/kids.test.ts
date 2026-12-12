@@ -10,6 +10,7 @@ const blank = (over: Partial<HouseholdData> = {}): HouseholdData => ({
   ...sarah,
   profile: { ...sarah.profile, has_children: null, shares_child_costs: false },
   categories: sarah.categories.filter((c) => !/kid|child|school/i.test(c.name)),
+  income: sarah.income.map((i) => (i.is_support ? { ...i, name: 'Support payment' } : i)),
   childCosts: [],
   arrangements: [],
   ...over,
@@ -25,6 +26,8 @@ describe('has children', () => {
     expect(hasChildren(blank())).toBe(false)
     expect(hasChildren(blank({ profile: { ...sarah.profile, has_children: null, shares_child_costs: true } }))).toBe(true)
     expect(hasChildren(blank({ childCosts: sarah.childCosts }))).toBe(true)
+    // She named her income "Child support".
+    expect(hasChildren(blank({ income: sarah.income }))).toBe(true)
     expect(hasChildren(blank({ categories: [...blank().categories, { ...sarah.categories[0]!, name: 'Childcare' }] }))).toBe(true)
   })
 

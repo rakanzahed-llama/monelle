@@ -1,4 +1,5 @@
 import { Fragment, useMemo } from 'react'
+import { hasChildren } from '~/lib/kids'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Disclaimer, GroupLabel, Head, Pill, Ring, Stack, btn } from '~/components/ui'
@@ -40,7 +41,7 @@ function Goals() {
         })}
 
         <div className="grid justify-items-center gap-3 rounded-[26px] border-2 border-dashed border-sand p-5 text-center">
-          <p className="soft text-[19px]">Saving up for something? A trip, a car, school costs. Add it, and Monelle works out how much to put aside.</p>
+          <p className="soft text-[19px]">Saving up for something? A trip, a car{hasChildren(view.data) ? ', school costs' : ', a new home'}. Add it, and Monelle works out how much to put aside.</p>
           <Link to="/goals/new" className={btn('solid', 'sm', 'min-h-[46px] px-5 text-base')}>
             Add a goal
           </Link>

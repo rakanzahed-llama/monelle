@@ -10,6 +10,7 @@ import { formatMoney as fmt } from '../format'
 import { duration, inDays, monthName, ordinal, shortDate } from '../dates'
 import { toHousehold, type HouseholdData } from '../household-data'
 import { GLOSSARY } from '../glossary'
+import { supportLabel } from '../kids'
 import { runTool, type Proposal } from './tools'
 
 export interface DemoReply {
@@ -214,7 +215,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
       return {
         text:
           `I’m sorry, that’s a lot to carry. Your record shows **${fmt(hist.unpaid_to_date)}** unpaid so far.${unrecorded}\n\nSome options, one step at a time:\n\n` +
-          `- Keep recording each month. Open More, then Child support, and tap a month to record it. Tap Payment history (PDF) to get a copy you can share.\n` +
+          `- Keep recording each month. Open More, then ${supportLabel(d)}, and tap a month to record it. Tap Payment history (PDF) to get a copy you can share.\n` +
           `- Send your former partner a short, polite written reminder, and keep a copy.\n` +
           `- If there’s a court order or written agreement, a child support agency can often help collect it, usually for free. In the US, that’s your state’s child support office.\n` +
           `- A family lawyer or legal aid service can explain your options.\n\n` +

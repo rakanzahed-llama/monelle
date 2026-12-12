@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { isWidowed } from '~/lib/kids'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { PageLoading, useMoney } from '~/components/useMoney'
@@ -253,7 +254,7 @@ function PlanPage({ data, row, today }: { data: HouseholdData; row: Row<'big_sum
               ))}
               {p.jointDebts.length > 0 && (
                 <p className="rounded-[18px] bg-slate-bg px-4 py-3 text-[15px] text-slate" data-testid="joint-debts">
-                  {p.jointDebts.map((d) => `${d.name} (${fmt(d.balance)})`).join(', ')} {p.jointDebts.length > 1 ? 'are' : 'is'} joint, so it isn’t in this plan. Paying it can help your former partner too. Talk to your lawyer before you pay it.
+                  {p.jointDebts.map((d) => `${d.name} (${fmt(d.balance)})`).join(', ')} {p.jointDebts.length > 1 ? 'are' : 'is'} joint, so it isn’t in this plan. {isWidowed(data) ? 'Ask a lawyer or legal aid what happens to it now, before you pay it all off. Until then, keep up the smallest payment if you can.' : 'Paying it can help your former partner too. Talk to your lawyer before you pay it.'}
                 </p>
               )}
               <ExtraMonths row={row} />

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { supportLabel } from '~/lib/kids'
 import { Link, createFileRoute, useLocation, useRouter } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { renderMarkdown } from '~/components/Markdown'
@@ -487,7 +488,7 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
   }
 
   const decided = p.status !== 'pending'
-  const view = cardView(p)
+  const view = cardView(p, household ? supportLabel(household) : undefined)
   return (
     <div className={`w-[min(440px,100%)] self-start rounded-[22px] border-2 bg-card p-[18px] shadow-card ${decided ? 'border-line opacity-85' : 'border-sage-bg'}`} data-testid="confirm-card">
       <p className="text-[13px] font-bold tracking-[0.03em] text-sage-dark uppercase">{view.label}</p>

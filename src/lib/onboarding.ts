@@ -131,7 +131,7 @@ export function buildStartingPlan(a: Answers): StartingPlan {
   if (a.kidsCosts > 0) categories.push(cat('kids', KIDS_COSTS_NAME, 'variable', a.kidsCosts))
   for (const [key, name] of OTHER_COSTS) if (a[key] > 0) categories.push(cat(key, name, 'variable', a[key]))
 
-  const income: IncomeSource[] = [{ id: 'pay', name: 'Take-home pay', amount: a.pay, owner: 'mine', payDay: 1 }]
+  const income: IncomeSource[] = [{ id: 'pay', name: a.situation === 'widowed' ? 'Pay, pension or benefits' : 'Take-home pay', amount: a.pay, owner: 'mine', payDay: 1 }]
   if (a.support && a.support.amount > 0)
     income.push({ id: 'sup', name: 'Support payment', amount: a.support.amount, owner: 'former_partner', payDay: a.support.day, isSupport: true })
 

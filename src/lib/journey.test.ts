@@ -29,9 +29,9 @@ describe('Steady', () => {
     expect(j.next?.key).toBe('support_record')
     expect(j.next?.progress).toEqual({ done: 2, of: 3 })
     expect(almostThere(j.next!)).toBe(true)
-    expect(stepWords(j.next!, { fmt: formatMoney, supportName: 'Child support', hasAccounts: true })).toEqual({
+    expect(stepWords(j.next!, { fmt: formatMoney, supportName: 'Child support', supportScreen: 'Child support', hasAccounts: true })).toEqual({
       title: 'Log child support for 3 months',
-      detail: '2 of 3 done. Almost there. Open Support record and mark each month.',
+      detail: '2 of 3 done. Almost there. Open More, tap Child support, then record each month.',
     })
   })
 

@@ -333,7 +333,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
   return (
     <>
       <h2>Delete my data</h2>
-      <p className="mt-2 text-soft">This deletes your account and everything in it, for good: your plan, spending, accounts, goals, child support record, payments from your bank, documents and conversations with Monelle. It can’t be undone.</p>
+      <p className="mt-2 text-soft">This deletes your account and everything in it, for good: your plan, spending, accounts, goals, support record, payments from your bank, documents and conversations with Monelle. It can’t be undone.</p>
       <p className="mt-2 text-sm text-soft">Want a copy first? Tap Cancel, then use Summary for my lawyer (PDF) under Your data.</p>
       <div className="mt-4">
         <Field label="Type DELETE to confirm" htmlFor="del">

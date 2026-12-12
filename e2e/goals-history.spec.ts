@@ -32,6 +32,7 @@ test.describe('emergency fund target and Ask Monelle history', () => {
       situation: 'divorced',
       involvement: 'shared',
       sharesChildCosts: false,
+      hasChildren: true,
       childSharePct: 50,
       pay: 4000,
       support: null,

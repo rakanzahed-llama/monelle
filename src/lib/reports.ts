@@ -15,6 +15,7 @@ import {
   type Owner,
   type SupportEntryStatus,
 } from './finance'
+import { getsSupport, hasChildren, isWidowed, showsFormerPartnerItems } from './kids'
 import { formatMoney } from './format'
 import { ordinal } from './dates'
 import { toArrangementPayments, toArrangements, toChildCosts, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from './household-data'
@@ -129,13 +130,14 @@ function expensesSection(d: HouseholdData, today: IsoDate): ReportSection {
 
 function assetsSection(d: HouseholdData): ReportSection {
   const pos = position(toHousehold(d))
-  const blocks: ReportBlock[] = [p(`What is hers (items marked Mine only): ${money(pos.assets)} owned minus ${money(pos.debts)} owed = ${money(pos.net)}. Joint and former partner items are listed separately and not counted.`)]
+  const blocks: ReportBlock[] = [p(`What is hers (items marked Mine only): ${money(pos.assets)} owned minus ${money(pos.debts)} owed = ${money(pos.net)}. ${showsFormerPartnerItems(d) ? 'Joint and former partner items' : 'Joint items'} are listed separately and not counted.`)]
   const groups: [Owner, number, number][] = [
     ['mine', pos.assets, pos.debts],
     ['joint', pos.jointAssets, pos.jointDebts],
     ['former_partner', pos.formerPartnerAssets, pos.formerPartnerDebts],
   ]
   for (const [owner, assetTotal, debtTotal] of groups) {
+    if (owner === 'former_partner' && !showsFormerPartnerItems(d)) continue
     const accounts = d.accounts.filter((a) => a.owner === owner)
     const debts = d.debts.filter((x) => x.owner === owner)
     blocks.push(h3(owner === 'mine' ? 'Mine' : owner === 'joint' ? 'Joint (not counted as hers)' : 'Former partner (for reference only)'))
@@ -281,9 +283,10 @@ export function lawyerSummary(d: HouseholdData, today: IsoDate, docs: readonly D
       incomeSection(d),
       expensesSection(d, today),
       assetsSection(d),
-      { heading: 'Support payments', blocks: supportBlocks(d, today) },
-      childCostsSection(d),
-      arrangementsSection(d, today),
+      // Sections that can't apply to her are left out: no "none recorded" about a former partner or children.
+      ...(getsSupport(d) || !isWidowed(d) ? [{ heading: 'Support payments', blocks: supportBlocks(d, today) }] : []),
+      ...(d.childCosts.length || (hasChildren(d) && !isWidowed(d)) ? [childCostsSection(d)] : []),
+      ...(d.arrangements.length || !isWidowed(d) ? [arrangementsSection(d, today)] : []),
       ...(docs.length ? [documentsSection(docs)] : []),
     ],
     footer: REPORT_FOOTER,

@@ -2,7 +2,8 @@
  * Her path from her saved data: used by Home, /path and Ask Monelle, so they agree.
  * The steps themselves are worked out in journey.ts.
  */
-import { CHECKLIST, CHECKLIST_KEYS } from './content'
+import { checklistFor } from './content'
+import { supportLabel, type FitsHer } from './kids'
 import { CREDIT_KEYS } from './credit'
 import { formatMoney } from './format'
 import { plan, type IsoDate } from './finance'
@@ -36,6 +37,7 @@ export function pathFor(d: HouseholdData, today: IsoDate, done: ReadonlySet<stri
       stepWords(s, {
         fmt: formatMoney,
         supportName: sources[0]?.name,
+        supportScreen: supportLabel(d),
         shortBy: allowance < 0 ? -allowance : undefined,
         hasAccounts: d.accounts.length > 0,
         nearestGoal: j.nearestGoal ?? undefined,
@@ -69,9 +71,9 @@ export const STEP_LINK: Record<JourneyStep['key'], '/budget' | '/money' | '/goal
   three_months: '/budget',
 }
 
-/** Phase order for "Things to sort": Untangle first if she ran the money before. */
+/** Phase order for "Things to sort": the calls to make first if she is widowed, then separating first if she ran the money before. */
 function phaseOrder(involvement: string | null): string[] {
-  return involvement === 'me' ? ['t', 'u', 's', 'p'] : ['u', 't', 's', 'p']
+  return involvement === 'me' ? ['w', 't', 'u', 's', 'p'] : ['w', 'u', 't', 's', 'p']
 }
 
 export interface ThingsToSort {
@@ -83,17 +85,19 @@ export interface ThingsToSort {
   nextGroup: string | null
 }
 
-export function thingsToSort(done: ReadonlySet<string>, involvement: string | null): ThingsToSort {
-  const n = [...done].filter((k) => CHECKLIST_KEYS.has(k)).length
+export function thingsToSort(done: ReadonlySet<string>, involvement: string | null, her: FitsHer): ThingsToSort {
+  const list = checklistFor(her)
+  const keys = new Set(list.flatMap((p) => p.tasks.map((t) => t.key)))
+  const n = [...done].filter((k) => keys.has(k)).length
   let next: string | null = null
   let nextGroup: string | null = null
   for (const key of phaseOrder(involvement)) {
-    const task = CHECKLIST.find((p) => p.key === key)?.tasks.find((t) => !done.has(t.key))
+    const task = list.find((p) => p.key === key)?.tasks.find((t) => !done.has(t.key))
     if (task) {
       next = task.text
       nextGroup = key
       break
     }
   }
-  return { done: n, total: CHECKLIST_KEYS.size, next, nextGroup }
+  return { done: n, total: keys.size, next, nextGroup }
 }

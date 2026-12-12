@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getsSupport, showsAgreements } from '~/lib/kids'
 import { useToast } from '~/components/Toast'
 import { Card, Muted, Row, Pill, btn } from '~/components/ui'
 import { useChange, useIsDemo, type HouseholdData } from '~/lib/household'
@@ -94,7 +95,7 @@ export function Reminders({ data }: { data: HouseholdData }) {
           )}
           <fieldset className="mt-3">
             <legend className="mb-1 text-sm font-semibold">Remind me when</legend>
-            {KINDS.map(([key, label]) => (
+            {KINDS.filter(([key]) => (key === 'notify_support' ? getsSupport(data) : key === 'notify_arrangements' ? showsAgreements(data) : true)).map(([key, label]) => (
               <label key={key} className="flex cursor-pointer items-start gap-3 border-t border-line py-2.5 first-of-type:border-t-0">
                 <input
                   type="checkbox"

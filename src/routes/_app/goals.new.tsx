@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { hasChildren } from '~/lib/kids'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { PageLoading, useMoney } from '~/components/useMoney'
@@ -6,7 +7,7 @@ import { Icon } from '~/components/Icon'
 import { Disclaimer, btn, inputCls, parseAmount } from '~/components/ui'
 import { goalOutlook, plan, roundMoney, suggestedWeekly, weeklyToMonthly, type GoalKind } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
-import { GOAL_KINDS, goalsSummary, monthLabel, roughly } from '~/lib/goals'
+import { goalKindsFor, goalsSummary, monthLabel, roughly } from '~/lib/goals'
 import { useChange } from '~/lib/household'
 
 export const Route = createFileRoute('/_app/goals/new')({
@@ -133,7 +134,7 @@ function NewGoal() {
             What are you saving for?
           </h2>
           <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-labelledby="kind-q">
-            {GOAL_KINDS.map((k) => {
+            {goalKindsFor(hasChildren(view.data)).map((k) => {
               const on = kind === k.kind
               return (
                 <label

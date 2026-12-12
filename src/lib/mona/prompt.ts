@@ -8,6 +8,8 @@
  *   or cancelled). It is sent as a system message after each of her messages and
  *   kept in the history, never edited.
  */
+import type { HouseholdData } from '../household-data'
+import { fitsHer, showsAgreements, showsFormerPartnerItems } from '../kids'
 
 export const SYSTEM_PROMPT = `You are Monelle, a calm, warm money companion in the Monelle app, for women managing household money on their own after separation, divorce, widowhood or another big change. Each turn, a system note tells you her first name and today's date.
 Rules:
@@ -34,6 +36,26 @@ export function turnContext(firstName: string, longDate: string, isoDate: string
   const lines = [`${who} Today is ${longDate} (${isoDate}).`]
   if (notes.length) lines.push(...notes)
   return lines.join('\n')
+}
+
+/** What fits her life, so Monelle doesn't bring up children, support or a former partner that aren't there. */
+export function aboutHer(d: HouseholdData): string[] {
+  const her = fitsHer(d)
+  const notes: string[] = []
+  if (her.widowed) {
+    const other = her.support || showsAgreements(d) || showsFormerPartnerItems(d)
+    notes.push(
+      'She is widowed: her partner has died. Say "your partner", gently, never "your former partner" for them. Don’t bring up separation, divorce, support payments or who agreed to pay what unless she does. Joint items are things she shared with her partner; the bank or company can tell her what happens to them now. For a joint card or loan, missed payments can count against her, so if she can, she should keep paying the smallest amount due while she finds out, and ask before paying it all off. Don’t tell her to pay a debt that was only in her partner’s name: suggest she asks a lawyer or legal aid first.' +
+        (other ? ' She has also recorded some things about a former partner: use "former partner" only when she asks about those.' : ' Child support and Costs shared with your former partner are not in her More menu.'),
+    )
+  }
+  if (!her.kids)
+    notes.push(
+      'She has no children. Don’t bring up children, child support or children’s costs unless she does.' +
+        (her.support ? ' Her support is spousal support, and the screen is called Support payments (under More).' : '') +
+        (showsAgreements(d) ? ' The screen for who pays what is called Agreements with your former partner (under More).' : ''),
+    )
+  return notes
 }
 
 /** Starter questions shown above the input box. */

@@ -3,7 +3,9 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Icon } from '~/components/Icon'
 import { renderMarkdown } from '~/components/Markdown'
 import { Card, Disclaimer, btn } from '~/components/ui'
-import { findLesson, readingMinutes } from '~/lib/lessons'
+import { useHousehold } from '~/lib/household'
+import { fitsHer } from '~/lib/kids'
+import { findLesson, lessonPlace, readingMinutes } from '~/lib/lessons'
 import { markLessonRead } from '~/lib/lessons-read'
 
 export const Route = createFileRoute('/_app/learn/$slug')({
@@ -25,7 +27,11 @@ export const Route = createFileRoute('/_app/learn/$slug')({
 })
 
 function LessonPage() {
-  const { lesson, group, next } = Route.useLoaderData()
+  const found = Route.useLoaderData()
+  const { lesson } = found
+  const household = useHousehold()
+  // The next lesson is one that fits her (children, widowed).
+  const { group, next } = (household.data && lessonPlace(lesson.slug, fitsHer(household.data))) || found
   useEffect(() => markLessonRead(lesson.slug), [lesson.slug])
   return (
     <article className="max-w-[68ch]">

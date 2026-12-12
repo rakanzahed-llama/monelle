@@ -56,3 +56,22 @@ export const CREDIT_GROUPS: CreditGroup[] = [
 ]
 
 export const CREDIT_KEYS = new Set(CREDIT_GROUPS.flatMap((g) => g.steps.map((s) => s.key)))
+
+/** The same steps, worded for someone whose partner has died. */
+const WIDOWED_STEPS: Record<string, Pick<CreditStep, 'title' | 'detail'>> = {
+  cr1: {
+    title: 'Get your free credit report',
+    detail:
+      'Go to AnnualCreditReport.com. It’s the official free website, and it gives you a report from each of the three companies that keep these lists. Outside the US, search for “free credit report” and your country’s name.',
+  },
+  cr4: { title: 'Look for your partner’s name', detail: 'Some reports show people you shared money with, often from a shared account or loan. Write down each one, so you can ask the bank or company what happens to it now.' },
+  cr8: { title: 'Check for late payments on shared cards and loans', detail: 'A late payment on something you shared counts against you too. Call the company, tell them what happened, and ask what you need to do next. If you can, keep paying the smallest amount due until you know.' },
+  cr11: { title: 'Change passwords and PINs', detail: 'Especially for your bank, email and anything you shared. Turn on two-step sign-in where you can.' },
+  cr12: {
+    title: 'Ask about debts you shared',
+    detail: 'Ask a lawyer or legal aid what happens now to shared cards and loans, and to any debt that was only in your partner’s name. Check your report again in three or four months.',
+  },
+}
+
+export const creditGroupsFor = (widowed: boolean): CreditGroup[] =>
+  widowed ? CREDIT_GROUPS.map((g) => ({ ...g, steps: g.steps.map((s) => ({ ...s, ...WIDOWED_STEPS[s.key] })) })) : CREDIT_GROUPS

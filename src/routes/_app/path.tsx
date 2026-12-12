@@ -6,7 +6,8 @@ import { PageLoading, useMoney } from '~/components/useMoney'
 import { Icon } from '~/components/Icon'
 import { Alert, Card, Head, Row, Stack, btn } from '~/components/ui'
 import { CREDIT_KEYS } from '~/lib/credit'
-import { CHECKLIST, checklistTip } from '~/lib/content'
+import { checklistFor, checklistTip } from '~/lib/content'
+import { fitsHer } from '~/lib/kids'
 import { STEP_LINK, pathFor, thingsToSort } from '~/lib/path'
 import type { JourneyStep } from '~/lib/journey'
 
@@ -23,8 +24,9 @@ function Path() {
   const path = useMemo(() => (view && loaded ? pathFor(view.data, view.today, done) : null), [view, loaded, done])
   if (!view) return <PageLoading error={error} />
   const involvement = view.data.profile.involvement
-  const things = thingsToSort(done, involvement)
-  const tip = checklistTip(involvement)
+  const her = fitsHer(view.data)
+  const things = thingsToSort(done, involvement, her)
+  const tip = checklistTip(involvement, her.widowed)
   const creditDone = [...done].filter((k) => CREDIT_KEYS.has(k)).length
   const j = path?.journey
 
@@ -95,7 +97,7 @@ function Path() {
             </Alert>
           )}
           {/* One group open at a time: the one with her next task. The rest stay folded. */}
-          {CHECKLIST.map((p) => {
+          {checklistFor(her).map((p) => {
             const d = p.tasks.filter((t) => done.has(t.key)).length
             return (
               <details key={p.key} open={p.key === things.nextGroup} className="group rounded-[26px] bg-card p-5 shadow-card">

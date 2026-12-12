@@ -1,10 +1,11 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { PageLoading } from '~/components/useMoney'
 import { Icon } from '~/components/Icon'
 import { Head, Stack } from '~/components/ui'
 import { GLOSSARY } from '~/lib/glossary'
 import { lessonGroupsFor, readingMinutes } from '~/lib/lessons'
 import { useHousehold } from '~/lib/household'
-import { hasChildren } from '~/lib/kids'
+import { fitsHer } from '~/lib/kids'
 import { useLessonsRead } from '~/lib/lessons-read'
 
 export const Route = createFileRoute('/_app/learn/')({
@@ -17,11 +18,12 @@ const rowCls = 'flex min-h-11 items-center gap-3 py-3 text-ink no-underline'
 function Learn() {
   const read = useLessonsRead()
   const household = useHousehold()
-  // Until her data loads, show every lesson.
-  const groups = lessonGroupsFor(household.data ? hasChildren(household.data) : true)
+  // Wait for her data, so a lesson that doesn't fit never flashes up. If it can't load, show every lesson.
+  const groups = lessonGroupsFor(household.data ? fitsHer(household.data) : { kids: true, support: true, widowed: false })
   const ALL_LESSONS = groups.flatMap((g) => g.lessons)
   const done = ALL_LESSONS.filter((l) => read.includes(l.slug)).length
   const next = ALL_LESSONS.find((l) => !read.includes(l.slug))
+  if (household.isPending) return <PageLoading />
   return (
     <>
       <Head title="Learn" sub="Plain lessons, a few minutes each" back={{ to: '/more' }} />

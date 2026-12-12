@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { hasChildren } from '~/lib/kids'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useSheets, type FormValues } from '~/components/Sheets'
 import { PageLoading, useMoney, type MoneyView } from '~/components/useMoney'
@@ -8,7 +9,7 @@ import { monthlyToWeekly, monthsCovered, roundMoney, sumMoney, weeklyToMonthly }
 import { formatMoney as fmt } from '~/lib/format'
 import { shortDate } from '~/lib/dates'
 import { HELP } from '~/lib/field-help'
-import { GOAL_KINDS, MILESTONE_LABEL, goalsSummary, kindInfo, monthLabel, planWords, roughly, type GoalView } from '~/lib/goals'
+import { GOAL_KINDS, goalKindsFor, MILESTONE_LABEL, goalsSummary, kindInfo, monthLabel, planWords, roughly, type GoalView } from '~/lib/goals'
 import { useChange, type Op } from '~/lib/household'
 import { putAsideOps } from '~/lib/goal-actions'
 
@@ -126,7 +127,7 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
       title: 'Change this goal',
       fields: [
         { key: 'title', label: 'Name', value: g.title, maxLength: 60 },
-        { key: 'kind', label: 'What it’s for', type: 'select', value: v.kind, options: GOAL_KINDS.map((k) => [k.kind, k.label]) },
+        { key: 'kind', label: 'What it’s for', type: 'select', value: v.kind, options: goalKindsFor(hasChildren(data), v.kind).map((k) => [k.kind, k.label]) },
         { key: 'target', label: 'Total you want to reach', type: 'number', value: g.target_amount, info: HELP.goalTarget },
         { key: 'current', label: 'Saved so far', type: 'number', value: g.current_amount, info: HELP.goalCurrent },
         { key: 'amount', label: 'Fixed amount', type: 'number', value: v.cadence === 'week' ? monthlyToWeekly(v.monthly) : v.monthly, hint: 'Leave at 0 to use only your Sunday leftovers.', info: HELP.goalMonthly },

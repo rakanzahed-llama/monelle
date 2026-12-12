@@ -14,6 +14,8 @@ export interface Lesson {
   article: string
 }
 
+import type { FitsHer } from './kids'
+
 export interface LessonGroup {
   group: string
   lessons: Lesson[]
@@ -322,7 +324,7 @@ Once you’re free to update them:
 
 Set a reminder to check again after any big change, like a new job, a new partner or a new child.
 
-**In Monelle:** this is a step in the Protect part of the Action checklist.`,
+**In Monelle:** this is on your to-do list. Open More, then Your next steps and to-do list, and tap Protect yourself.`,
       },
       {
         slug: 'changing-names-and-addresses',
@@ -352,7 +354,7 @@ Set a reminder to check again after any big change, like a new job, a new partne
 
 **If you need your new address kept private** for safety reasons, ask about address confidentiality programmes where you live.
 
-**In Monelle:** this is in the Untangle part of the Action checklist.`,
+**In Monelle:** getting your letters sent to your own address is on your to-do list. Open More, then Your next steps and to-do list.`,
       },
     ],
   },
@@ -473,7 +475,7 @@ An example: a credit card at 22.9% with $1,500 owing, and a car loan at 6.4% wit
 - Keep a few extra months ready for a job change or a move.
 - Then your goals, and decide on the rest with a professional.
 
-Joint debts are different. Paying one can help your former partner too, so talk to your lawyer first.
+Joint debts are different. Ask a lawyer or legal aid before you pay one off. After a separation, paying it can help your former partner too.
 
 **In Monelle:** More, then A big sum, turns this order into steps with your own numbers. Monelle never moves money: each step says what to do in your bank.`,
       },
@@ -537,11 +539,26 @@ export const ALL_LESSONS: Lesson[] = LESSON_GROUPS.flatMap((g) => g.lessons)
 
 /** Lessons only for people with children. */
 const KIDS_ONLY = new Set(['splitting-child-costs-fairly'])
+/** Lessons about separating from someone. Left out when she is widowed. */
+const SEPARATING = new Set(['mine-joint-and-theirs', 'handling-joint-debt', 'joint-accounts-during-separation', 'splitting-child-costs-fairly', 'talking-to-a-lawyer-or-legal-aid'])
 
-/** The lesson groups for her: without children, the children's lessons are left out. */
-export function lessonGroupsFor(hasChildren: boolean): LessonGroup[] {
-  if (hasChildren) return LESSON_GROUPS
-  return LESSON_GROUPS.map((g) => ({ ...g, lessons: g.lessons.filter((l) => !KIDS_ONLY.has(l.slug)) })).filter((g) => g.lessons.length > 0)
+/** The lesson groups for her: only lessons that fit her life. Every lesson still opens by link. */
+export function lessonGroupsFor(her: FitsHer): LessonGroup[] {
+  const fits = (slug: string) =>
+    (her.kids || !KIDS_ONLY.has(slug)) && (!her.widowed || !SEPARATING.has(slug)) && (slug !== 'tracking-support-payments' || !her.widowed || her.support)
+  return LESSON_GROUPS.map((g) => ({
+    ...g,
+    group: her.widowed && g.group === 'Separation paperwork' ? 'Paperwork' : g.group,
+    lessons: g.lessons.filter((l) => fits(l.slug)),
+  })).filter((g) => g.lessons.length > 0)
+}
+
+/** The group name and the next lesson to read, from the lessons that fit her. */
+export function lessonPlace(slug: string, her: FitsHer): { group: string; next: Lesson | null } | null {
+  const groups = lessonGroupsFor(her)
+  const list = groups.flatMap((g) => g.lessons)
+  const i = list.findIndex((l) => l.slug === slug)
+  return i < 0 ? null : { group: groups.find((g) => g.lessons.includes(list[i]!))!.group, next: list[i + 1] ?? null }
 }
 
 /** Reading time from the article's length, at about 200 words a minute. */

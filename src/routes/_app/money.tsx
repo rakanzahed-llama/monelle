@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { agreementsLabel, getsSupport, hasChildren, supportLabel } from '~/lib/kids'
+import { agreementsLabel, getsSupport, isWidowed, showsAgreements, showsFormerPartnerItems, supportLabel } from '~/lib/kids'
 import { AddSpendingButton, useSheets, type FormValues } from '~/components/Sheets'
 import { MoreCard } from '~/components/nav'
 import { usePdfExport } from '~/components/usePdfExport'
@@ -40,6 +40,16 @@ function Money() {
   const pdf = usePdfExport()
   if (!view) return <PageLoading error={error} />
   const { data, today, position: pos } = view
+  const widowed = isWidowed(data)
+  const showFormer = showsFormerPartnerItems(data)
+  const ownerField = (value: Owner) => ({
+    key: 'owner',
+    label: 'Whose is it',
+    type: 'select' as const,
+    info: showFormer ? HELP.owner : HELP.ownerWidowed,
+    value,
+    options: OWNERS.filter(([o]) => showFormer || o !== 'former_partner'),
+  })
   const mine = <X extends { owner: Owner }>(xs: X[], o: Owner) => xs.filter((x) => x.owner === o)
 
   function editIncome(x: Income | null) {
@@ -84,7 +94,7 @@ function Money() {
         { key: 'inst', label: 'Bank (optional)', value: x?.institution, info: HELP.institution },
         { key: 'type', label: 'Type', type: 'select', value: x?.account_type ?? 'checking', options: ACCOUNT_TYPES.map((t) => [t, cap(t)]), info: HELP.accountType },
         { key: 'bal', label: 'Balance or value', type: 'number', value: x?.balance, info: HELP.accountBalance },
-        { key: 'owner', label: 'Whose is it', type: 'select', info: HELP.owner, value: x?.owner ?? owner, options: OWNERS },
+        ownerField(x?.owner ?? owner),
       ],
       onSave: (v) => {
         const name = text(v.name)
@@ -108,7 +118,7 @@ function Money() {
         { key: 'bal', label: 'Amount owed', type: 'number', value: x?.balance, info: HELP.debtBalance },
         { key: 'rate', label: 'Interest rate %', type: 'number', value: x?.interest_rate, info: HELP.interestRate },
         { key: 'min', label: 'Minimum payment each month', type: 'number', value: x?.minimum_payment, info: HELP.minimumPayment },
-        { key: 'owner', label: 'Whose is it', type: 'select', info: HELP.owner, value: x?.owner ?? owner, options: OWNERS },
+        ownerField(x?.owner ?? owner),
       ],
       onSave: (v) => {
         const name = text(v.name)
@@ -161,8 +171,7 @@ function Money() {
   const exAccounts = mine(data.accounts, 'former_partner')
   const exDebts = mine(data.debts, 'former_partner')
   const hasSupport = getsSupport(data)
-  // Agreements matter with or without children; child costs only with them.
-  const showChild = hasChildren(data) || data.childCosts.length > 0 || data.arrangements.length > 0
+  const hasAgreements = showsAgreements(data)
 
   return (
     <>
@@ -225,11 +234,11 @@ function Money() {
           Add income
         </button>
 
-        {(hasSupport || showChild) && (
+        {(hasSupport || hasAgreements) && (
           <MoreCard
             items={[
               ...(hasSupport ? [{ to: '/child-support' as const, icon: 'support' as const, label: `${supportLabel(data)} record` }] : []),
-              ...(showChild ? [{ to: '/agreements' as const, icon: 'shared' as const, label: agreementsLabel(data) }] : []),
+              ...(hasAgreements ? [{ to: '/agreements' as const, icon: 'shared' as const, label: agreementsLabel(data) }] : []),
             ]}
             review={0}
             discreet={false}
@@ -241,7 +250,12 @@ function Money() {
             <h2 className="font-sans text-base font-semibold">Joint, kept separate</h2>
             <Pill tone="white">Not counted</Pill>
           </div>
-          <p className="mt-1 text-[15px]">Not counted in your {fmt(pos.net)}. How joint things are divided is settled in your separation agreement, not here.</p>
+          <p className="mt-1 text-[15px]">
+            Not counted in your {fmt(pos.net)}.{' '}
+            {widowed
+              ? 'For things you shared with your partner, ask the bank or company what happens now. Once something is only yours, tap it, then change Whose is it to Mine.'
+              : 'How joint things are divided is settled in your separation agreement, not here.'}
+          </p>
           <div className="mt-2 rounded-[18px] bg-card px-4 py-0.5 [&>*+*]:border-t [&>*+*]:border-line">
             {jointAccounts.map(accountRow)}
             {jointDebts.map(debtRow)}
@@ -253,30 +267,32 @@ function Money() {
           <div className="mt-2.5">{addBtns('joint', ['Add joint account', 'Add joint debt'])}</div>
         </div>
 
-        <details className="group rounded-[22px] bg-card px-[18px] shadow-card">
-          <summary className="flex min-h-[64px] cursor-pointer list-none items-center gap-3.5 [&::-webkit-details-marker]:hidden">
-            <span className="flex-1">
-              <span className="block text-base font-semibold">Former partner’s</span>
-              <span className="block text-sm text-soft">For your records only. Not counted anywhere.</span>
-            </span>
-            <span className="text-dashed transition-transform group-open:rotate-90">
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 5l7 7-7 7" />
-              </svg>
-            </span>
-          </summary>
-          <div className="border-t border-line [&>*+*]:border-t [&>*+*]:border-line">
-            {exAccounts.map(accountRow)}
-            {exDebts.map(debtRow)}
-            {exAccounts.length + exDebts.length === 0 && <p className="py-3 text-[15px] text-soft">Nothing added.</p>}
-          </div>
-          <div className="pb-3.5">{addBtns('former_partner', ['Add their account', 'Add their debt'])}</div>
-        </details>
+        {showFormer && (
+          <details className="group rounded-[22px] bg-card px-[18px] shadow-card">
+            <summary className="flex min-h-[64px] cursor-pointer list-none items-center gap-3.5 [&::-webkit-details-marker]:hidden">
+              <span className="flex-1">
+                <span className="block text-base font-semibold">Former partner’s</span>
+                <span className="block text-sm text-soft">For your records only. Not counted anywhere.</span>
+              </span>
+              <span className="text-dashed transition-transform group-open:rotate-90">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 5l7 7-7 7" />
+                </svg>
+              </span>
+            </summary>
+            <div className="border-t border-line [&>*+*]:border-t [&>*+*]:border-line">
+              {exAccounts.map(accountRow)}
+              {exDebts.map(debtRow)}
+              {exAccounts.length + exDebts.length === 0 && <p className="py-3 text-[15px] text-soft">Nothing added.</p>}
+            </div>
+            <div className="pb-3.5">{addBtns('former_partner', ['Add their account', 'Add their debt'])}</div>
+          </details>
+        )}
 
         <button type="button" className={btn('plain', 'md', 'w-full')} onClick={() => void pdf.run('summary', data, today)} disabled={pdf.busy !== null}>
           {pdf.busy === 'summary' ? 'Making PDF…' : 'Summary for my lawyer (PDF)'}
         </button>
-        <p className="text-center text-[13px] text-soft">One PDF with your income, bills, what you own and owe, support payments and agreements. It’s made on this phone or computer; nothing is uploaded.</p>
+        <p className="text-center text-[13px] text-soft">One PDF with your income, bills, what you own and owe{hasSupport || hasAgreements ? ', support payments and agreements' : ''}. It’s made on this phone or computer; nothing is uploaded.</p>
       </Stack>
       <Disclaimer />
     </>

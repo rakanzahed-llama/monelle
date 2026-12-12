@@ -1,10 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { isWidowed } from '~/lib/kids'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useToast } from '~/components/Toast'
 import { Card, Field, Muted, Pill, Sheet, btn, inputCls, smallLink } from '~/components/ui'
-import { SECTIONS, SECTION_KEYS, inviteLink, sectionLabel } from '~/lib/helpers'
-import { useIsDemo, useUserId } from '~/lib/household'
+import { SECTION_KEYS, sectionsFor, inviteLink, sectionLabel } from '~/lib/helpers'
+import { useHousehold, useIsDemo, useUserId } from '~/lib/household'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 const Invite = z.object({
@@ -132,6 +133,9 @@ export function Helpers() {
 function SectionsForm({ title, initial, submitLabel, onSubmit, onCancel, children }: { title: string; initial: string[]; submitLabel: string; onSubmit: (sections: string[]) => void; onCancel: () => void; children?: ReactNode }) {
   const [picked, setPicked] = useState<string[]>(initial)
   const [error, setError] = useState('')
+  const household = useHousehold()
+  // Kept from the start, so unticking a section doesn't make it vanish.
+  const sections = household.data ? sectionsFor(household.data, initial) : []
   return (
     <form
       noValidate
@@ -145,7 +149,7 @@ function SectionsForm({ title, initial, submitLabel, onSubmit, onCancel, childre
       {children}
       <fieldset className="mt-3">
         <legend className="mb-1 text-sm font-semibold">They can see</legend>
-        {SECTIONS.map(([k, label, sub]) => (
+        {sections.map(([k, label, sub]) => (
           <label key={k} className="flex cursor-pointer items-start gap-3 border-t border-line py-2.5 first-of-type:border-t-0">
             <input type="checkbox" className="mt-0.5 size-[20px] flex-none accent-sage" checked={picked.includes(k)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, k] : p.filter((x) => x !== k)))} />
             <span>
@@ -171,6 +175,7 @@ function SectionsForm({ title, initial, submitLabel, onSubmit, onCancel, childre
 }
 
 function InviteForm({ onCreated, onCancel }: { onCreated: (link: string) => void; onCancel: () => void }) {
+  const household = useHousehold()
   const [label, setLabel] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -189,7 +194,7 @@ function InviteForm({ onCreated, onCancel }: { onCreated: (link: string) => void
   }
 
   return (
-    <SectionsForm title="Invite a helper" initial={['support', 'arrangements']} submitLabel={busy ? 'One moment…' : 'Create invite link'} onCancel={onCancel} onSubmit={(s) => void create(s)}>
+    <SectionsForm title="Invite a helper" initial={household.data && isWidowed(household.data) ? [] : ['support', 'arrangements']} submitLabel={busy ? 'One moment…' : 'Create invite link'} onCancel={onCancel} onSubmit={(s) => void create(s)}>
       <p className="mt-1.5 text-sm text-soft">You’ll get a private link to send them yourself. It works once, for 7 days.</p>
       <div className="mt-3">
         <Field label="Who is it?" htmlFor="helper-label" hint="Only you see this name.">

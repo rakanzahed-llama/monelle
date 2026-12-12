@@ -206,17 +206,19 @@ test.describe('checklist, profile and delete my data', () => {
     await signIn(page)
     await page.goto('/checklist')
     await ready(page)
-    await expect(page.getByText('You know your numbers well. Separate your money is likely where the work is.')).toBeVisible()
-    const separate = page.locator('summary', { hasText: 'Separate your money' })
-    await expect(separate).toContainText('0 of 6')
+    await expect(page.getByText(/Start with First calls to make/)).toBeVisible()
+    const separate = page.locator('summary', { hasText: 'Put things in your name' })
+    await expect(separate).toContainText('0 of 5')
+    await separate.click() // folded: First calls to make is open
     await tick(page, 'Open a bank account in your name only', true)
-    await expect(separate).toContainText('1 of 6')
+    await expect(separate).toContainText('1 of 5')
     await page.locator('html:not([data-saving])').waitFor({ state: 'attached' })
     await expect.poll(async () => (await admin.from('checklist_progress').select('task_key').eq('user_id', userId)).data).toEqual([{ task_key: 't1' }])
     await page.reload()
-    await expect(separate).toContainText('1 of 6')
+    await expect(separate).toContainText('1 of 5')
+    await separate.click() // folded: First calls to make is open
     await tick(page, 'Open a bank account in your name only', false)
-    await expect(separate).toContainText('0 of 6')
+    await expect(separate).toContainText('0 of 5')
   })
 
   test('profile: edit details and export', async ({ page }, info) => {

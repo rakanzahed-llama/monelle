@@ -155,6 +155,8 @@ export interface WordsContext {
   fmt: (n: number) => string
   /** Her support source's name, for "Log child support for 3 months". */
   supportName?: string
+  /** The support record's name in her menu: Child support or Support payments. */
+  supportScreen?: string
   /** Her plan's shortfall, for step 1. */
   shortBy?: number
   hasAccounts: boolean
@@ -184,7 +186,7 @@ export function stepWords(s: JourneyStep, c: WordsContext): StepWords {
         detail: c.hasAccounts ? 'Open What’s mine and add your debts, or tick I don’t have any debts.' : 'Open What’s mine and add your accounts and debts.',
       }
     case 'support_record':
-      return { title: `Log ${lowerFirst(c.supportName ?? 'support')} for ${SUPPORT_MONTHS} months`, detail: `${count} done.${almost} Open Support record and mark each month.` }
+      return { title: `Log ${lowerFirst(c.supportName ?? 'support')} for ${SUPPORT_MONTHS} months`, detail: `${count} done.${almost} Open More, tap ${c.supportScreen ?? 'Support payments'}, then record each month.` }
     case 'credit_check':
       return { title: 'Check your credit report', detail: s.progress ? `${count} steps done.${almost} A guided check, one step at a time.` : 'A guided check, one step at a time.' }
     case 'full_cushion':

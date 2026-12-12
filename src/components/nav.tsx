@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { agreementsLabel, getsSupport, hasChildren, supportLabel } from '~/lib/kids'
+import { agreementsLabel, getsSupport, hasChildren, showsAgreements, supportLabel } from '~/lib/kids'
 import { useQueryClient } from '@tanstack/react-query'
 import { Icon, type IconName } from '~/components/Icon'
 import { PlusBadge } from '~/components/ui'
@@ -64,16 +64,17 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
 ]
 
 /**
- * The More groups for her: the support record only when she gets support, and the
+ * The More groups for her: the support record only when she gets support, agreements
+ * only when there is a former partner (not when she is widowed and has none), and the
  * support and agreements rows named to fit whether she has children. Until her data
- * loads, every row shows.
+ * loads, those two rows wait, so nobody sees a row that doesn't apply to her.
  */
 export function moreGroups(d: Parameters<typeof hasChildren>[0] | undefined): typeof MORE_GROUPS {
-  if (!d) return MORE_GROUPS
+  if (!d) return MORE_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.to !== '/child-support' && i.to !== '/agreements') }))
   return MORE_GROUPS.map((g) => ({
     ...g,
     items: g.items
-      .filter((i) => i.to !== '/child-support' || getsSupport(d))
+      .filter((i) => (i.to !== '/child-support' || getsSupport(d)) && (i.to !== '/agreements' || showsAgreements(d)))
       .map((i) => (i.to === '/child-support' ? { ...i, label: supportLabel(d) } : i.to === '/agreements' ? { ...i, label: agreementsLabel(d) } : i)),
   }))
 }

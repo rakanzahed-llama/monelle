@@ -1,8 +1,11 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { PageLoading } from '~/components/useMoney'
 import { useChecklist } from '~/components/useChecklist'
 import { Icon } from '~/components/Icon'
 import { Alert, Bar, Disclaimer, Head, Stack } from '~/components/ui'
-import { CREDIT_GROUPS, CREDIT_KEYS } from '~/lib/credit'
+import { CREDIT_KEYS, creditGroupsFor } from '~/lib/credit'
+import { useHousehold } from '~/lib/household'
+import { isWidowed } from '~/lib/kids'
 
 export const Route = createFileRoute('/_app/credit')({
   head: () => ({ meta: [{ title: 'Credit report check · Monelle' }] }),
@@ -11,9 +14,12 @@ export const Route = createFileRoute('/_app/credit')({
 
 function Credit() {
   const { done, loaded, error, toggle } = useChecklist()
+  const household = useHousehold()
+  const groups = creditGroupsFor(household.data ? isWidowed(household.data) : false)
   const total = CREDIT_KEYS.size
   const n = [...done].filter((k) => CREDIT_KEYS.has(k)).length
 
+  if (household.isPending) return <PageLoading />
   return (
     <>
       <Head title="Credit report check" sub="Make sure nothing is in your name that shouldn’t be" back={{ to: '/more' }} />
@@ -34,7 +40,7 @@ function Credit() {
           )}
           {loaded && <p className="mt-1 text-sm text-soft">{n === total ? `All ${total} done. You did that.` : `${n} of ${total} done`}</p>}
         </div>
-        {CREDIT_GROUPS.map((g) => (
+        {groups.map((g) => (
           <section key={g.title} aria-label={g.title}>
             <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
               <h2 className="text-[13px] font-bold tracking-[0.03em] text-soft uppercase [font-family:inherit]">{g.title}</h2>
