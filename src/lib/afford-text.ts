@@ -5,6 +5,17 @@ import { formatMoney as fmt } from './format'
 /** Plain-words verdict for an afford check. Copy from the prototype; numbers from finance.ts. */
 export function verdictText(r: AffordResult, name: string, limit: number, variable: boolean): { tone: 'ok' | 'warn' | 'over'; title: string; body: string } {
   switch (r.verdict) {
+    case 'no_income': {
+      const { before, after, monthsAfter } = r.own!
+      const none = 'No money is coming in right now, so this would come out of your own money.'
+      if (before <= 0) return { tone: 'warn', title: 'Only if you need it', body: `${none} Monelle can’t see how much you have. Open More, then What’s mine, and add your accounts.` }
+      if (after < 0) return { tone: 'over', title: 'You don’t have enough for this', body: `${none} You have ${fmt(before)} in your own accounts, so you’d be ${fmt(-after)} short.` }
+      return {
+        tone: 'warn',
+        title: 'Only if you need it',
+        body: `${none} You’d go from ${fmt(before)} to ${fmt(after)}.${monthsAfter === null ? '' : monthsAfter < 1 ? ' That covers less than one month of bills, groceries and transport.' : ` That still covers about ${monthsAfter} month${monthsAfter === 1 ? '' : 's'} of bills, groceries and transport.`}`,
+      }
+    }
     case 'enter_amount':
       return { tone: 'ok', title: 'Enter an amount', body: 'Type what you are thinking of spending.' }
     case 'dips_into_savings': {

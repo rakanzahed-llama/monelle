@@ -30,7 +30,7 @@ export function pathFor(d: HouseholdData, today: IsoDate, done: ReadonlySet<stri
     creditCheckDone: creditDone === CREDIT_KEYS.size || done.has(CREDIT_TASK),
     creditProgress: { done: creditDone, of: CREDIT_KEYS.size },
   })
-  const allowance = plan(toHousehold(d)).flexibleAllowance
+  const { flexibleAllowance: allowance, income } = plan(toHousehold(d))
   return {
     journey: j,
     words: (s) =>
@@ -39,6 +39,7 @@ export function pathFor(d: HouseholdData, today: IsoDate, done: ReadonlySet<stri
         supportName: sources[0]?.name,
         supportScreen: supportLabel(d),
         shortBy: allowance < 0 ? -allowance : undefined,
+        noIncome: income <= 0,
         hasAccounts: d.accounts.length > 0,
         nearestGoal: j.nearestGoal ?? undefined,
       }),

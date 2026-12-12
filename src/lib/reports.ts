@@ -3,11 +3,13 @@
  * paragraphs and tables of text). pdf.ts draws them; tests read them directly.
  * Every figure comes from finance.ts.
  */
+import { everyWords } from './days'
 import {
   arrangementChecks,
   childCostLedger,
   monthSpending,
   plan,
+  nextBillDate,
   position,
   supportSummary,
   type Bucket,
@@ -109,9 +111,9 @@ function expensesSection(d: HouseholdData, today: IsoDate): ReportSection {
     const rows = cats.map((c) => {
       const cs = s.categories.find((x) => x.categoryId === c.id)
       return [
-        c.name,
+        c.name + (c.every_months > 1 ? ` (${money(c.bill_amount ?? 0)} ${everyWords(c.every_months)})` : ''),
         OWNER_LABEL[c.owner] + (c.owner === 'joint' && c.split_pct ? ` (her share ${c.split_pct}%)` : ''),
-        bucket === 'fixed' && c.due_day && c.day_checked !== false ? ordinal(c.due_day) : '',
+        bucket === 'fixed' && c.due_day && c.day_checked !== false ? (c.next_due_on ? reportDate(nextBillDate(h.categories.find((x) => x.id === c.id)!, today) ?? c.next_due_on) : ordinal(c.due_day)) : '',
         money(c.monthly_limit),
         money(cs?.spent ?? 0),
       ]
@@ -127,6 +129,9 @@ function expensesSection(d: HouseholdData, today: IsoDate): ReportSection {
   }
   return { heading: 'Monthly expenses', blocks }
 }
+
+/** The day each balance was last typed in or confirmed, so a lawyer can see how current it is. */
+const asOf = (updatedAt: string) => (/^\d{4}-\d{2}-\d{2}/.test(updatedAt) ? reportDate(updatedAt.slice(0, 10)) : '')
 
 function assetsSection(d: HouseholdData): ReportSection {
   const pos = position(toHousehold(d))
@@ -148,19 +153,19 @@ function assetsSection(d: HouseholdData): ReportSection {
     if (accounts.length)
       blocks.push(
         table({
-          columns: ['Asset', 'Type', 'Institution', 'Balance or value'],
-          numeric: [false, false, false, true],
-          rows: accounts.map((a) => [a.name, ACCOUNT_LABEL[a.account_type] ?? a.account_type, a.institution ?? '', money(a.balance)]),
-          total: ['Total assets', '', '', money(assetTotal)],
+          columns: ['Asset', 'Type', 'Institution', 'As of', 'Balance or value'],
+          numeric: [false, false, false, false, true],
+          rows: accounts.map((a) => [a.name, ACCOUNT_LABEL[a.account_type] ?? a.account_type, a.institution ?? '', asOf(a.updated_at), money(a.balance)]),
+          total: ['Total assets', '', '', '', money(assetTotal)],
         }),
       )
     if (debts.length)
       blocks.push(
         table({
-          columns: ['Debt', 'Lender', 'Rate', 'Minimum / month', 'Owed'],
-          numeric: [false, false, true, true, true],
-          rows: debts.map((x) => [x.name + (x.note ? ` (${x.note})` : ''), x.lender ?? '', x.interest_rate ? `${x.interest_rate}%` : '', money(x.minimum_payment), money(x.balance)]),
-          total: ['Total debts', '', '', '', money(debtTotal)],
+          columns: ['Debt', 'Lender', 'Rate', 'Minimum / month', 'As of', 'Owed'],
+          numeric: [false, false, true, true, false, true],
+          rows: debts.map((x) => [x.name + (x.note ? ` (${x.note})` : ''), x.lender ?? '', x.interest_rate ? `${x.interest_rate}%` : '', x.payment_checked ? money(x.minimum_payment) : 'Not given', asOf(x.updated_at), money(x.balance)]),
+          total: ['Total debts', '', '', '', '', money(debtTotal)],
         }),
       )
   }
@@ -176,7 +181,8 @@ function supportBlocks(d: HouseholdData, today: IsoDate): ReportBlock[] {
   for (const s of sources) {
     const sum = supportSummary(s, records, today)
     const first = sum.entries[0]?.month ?? today
-    blocks.push(h3(`${s.name}: ${money(s.amount)} a month, due on the ${ordinal(s.payDay)}`))
+    blocks.push(h3(`${s.name}: ${money(s.amount)} a month${s.dayChecked === false ? '' : `, due on the ${ordinal(s.payDay)}`}`))
+    if (s.dayChecked === false) blocks.push(p('The day it is due is not confirmed, so this record does not say which payments were on time.'))
     blocks.push(
       p(
         `Since ${monthLabel(first)}. In the months she recorded, ${money(sum.expectedRecorded)} was expected and ${money(sum.received)} arrived. ` +
@@ -190,7 +196,7 @@ function supportBlocks(d: HouseholdData, today: IsoDate): ReportBlock[] {
         numeric: [false, false, true, true, false, false, false],
         rows: sum.entries.map((e) => [
           monthLabel(e.month),
-          reportDate(e.dueDate),
+          e.dayChecked ? reportDate(e.dueDate) : '',
           money(e.expected),
           e.status === 'due' || e.status === 'unmarked' ? '' : money(e.received),
           e.receivedOn ? reportDate(e.receivedOn) : '',

@@ -69,11 +69,11 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
     const existing = data.receipts.find((r) => r.income_source_id === sourceId && r.month === e.month)
     openForm({
       title: `${source.name}, ${monthLong(e.month)}`,
-      sub: `${fmt(e.expected)} was due on ${shortDate(e.dueDate)}.`,
+      sub: e.dayChecked ? `${fmt(e.expected)} was due on ${shortDate(e.dueDate)}.` : `${fmt(e.expected)} was expected this month.`,
       fields: [
         { key: 'status', label: 'What happened', type: 'select', value: existing?.status ?? 'received', options: STATUSES, info: HELP.supportWhat },
         { key: 'amount', label: 'Amount that arrived', type: 'number', value: existing?.amount ?? e.expected, hint: 'Leave as is for Nothing arrived.', info: HELP.supportAmount },
-        { key: 'on', label: 'Date it arrived', type: 'date', value: existing?.received_on ?? (today < e.dueDate ? today : e.dueDate) },
+        { key: 'on', label: 'Date it arrived', type: 'date', value: existing?.received_on ?? (e.dayChecked ? (today < e.dueDate ? today : e.dueDate) : monthStart(today) === e.month ? today : '') },
         { key: 'note', label: 'Note (optional)', value: existing?.note, placeholder: 'e.g. Paid by bank transfer', maxLength: 200 },
       ],
       onSave: (v: FormValues) => {
@@ -111,11 +111,13 @@ export function SupportRecord({ data, today }: { data: HouseholdData; today: Iso
     if (e.status === 'partial') return `${fmt(e.received)} of ${fmt(e.expected)}${e.receivedOn ? `, on ${shortDate(e.receivedOn)}` : ''}`
     if (e.status === 'late' && e.receivedOn) {
       const days = daysBetween(e.dueDate, e.receivedOn)
+      if (!e.dayChecked || days <= 0) return `Paid on ${shortDate(e.receivedOn)}`
       return `Paid ${days} day${days === 1 ? '' : 's'} late`
     }
-    if (e.status === 'received' && e.receivedOn) return e.receivedOn === e.dueDate ? `Paid on the ${ordinal(Number(e.dueDate.slice(8)))}` : `Paid on ${shortDate(e.receivedOn)}`
+    if (e.status === 'received' && e.receivedOn) return e.dayChecked && e.receivedOn === e.dueDate ? `Paid on the ${ordinal(Number(e.dueDate.slice(8)))}` : `Paid on ${shortDate(e.receivedOn)}`
     if (e.status === 'missed') return 'Nothing arrived'
-    if (e.status === 'unmarked') return `${fmt(e.expected)} was due ${shortDate(e.dueDate)}. Tap to record it.`
+    if (e.status === 'unmarked') return `${fmt(e.expected)} was ${e.dayChecked ? `due ${shortDate(e.dueDate)}` : 'expected'}. Tap to record it.`
+    if (!e.dayChecked) return `${fmt(e.expected)} expected this month. Tap when it arrives.`
     return `${fmt(e.expected)} due ${shortDate(e.dueDate)}`
   }
 

@@ -1,3 +1,4 @@
+import { CheckDays } from '~/components/CheckDays'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { SupportRecord } from '~/components/money/SupportRecord'
 import { PageLoading, useMoney } from '~/components/useMoney'
@@ -20,7 +21,7 @@ function Support() {
   const one = sources.length === 1 ? sources[0]! : null
   return (
     <>
-      <Head title={one?.name ?? supportLabel(data)} sub={one ? `${fmt(one.amount)} due on the ${ordinal(one.pay_day)} each month` : undefined} back={{ to: '/more' }} />
+      <Head title={one?.name ?? supportLabel(data)} sub={one ? (one.day_checked ? `${fmt(one.amount)} due on the ${ordinal(one.pay_day)} each month` : `${fmt(one.amount)} each month`) : undefined} back={{ to: '/more' }} />
       <Stack className="max-w-[640px]">
         {sources.length === 0 ? (
           <Card>
@@ -30,7 +31,10 @@ function Support() {
             </p>
           </Card>
         ) : (
-          <SupportRecord data={data} today={today} />
+          <>
+            <CheckDays data={data} where="support" />
+            <SupportRecord data={data} today={today} />
+          </>
         )}
         <p className="text-center text-[13px] text-soft">General information, not legal advice. A legal aid service can help if payments stop.</p>
       </Stack>

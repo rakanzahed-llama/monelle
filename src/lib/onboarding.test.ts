@@ -46,6 +46,7 @@ describe('onboarding', () => {
       emergencyMonths: 11,
       emergencyReached: false,
       covered: null,
+      debtsToCheck: [],
     })
   })
 

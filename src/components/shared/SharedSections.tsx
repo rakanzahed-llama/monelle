@@ -151,8 +151,8 @@ function Budget({ data, today }: { data: SharedData; today: IsoDate }) {
         {line('Bills', p.fixed)}
         {line('Groceries and transport', p.variable)}
         {line('Saving', p.savings)}
-        {line('Spending money for the month', p.flexibleAllowance)}
-        {line('Spending money left', s.leftThisMonth)}
+        {p.income > 0 && line('Spending money for the month', p.flexibleAllowance)}
+        {p.income > 0 && line('Spending money left', s.leftThisMonth)}
       </List>
       <h3 className="mt-4">This month by category</h3>
       <List>

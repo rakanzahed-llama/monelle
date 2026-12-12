@@ -63,25 +63,36 @@ test.describe('starting fresh', () => {
     await page.getByLabel('Rent or mortgage').fill('900')
     await page.getByLabel('Phone', { exact: true }).fill('40')
     await expect(page.getByLabel('Support I pay')).toHaveCount(0)
+    // Insurance comes once a year: she types the whole bill and the date.
+    await page.locator('#ob_insurance').fill('1200')
+    await page.getByRole('button', { name: 'Insurance: Doesn’t come every month?' }).click()
+    await expect(page.getByText('That’s $100 to put aside each month.')).toBeVisible()
+    await page.getByLabel('Insurance: Next due').fill('2027-11-20')
+    await shot(page, '2b-yearly-bill', p)
     await next()
     await page.getByLabel('Groceries').fill('260')
     await next()
     await next()
     await page.getByLabel('Account 1 balance').fill('2500')
     await next()
+    // She owes on a card but isn't sure what she pays each month.
+    await page.getByRole('button', { name: 'Add a debt' }).click()
+    await page.getByLabel('Debt 1 name').fill('Store card')
+    await page.getByLabel('Debt 1 balance').fill('400')
+    await shot(page, '2c-debt', p)
     await next()
     await expect(page.getByText('saving can wait')).toBeVisible()
     await page.getByRole('button', { name: 'See my plan' }).click()
-    await expect(page.getByTestId('start-no-income')).toContainText('$1,200')
-    await expect(page.getByTestId('start-no-income')).toContainText('That covers about 2 months')
+    await expect(page.getByTestId('start-no-income')).toContainText('$1,300')
+    await expect(page.getByTestId('start-no-income')).toContainText('That covers about 1 month')
     await noFormer()
     await shot(page, '3-summary', p)
     await page.getByRole('button', { name: 'Go to my home' }).click()
     await expect(page).toHaveURL(/\/home$/)
 
-    await expect(page.getByTestId('no-income')).toContainText('$1,200')
+    await expect(page.getByTestId('no-income')).toContainText('$1,300')
     await expect(page.getByTestId('spend-card')).toHaveCount(0)
-    await expect(page.getByTestId('check-days')).toBeVisible()
+    await expect(page.getByTestId('check-debts')).toBeVisible()
     await noFormer()
     await shot(page, '4-home', p)
 
@@ -117,7 +128,10 @@ test.describe('starting fresh', () => {
       .toEqual([
         { name: 'Rent or mortgage', due_day: 5, day_checked: true },
         { name: 'Phone', due_day: 18, day_checked: true },
+        { name: 'Insurance', due_day: 20, day_checked: true },
       ])
+    expect((await admin.from('budget_categories').select('monthly_limit, bill_amount, every_months, next_due_on').eq('user_id', userId).eq('name', 'Insurance').single()).data).toEqual({ monthly_limit: 100, bill_amount: 1200, every_months: 12, next_due_on: '2027-11-20' })
+    expect((await admin.from('debts').select('minimum_payment, payment_checked').eq('user_id', userId).single()).data).toEqual({ minimum_payment: 0, payment_checked: false })
     await expect.poll(async () => (await admin.from('income_sources').select('amount, pay_amount, next_pay_on, day_checked').eq('user_id', userId).single()).data).toEqual({ amount: 2600, pay_amount: 600, next_pay_on: '2027-01-08', day_checked: true })
 
     for (const path of ['/more', '/money', '/path', '/credit', '/learn']) {

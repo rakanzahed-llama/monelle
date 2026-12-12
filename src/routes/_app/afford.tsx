@@ -53,8 +53,10 @@ function Afford() {
     ['Spending money this month', r.month.before, r.month.after],
   ]
   // Groceries and transport have their own money, so show that first: it's what moves.
-  const rows = variable ? [catRow, ...spendRows] : [...spendRows, catRow]
+  // With no money coming in there is no spending money: what moves is her own money.
+  const rows: [string, number, number][] = r.own ? [['Your own money', r.own.before, r.own.after]] : variable ? [catRow, ...spendRows] : [...spendRows, catRow]
   const catLeft = r.category.before
+  const seesMoney = !r.own || r.own.before > 0
   const panel = { ok: 'bg-sage-bg text-[light-dark(#2f4d3d,var(--sage-dark))]', warn: 'bg-peach text-[light-dark(#4a3326,var(--ink))]', over: 'bg-rose-bg text-rose' }[v.tone]
   const dot = { ok: 'bg-sage text-on-sage', warn: 'bg-amber text-on-amber', over: 'bg-rose text-[light-dark(#fff,#2a1512)]' }[v.tone]
 
@@ -109,7 +111,9 @@ function Afford() {
             })}
           </div>
           <p className="text-sm text-soft" data-testid="afford-source">
-            {variable
+            {r.own
+              ? 'There’s no spending money in your plan until money starts coming in.'
+              : variable
               ? `${cat.name} has its own money in your plan: ${fmt(cat.monthly_limit)} a month, ${fmt(Math.max(0, catLeft))} left. It’s paid from there first, so your spending money only goes down if you go past that.`
               : `${cat.name} comes out of your spending money.`}
           </p>
@@ -125,7 +129,7 @@ function Afford() {
           <p className="mt-2 text-[17px]">{v.body}</p>
         </div>
 
-        {amount > 0 && (
+        {amount > 0 && seesMoney && (
           <Card className="rounded-[22px] py-4">
             <p className="text-base text-soft">What changes</p>
             <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[15px]">
@@ -142,7 +146,7 @@ function Afford() {
                   )}
                 </Row2>
               ))}
-              <Row2 label="Safety cushion">{r.emergencyDelayWeeks === null ? 'Uses savings' : r.emergencyDelayWeeks > 0 ? `About ${r.emergencyDelayWeeks} week${r.emergencyDelayWeeks === 1 ? '' : 's'} later` : 'No change'}</Row2>
+              {!r.own && <Row2 label="Safety cushion">{r.emergencyDelayWeeks === null ? 'Uses savings' : r.emergencyDelayWeeks > 0 ? `About ${r.emergencyDelayWeeks} week${r.emergencyDelayWeeks === 1 ? '' : 's'} later` : 'No change'}</Row2>}
             </div>
           </Card>
         )}

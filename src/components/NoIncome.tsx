@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { btn } from './ui'
 import { formatMoney as fmt } from '~/lib/format'
 import type { Plan } from '~/lib/finance'
+import { coverMonths } from '~/lib/week'
 
 /** Plain first steps when nothing is coming in. General information, never advice about her case. */
 export const NO_INCOME_STEPS = [
@@ -14,7 +15,7 @@ export const NO_INCOME_STEPS = [
 export function coverText(covered: { money: number; months: number } | null): string | null {
   if (!covered || covered.money <= 0) return null
   const { money, months } = covered
-  return `You have ${fmt(money)} in your own accounts. That covers ${months < 1 ? 'part of one month' : months === 1 ? 'about 1 month' : `about ${months} months`}.`
+  return `You have ${fmt(money)} in your own accounts. That covers ${coverMonths(months)}.`
 }
 
 export function NoIncomeSteps() {

@@ -37,6 +37,7 @@ function thisMonth(e: SupportEntry, today: IsoDate): string {
     case 'unmarked':
       return `${m}’s ${fmt(e.expected)} hasn’t come yet. It was due on the ${ordinal(Number(e.dueDate.slice(8)))}.`
     case 'due': {
+      if (!e.dayChecked) return `${m}’s ${fmt(e.expected)} isn’t marked as arrived yet.`
       const days = daysBetween(today, e.dueDate)
       return `${fmt(e.expected)} is due ${days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `on the ${ordinal(Number(e.dueDate.slice(8)))}, in ${days} days`}.`
     }
@@ -59,7 +60,7 @@ export function SupportCard({ data, today }: { data: HouseholdData; today: IsoDa
         const waiting = now.status === 'unmarked'
         const earlierUnmarked = sum.entries.slice(0, -1).filter((e) => e.status === 'unmarked').length
         const arrived = () => {
-          const ops = recordSupportOps(data, { incomeSourceId: s.id, month: now.month, status: supportStatusFor(now.expected, now.expected, today, now.dueDate), amount: now.expected, receivedOn: today })
+          const ops = recordSupportOps(data, { incomeSourceId: s.id, month: now.month, status: supportStatusFor(now.expected, now.expected, today, now.dueDate, now.dayChecked), amount: now.expected, receivedOn: today })
           if (typeof ops !== 'string') change(ops, { message: 'Marked as received' })
         }
         return (
@@ -104,6 +105,12 @@ export function SupportCard({ data, today }: { data: HouseholdData; today: IsoDa
               )}
               {earlierUnmarked > 0 && ` ${earlierUnmarked} earlier month${earlierUnmarked === 1 ? ' isn’t' : 's aren’t'} recorded yet.`}
             </p>
+
+            {!now.dayChecked && now.status === 'due' && (
+              <button type="button" className={btn('ghost', 'sm', 'mt-3')} onClick={arrived}>
+                It’s arrived
+              </button>
+            )}
 
             {waiting && (
               <div className="mt-3 grid grid-cols-2 gap-2">

@@ -2,9 +2,9 @@
  * The Sunday check-in (DESIGN.md 4.4), from her saved data: used by Home, /week and
  * the Sunday reminder, so they agree. Every number comes from finance.ts.
  */
-import { daysBetween, goalOutlook, sumMoney, weekCheckin, type IsoDate, type Streak, type WeekCheckin } from './finance'
+import { daysBetween, goalOutlook, noIncomeCover, plan, sumMoney, weekCheckin, type IsoDate, type Streak, type WeekCheckin } from './finance'
 import { goalsSummary, monthLabel, type GoalView } from './goals'
-import { startedOn, toHouseholdWithRecent, type HouseholdData } from './household-data'
+import { startedOn, toHousehold, toHouseholdWithRecent, type HouseholdData } from './household-data'
 
 /** Under a dollar isn't worth putting aside. */
 const MIN_LEFTOVER = 1
@@ -29,6 +29,8 @@ export interface WeekView {
   /** A typical Sunday leftover, for ready-by dates. */
   weeklyLeftover: number
   reviewCount: number
+  /** Nothing is coming in, so there's no weekly amount: how far her own money goes instead (null when she has no costs yet). */
+  noIncome?: { covered: { money: number; months: number } | null } | null
 }
 
 /**
@@ -44,6 +46,7 @@ export function suggestGoal(goals: readonly GoalView[]): GoalView | null {
 export function weekView(d: HouseholdData, today: IsoDate): WeekView | null {
   const checkin = weekCheckin(toHouseholdWithRecent(d), today, startedOn(d))
   if (!checkin) return null
+  const h = toHousehold(d)
   const summary = goalsSummary(d, today)
   const goals = summary.goals.filter((g) => !g.outlook.reached)
   const leftovers = summary.goals.flatMap((g) => g.contributions.filter((c) => c.source === 'sunday_leftover' && c.date >= checkin.weekStart && c.date <= checkin.weekEnd).map((c) => ({ goal: g, amount: c.amount })))
@@ -58,6 +61,7 @@ export function weekView(d: HouseholdData, today: IsoDate): WeekView | null {
     streak: summary.streak,
     weeklyLeftover: summary.weeklyLeftover,
     reviewCount: d.reviewCount,
+    noIncome: plan(h).income <= 0 ? { covered: noIncomeCover(h) } : null,
   }
 }
 
@@ -127,10 +131,14 @@ export function effectWords(g: GoalView, e: LeftoverEffect, today: IsoDate, fmt:
   return { lead: 'That takes it to ', bold: fmt(e.after), tail: ` of ${fmt(g.plan.target)}.` }
 }
 
+/** "about 2 months", "part of one month" */
+export const coverMonths = (months: number) => (months < 1 ? 'part of one month' : months === 1 ? 'about 1 month' : `about ${months} months`)
+
 /** One calm line about how the week went. */
-export function moodLine(v: Pick<WeekView, 'checkin' | 'thisWeek'>, fmt: (n: number) => string): string {
+export function moodLine(v: Pick<WeekView, 'checkin' | 'thisWeek' | 'noIncome'>, fmt: (n: number) => string): string {
   const c = v.checkin
   const week = v.thisWeek ? 'This week' : 'Last week'
+  if (v.noIncome) return c.spent > 0 ? `${week} you spent ${fmt(c.spent)} on extras.` : `${week} you spent nothing on extras.`
   if (c.budget <= 0) return 'Your plan has no weekly spending money yet.'
   if (c.overBy > 0) return `${week} ran over by ${fmt(c.overBy)}. That’s alright.`
   if (c.spent < c.budget) return 'Nicely done. You stayed inside your week.'
@@ -138,8 +146,12 @@ export function moodLine(v: Pick<WeekView, 'checkin' | 'thisWeek'>, fmt: (n: num
 }
 
 /** A second line, when it helps. */
-export function moodDetail(v: Pick<WeekView, 'checkin'>, monthName: string, fmt: (n: number) => string): string | null {
+export function moodDetail(v: Pick<WeekView, 'checkin' | 'noIncome'>, monthName: string, fmt: (n: number) => string): string | null {
   const c = v.checkin
+  if (v.noIncome) {
+    const { covered } = v.noIncome
+    return `Extras are things beyond your bills, groceries and transport.${covered && covered.money > 0 ? ` You have ${fmt(covered.money)} in your own accounts. That covers ${coverMonths(covered.months)} of costs.` : ''}`
+  }
   if (c.budget <= 0) return 'Once your money coming in covers your bills, groceries, transport and saving, you’ll have an amount to spend each week. My month shows how.'
   if (c.overBy > 0) return 'It comes out of the rest of your month, and next week starts fresh.'
   const left = sumMoney([c.budget, -c.spent])

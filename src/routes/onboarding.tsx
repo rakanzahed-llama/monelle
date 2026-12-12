@@ -6,7 +6,8 @@ import { getSessionUser } from '~/lib/auth.functions'
 import { formatMoney as fmt } from '~/lib/format'
 import { duration } from '~/lib/dates'
 import { previewPlan, Answers, type AnswersInput, type BillKey, type OnboardingPreview } from '~/lib/onboarding'
-import { DAY_OPTIONS, isDate, readDay } from '~/lib/days'
+import { BILL_EVERY, readEvery, DAY_OPTIONS, isDate, readDay } from '~/lib/days'
+import { monthlyFromBill } from '~/lib/finance'
 import { NoIncomeSteps, coverText } from '~/components/NoIncome'
 import { finishOnboarding } from '~/lib/onboarding.functions'
 import { getBrowserSupabase } from '~/lib/supabase/client'
@@ -44,6 +45,9 @@ interface Draft {
   payDay: string
   nextPay: string
   billDays: Partial<Record<BillKey, string>>
+  /** Months between payments, once she says a bill isn't monthly, and the next date it's due. */
+  billEvery: Partial<Record<BillKey, string>>
+  billNext: Partial<Record<BillKey, string>>
   support: boolean
   supAmt: string
   supDay: string
@@ -82,6 +86,8 @@ const fresh = (): Draft => ({
   payDay: '',
   nextPay: '',
   billDays: {},
+  billEvery: {},
+  billNext: {},
   support: false,
   supAmt: '',
   supDay: '',
@@ -137,6 +143,8 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     nextPayOn: isDate(d.nextPay) ? d.nextPay : null,
     support: !alone && !d.noPay && d.support && n(d.supAmt) > 0 ? { amount: n(d.supAmt), day: readDay(d.supDay) } : null,
     billDays: days,
+    billEvery: Object.fromEntries(Object.entries(d.billEvery).flatMap(([key, v]) => (readEvery(v) > 1 ? [[key, readEvery(v)]] : []))),
+    billNext: Object.fromEntries(Object.entries(d.billNext).filter(([, v]) => isDate(v))),
     rent: Math.max(0, n(d.rent)),
     utilities: Math.max(0, n(d.utilities)),
     insurance: Math.max(0, n(d.insurance)),
@@ -153,7 +161,7 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     transport: Math.max(0, n(d.transport)),
     kidsCosts: d.kids && d.kids !== 'none' ? Math.max(0, n(d.kidsCosts)) : 0,
     accounts: d.accounts.map((a) => ({ name: a.name.trim().slice(0, 60), type: a.type, balance: n(a.balance), owner: a.owner })),
-    debts: d.debts.map((x) => ({ name: x.name.trim().slice(0, 60), balance: Math.max(0, n(x.balance)), rate: x.rate.trim() ? Math.min(100, Math.max(0, n(x.rate))) : null, minimum: Math.max(0, n(x.minimum)), owner: alone && x.owner === 'former_partner' ? 'joint' : x.owner })),
+    debts: d.debts.map((x) => ({ name: x.name.trim().slice(0, 60), balance: Math.max(0, n(x.balance)), rate: x.rate.trim() ? Math.min(100, Math.max(0, n(x.rate))) : null, minimum: Math.max(0, n(x.minimum)), minimumChecked: x.minimum.trim() !== '', owner: alone && x.owner === 'former_partner' ? 'joint' : x.owner })),
     emergencyMonthly: Math.max(0, n(d.efMonthly)),
     goal: d.goalTitle.trim() && n(d.goalTarget) > 0 ? { title: d.goalTitle.trim().slice(0, 60), target: n(d.goalTarget), monthly: Math.max(0, n(d.goalMonthly)) } : null,
   })
@@ -201,7 +209,18 @@ function Onboarding() {
     return ''
   }
 
-  const billDay = (key: BillKey) => (v: string) => setD((x) => ({ ...x, billDays: { ...x.billDays, [key]: v } }))
+  /** Everything one bill row needs: its amount, and when it comes. */
+  const billRow = (key: BillKey) => ({
+    id: key,
+    value: d[key],
+    onChange: (v: string) => set({ [key]: v }),
+    day: d.billDays[key] ?? '',
+    onDay: (v: string) => setD((x) => ({ ...x, billDays: { ...x.billDays, [key]: v } })),
+    every: d.billEvery[key],
+    onEvery: (v: string) => setD((x) => ({ ...x, billEvery: { ...x.billEvery, [key]: v } })),
+    next: d.billNext[key] ?? '',
+    onNext: (v: string) => setD((x) => ({ ...x, billNext: { ...x.billNext, [key]: v } })),
+  })
 
   const go = (to: number) => {
     setErr('')
@@ -265,6 +284,13 @@ function Onboarding() {
             <span className="text-right tabular-nums">{fmt(P.emergencyTarget)}</span>
           </div>
         </Card>
+        {P.debtsToCheck.length > 0 && (
+          <div className="mt-3.5 rounded-[22px] bg-peach px-4 py-3.5 text-[15px] text-amber" data-testid="start-debts">
+            <p>
+              <b>This may look higher than it really is.</b> You weren’t sure what you pay each month on {P.debtsToCheck.length === 1 ? P.debtsToCheck[0] : 'your debts'}. You can add it on Home when you find out.
+            </p>
+          </div>
+        )}
         {P.shortfall > 0 && (
           <div className="mt-4">
             <PreviewAlert p={P} />
@@ -442,16 +468,16 @@ function Onboarding() {
     )
   } else if (k === 'fixed') {
     title = 'Your bills each month'
-    sub = 'If you split a bill, put only what you pay. Leave a box empty if you don’t have that bill. Type an amount, and Monelle asks which day it’s due.'
+    sub = 'If you split a bill, put only what you pay. Leave a box empty if you don’t have that bill. Type an amount, and Monelle asks when it’s due.'
     body = (
       <>
-        <BillRow id="rent" label="Rent or mortgage" value={d.rent} onChange={(v) => set({ rent: v })} day={d.billDays.rent} onDay={billDay('rent')} />
-        <BillRow id="utilities" label="Utilities" hint="Power, water, internet" value={d.utilities} onChange={(v) => set({ utilities: v })} day={d.billDays.utilities} onDay={billDay('utilities')} />
-        <BillRow id="insurance" label="Insurance" hint="Car, home, health" value={d.insurance} onChange={(v) => set({ insurance: v })} day={d.billDays.insurance} onDay={billDay('insurance')} />
-        <BillRow id="phone" label="Phone" value={d.phone} onChange={(v) => set({ phone: v })} day={d.billDays.phone} onDay={billDay('phone')} />
-        <BillRow id="streaming" label="Streaming and apps" hint="Netflix, Spotify, apps you pay for" value={d.streaming} onChange={(v) => set({ streaming: v })} day={d.billDays.streaming} onDay={billDay('streaming')} />
-        {hasKids && <BillRow id="childcare" label="Childcare" hint="Daycare, after-school care, a sitter" value={d.childcare} onChange={(v) => set({ childcare: v })} day={d.billDays.childcare} onDay={billDay('childcare')} />}
-        {!alone && <BillRow id="supportPaid" label="Support I pay" hint="Child or spousal support you pay your former partner" value={d.supportPaid} onChange={(v) => set({ supportPaid: v })} day={d.billDays.supportPaid} onDay={billDay('supportPaid')} />}
+        <BillRow label="Rent or mortgage" {...billRow('rent')} />
+        <BillRow label="Utilities" hint="Power, water, internet" {...billRow('utilities')} />
+        <BillRow label="Insurance" hint="Car, home, health" {...billRow('insurance')} />
+        <BillRow label="Phone" {...billRow('phone')} />
+        <BillRow label="Streaming and apps" hint="Netflix, Spotify, apps you pay for" {...billRow('streaming')} />
+        {hasKids && <BillRow label="Childcare" hint="Daycare, after-school care, a sitter" {...billRow('childcare')} />}
+        {!alone && <BillRow label="Support I pay" hint="Child or spousal support you pay your former partner" {...billRow('supportPaid')} />}
         <p className="mt-2 text-sm text-soft">Payments on cards or loans come in a later step.</p>
       </>
     )
@@ -532,7 +558,7 @@ function Onboarding() {
               <input className={edCls} type="number" inputMode="decimal" value={x.rate} aria-label={`Debt ${i + 1} interest rate`} onChange={(e) => upd(i, { rate: e.target.value })} />
             </Small>
             <Small label="You pay each month">
-              <input className={edCls} type="number" inputMode="decimal" placeholder="$0" value={x.minimum} aria-label={`Debt ${i + 1} minimum payment`} onChange={(e) => upd(i, { minimum: e.target.value })} />
+              <input className={edCls} type="number" inputMode="decimal" placeholder="Not sure" value={x.minimum} aria-label={`Debt ${i + 1} minimum payment`} onChange={(e) => upd(i, { minimum: e.target.value })} />
             </Small>
             <Small label="Whose">
               <select className={edCls} value={alone && x.owner === 'former_partner' ? 'joint' : x.owner} aria-label={`Debt ${i + 1} owner`} onChange={(e) => upd(i, { owner: e.target.value as DebtOwner })}>
@@ -547,7 +573,7 @@ function Onboarding() {
         <button type="button" className={btn('ghost', 'sm')} onClick={() => set({ debts: [...d.debts, { name: '', balance: '', rate: '', minimum: '', owner: 'mine' }] })}>
           Add a debt
         </button>
-        <p className="mt-2.5 text-sm text-soft">What you pay each month on your own debts is added to your bills.</p>
+        <p className="mt-2.5 text-sm text-soft">What you pay each month on your own debts is added to your bills. Not sure how much? Leave it empty. If you don’t pay anything, put 0.</p>
       </>
     )
   } else if (k === 'goals') {
@@ -745,12 +771,53 @@ function DayRow({ id, label, about, value, onChange, small }: { id: string; labe
   )
 }
 
-/** A bill: its amount and, once she has typed one, the day it's due. */
-function BillRow({ day, onDay, ...row }: { id: string; label: string; hint?: string; value: string; onChange: (v: string) => void; day: string | undefined; onDay: (v: string) => void }) {
+/** A bill: its amount and, once she has typed one, when it's due. Most come monthly, so the other choice stays out of the way. */
+function BillRow({ day, onDay, every, onEvery, next, onNext, ...row }: { id: string; label: string; hint?: string; value: string; onChange: (v: string) => void; day: string; onDay: (v: string) => void; every: string | undefined; onEvery: (v: string) => void; next: string; onNext: (v: string) => void }) {
+  const months = readEvery(every ?? '1')
   return (
     <>
       <MoneyRow {...row} />
-      {n(row.value) > 0 && <DayRow id={`${row.id}Day`} about={row.label} label="due on the" value={day ?? ''} onChange={onDay} small />}
+      {n(row.value) > 0 && (
+        <>
+          {every !== undefined && (
+            <div className="grid grid-cols-[minmax(0,1fr)_180px] items-center gap-2.5 pb-2">
+              <label htmlFor={`ob_${row.id}Every`} className="text-[15px] text-soft">
+                <span className="sr-only">{row.label}: </span>
+                How often
+              </label>
+              <select id={`ob_${row.id}Every`} className={inputCls} value={every} onChange={(e) => onEvery(e.target.value)}>
+                {BILL_EVERY.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {months === 1 ? (
+            <DayRow id={`${row.id}Day`} about={row.label} label="due on the" value={day} onChange={onDay} small />
+          ) : (
+            <>
+              <div className="grid grid-cols-[minmax(0,1fr)_180px] items-center gap-2.5 pb-2">
+                <label htmlFor={`ob_${row.id}Next`} className="text-[15px] text-soft">
+                  <span className="sr-only">{row.label}: </span>
+                  Next due
+                </label>
+                <input id={`ob_${row.id}Next`} className={inputCls} type="date" value={next} onChange={(e) => onNext(e.target.value)} />
+              </div>
+              <p className="pb-2 text-sm text-soft">
+                That’s {fmt(monthlyFromBill(n(row.value), months))} to put aside each month. Leave the date empty if you’re not sure.
+              </p>
+            </>
+          )}
+          {every === undefined && (
+            <button type="button" className="-mt-1 mb-1 min-h-11 text-[15px] font-semibold text-sage" onClick={() => onEvery('12')}>
+              <span className="sr-only">{row.label}: </span>
+              Doesn’t come every month?
+            </button>
+          )}
+        </>
+      )}
     </>
   )
 }

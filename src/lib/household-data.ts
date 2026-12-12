@@ -134,9 +134,9 @@ const payEvery = (f: string): PayEvery => (f === 'weekly' || f === 'two_weeks' ?
 export function toHousehold(d: HouseholdData): Household {
   return {
     income: d.income.map((i) => ({ id: i.id, name: i.name, amount: i.amount, owner: i.owner, payDay: i.pay_day, isSupport: i.is_support, payEvery: payEvery(i.frequency), payAmount: i.pay_amount, nextPayOn: i.next_pay_on, dayChecked: i.day_checked })),
-    categories: d.categories.map((c) => ({ id: c.id, name: c.name, bucket: c.bucket, monthlyLimit: c.monthly_limit, dueDay: c.due_day, dayChecked: c.day_checked, owner: c.owner, splitPct: c.split_pct })),
+    categories: d.categories.map((c) => ({ id: c.id, name: c.name, bucket: c.bucket, monthlyLimit: c.monthly_limit, dueDay: c.due_day, dayChecked: c.day_checked, everyMonths: c.every_months, billAmount: c.bill_amount, nextDueOn: c.next_due_on, owner: c.owner, splitPct: c.split_pct })),
     accounts: d.accounts.map((a) => ({ id: a.id, name: a.name, type: a.account_type as Household['accounts'][number]['type'], balance: a.balance, owner: a.owner })),
-    debts: d.debts.map((x) => ({ id: x.id, name: x.name, balance: x.balance, minimumPayment: x.minimum_payment, owner: x.owner, interestRate: x.interest_rate })),
+    debts: d.debts.map((x) => ({ id: x.id, name: x.name, balance: x.balance, minimumPayment: x.minimum_payment, paymentChecked: x.payment_checked, owner: x.owner, interestRate: x.interest_rate })),
     goals: d.goals.map((g) => ({ id: g.id, title: g.title, isEmergencyFund: g.is_emergency_fund, targetAmount: g.target_amount, currentAmount: g.current_amount, monthlyContribution: g.monthly_contribution })),
     transactions: d.transactions.map((t) => ({ id: t.id, categoryId: t.category_id, amount: t.amount, spentOn: t.spent_on })),
   }
@@ -177,7 +177,7 @@ export function toContributions(d: Pick<HouseholdData, 'contributions'>): Contri
 export function toSupportSources(d: Pick<HouseholdData, 'income' | 'month'>): SupportSource[] {
   // Without a start month, payments are expected from the month she added the source.
   const since = (i: Row<'income_sources'>) => i.support_since ?? (/^\d{4}-\d{2}-\d{2}/.test(i.created_at) ? monthStart(i.created_at.slice(0, 10)) : d.month)
-  return d.income.filter((i) => i.is_support).map((i) => ({ id: i.id, name: i.name, amount: i.amount, payDay: i.pay_day, since: since(i) }))
+  return d.income.filter((i) => i.is_support).map((i) => ({ id: i.id, name: i.name, amount: i.amount, payDay: i.pay_day, dayChecked: i.day_checked, since: since(i) }))
 }
 
 export function toSupportRecords(d: Pick<HouseholdData, 'receipts'>): SupportRecord[] {

@@ -97,7 +97,7 @@ export const Route = createFileRoute('/api/mona')({
         // What she decided on earlier cards, told to Monelle once.
         const decided = Object.values(thread.proposals).filter((p) => p.status !== 'pending' && !p.noted)
         const notes = decided.map(outcomeNote).filter((x): x is string => !!x)
-        notes.push(...aboutHer(household))
+        notes.push(...aboutHer(household, body.today))
         const newProposals: Record<string, Proposal> = Object.fromEntries(decided.map((p) => [p.id, { ...p, noted: true }]))
 
         const messages: Anthropic.Beta.BetaMessageParam[] = [

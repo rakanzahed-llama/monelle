@@ -21,6 +21,8 @@ export interface FormField {
   placeholder?: string
   hint?: string
   maxLength?: number
+  /** Number fields: an empty box comes back as '' instead of 0, so "not filled in" isn't mistaken for zero. */
+  optional?: boolean
   /** Shown behind a circled "i" next to the label. */
   info?: string
   /** Show this field only when the rest of the form says so (for example, a date only for weekly pay). */
@@ -74,7 +76,7 @@ function FormSheet({ config: c, onDone }: { config: FormConfig; onDone: () => vo
     const v: FormValues = {}
     for (const f of fields) {
       const raw = String(data.get(f.key) ?? '')
-      v[f.key] = f.type === 'number' ? parseAmount(raw) : raw.trim()
+      v[f.key] = f.type === 'number' && !(f.optional && !raw.trim()) ? parseAmount(raw) : raw.trim()
     }
     const err = c.onSave(v)
     if (err) setError(err)

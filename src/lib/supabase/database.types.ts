@@ -173,14 +173,14 @@ isOneToOne: false
                   ]
                 },"budget_categories": {
                   Row: {
-                    "archived": boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at": string,"day_checked": boolean,"due_day": number | null,"id": string,"monthly_limit": number,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"sort_order": number,"split_pct": number | null,"system_key": string | null,"user_id": string
+                    "archived": boolean,"bill_amount": number | null,"bucket": Database["public"]['Enums']["bucket"],"created_at": string,"day_checked": boolean,"due_day": number | null,"every_months": number,"id": string,"monthly_limit": number,"name": string,"next_due_on": string | null,"owner": Database["public"]['Enums']["owner_tag"],"sort_order": number,"split_pct": number | null,"system_key": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at"?: string,"day_checked"?: boolean,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
+                    "archived"?: boolean,"bill_amount"?: number | null,"bucket": Database["public"]['Enums']["bucket"],"created_at"?: string,"day_checked"?: boolean,"due_day"?: number | null,"every_months"?: number,"id"?: string,"monthly_limit"?: number,"name": string,"next_due_on"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "archived"?: boolean,"bucket"?: Database["public"]['Enums']["bucket"],"created_at"?: string,"day_checked"?: boolean,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
+                    "archived"?: boolean,"bill_amount"?: number | null,"bucket"?: Database["public"]['Enums']["bucket"],"created_at"?: string,"day_checked"?: boolean,"due_day"?: number | null,"every_months"?: number,"id"?: string,"monthly_limit"?: number,"name"?: string,"next_due_on"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -215,14 +215,14 @@ isOneToOne: false
                   ]
                 },"debts": {
                   Row: {
-                    "balance": number,"id": string,"interest_rate": number | null,"lender": string | null,"minimum_payment": number,"name": string,"note": string | null,"owner": Database["public"]['Enums']["owner_tag"],"updated_at": string,"user_id": string
+                    "balance": number,"id": string,"interest_rate": number | null,"lender": string | null,"minimum_payment": number,"name": string,"note": string | null,"owner": Database["public"]['Enums']["owner_tag"],"payment_checked": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "balance"?: number,"id"?: string,"interest_rate"?: number | null,"lender"?: string | null,"minimum_payment"?: number,"name": string,"note"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"updated_at"?: string,"user_id"?: string
+                    "balance"?: number,"id"?: string,"interest_rate"?: number | null,"lender"?: string | null,"minimum_payment"?: number,"name": string,"note"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"payment_checked"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "balance"?: number,"id"?: string,"interest_rate"?: number | null,"lender"?: string | null,"minimum_payment"?: number,"name"?: string,"note"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"updated_at"?: string,"user_id"?: string
+                    "balance"?: number,"id"?: string,"interest_rate"?: number | null,"lender"?: string | null,"minimum_payment"?: number,"name"?: string,"note"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"payment_checked"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

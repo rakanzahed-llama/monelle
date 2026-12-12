@@ -9,7 +9,8 @@
  *   kept in the history, never edited.
  */
 import type { HouseholdData } from '../household-data'
-import { noIncomeCover } from '../finance'
+import { debtsWithoutPayment, noIncomeCover, type IsoDate } from '../finance'
+import { oldBalances } from '../balances'
 import { daysToCheck } from '../days'
 import { toHousehold } from '../household-data'
 import { fitsHer, showsAgreements, showsFormerPartnerItems } from '../kids'
@@ -42,7 +43,7 @@ export function turnContext(firstName: string, longDate: string, isoDate: string
 }
 
 /** What fits her life, so Monelle doesn't bring up children, support or a former partner that aren't there. */
-export function aboutHer(d: HouseholdData): string[] {
+export function aboutHer(d: HouseholdData, today?: IsoDate): string[] {
   const her = fitsHer(d)
   const notes: string[] = []
   if (her.widowed) {
@@ -63,6 +64,8 @@ export function aboutHer(d: HouseholdData): string[] {
       'She has no money coming in right now. Be gentle about it. Say what her bills, groceries and transport come to, and how long her own savings would last if she asks. Suggest asking the government benefits office what help she can get, and calling each company early to ask for lower payments or more time. Don’t push saving. When money starts coming in, she opens What’s mine (under More) and taps Add income.',
     )
   if (daysToCheck(d).length) notes.push('Some of her pay days or bill days are only guesses from setup (day_not_checked in the tools). When you use one, say it’s a guess, and that she can fix it: open My month, then tap Check the days.')
+  if (debtsWithoutPayment(toHousehold(d).debts).length) notes.push('She hasn’t said what she pays each month on some debts (payment_not_checked in the tools), so her spending money may look higher than it really is. Say so when you give a spending money figure, and that she can add it: open My month, then tap Add what I pay.')
+  if (today && oldBalances(d, today, 'spendable').length) notes.push('Some of her account balances haven’t been checked for over a month (last_checked in list_accounts_and_debts). If you use one, say when it was last checked, and that she can update it: open More, then What’s mine, then tap Check the amount.')
   if (!her.kids)
     notes.push(
       'She has no children. Don’t bring up children, child support or children’s costs unless she does.' +

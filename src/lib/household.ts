@@ -52,9 +52,9 @@ const nowIso = () => new Date().toISOString()
 function withDefaults(list: ListKey, userId: string, row: Record<string, unknown>): Record<string, unknown> {
   const base: Record<ListKey, Record<string, unknown>> = {
     income: { frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, pay_amount: null, next_pay_on: null, day_checked: true, created_at: nowIso() },
-    categories: { monthly_limit: 0, due_day: null, day_checked: true, owner: 'mine', split_pct: null, sort_order: 0, archived: false, system_key: null, created_at: nowIso() },
+    categories: { monthly_limit: 0, due_day: null, day_checked: true, every_months: 1, bill_amount: null, next_due_on: null, owner: 'mine', split_pct: null, sort_order: 0, archived: false, system_key: null, created_at: nowIso() },
     accounts: { institution: null, balance: 0, owner: 'mine', updated_at: nowIso() },
-    debts: { lender: null, balance: 0, interest_rate: null, minimum_payment: 0, owner: 'mine', note: null, updated_at: nowIso() },
+    debts: { lender: null, balance: 0, interest_rate: null, minimum_payment: 0, payment_checked: true, owner: 'mine', note: null, updated_at: nowIso() },
     transactions: { note: null, payment_method: null, source: 'manual', created_at: nowIso() },
     goals: { is_emergency_fund: false, target_amount: null, current_amount: 0, monthly_contribution: 0, kind: 'other', cadence: 'month', sunday_leftovers: false, created_at: nowIso() },
     contributions: { source: 'manual', created_at: nowIso() },

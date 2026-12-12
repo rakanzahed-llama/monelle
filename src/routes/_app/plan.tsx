@@ -6,6 +6,7 @@ import { Alert, Card, Disclaimer, Field, Head, Muted, Pill, Stack, btn, inputCls
 import { lookAhead, plan, planShortfallMessage, shortfallWarning, spendableBalance, sumMoney, tightReason, whatIf, type IsoDate, type LookAheadWeek, type TightReason, type WhatIfChanges } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { duration, shortDate } from '~/lib/dates'
+import { CheckBalances } from '~/components/CheckBalances'
 import { CheckDays } from '~/components/CheckDays'
 import { HELP } from '~/lib/field-help'
 import { z } from 'zod'
@@ -34,6 +35,7 @@ function PlanTools() {
   return (
     <Stack>
       <CheckDays data={view.data} where="plan" />
+      <CheckBalances data={view.data} today={view.today} only="checking" />
       <LookAheadCard key={view.today} />
       <WhatIfCard />
     </Stack>
@@ -81,7 +83,7 @@ function LookAheadCard() {
             <WeekRow key={w.start} w={w} below={la.days.filter((d) => d.date >= w.start && d.date <= w.end && d.balance < 0).map((d) => d.date)} open={open === w.start} onToggle={() => setOpen((x) => (x === w.start ? null : w.start))} />
           ))}
         </ul>
-        <Muted className="mt-2 text-[13px]">Tap a week to see what comes in and goes out. Pay and support land on the days they usually arrive, bills on their due days, saving on the 1st, and spending money is spread evenly.</Muted>
+        <Muted className="mt-2 text-[13px]">Tap a week to see what comes in and goes out. Pay and support land on the days they usually arrive, bills on their due days (the whole bill, when it doesn’t come every month), saving on the 1st, and spending money is spread evenly.</Muted>
       </details>
     </Card>
   )

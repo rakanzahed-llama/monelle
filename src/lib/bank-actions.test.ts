@@ -10,7 +10,7 @@ const cat = (id: string, name: string, bucket: Row<'budget_categories'>['bucket'
   name,
   bucket,
   monthly_limit: 100,
-  due_day: bucket === 'fixed' ? 1 : null, day_checked: true,
+  every_months: 1, bill_amount: null, next_due_on: null, due_day: bucket === 'fixed' ? 1 : null, day_checked: true,
   owner: 'mine',
   split_pct: null,
   sort_order: 0,

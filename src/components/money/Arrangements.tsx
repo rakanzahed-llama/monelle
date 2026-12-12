@@ -5,6 +5,7 @@ import { arrangementChecks, roundMoney, type ArrangementState, type IsoDate } fr
 import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
 import { shortDate } from '~/lib/dates'
+import { dateWithYear, everyWords } from '~/lib/days'
 import { toHousehold, useChange, type HouseholdData, type Row as DbRow } from '~/lib/household'
 import { toArrangementPayments, toArrangements } from '~/lib/household-data'
 import { markArrangementPaidOps } from '~/lib/support-actions'
@@ -120,7 +121,7 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
               <span className="mt-0.5 block text-sm text-soft">
                 {payerText(a)}
                 {c?.linkedName ? ` · ${c.linkedName}` : ''}
-                {c?.amount != null ? ` · ${fmt(c.amount)} a month` : ''}
+                {c?.amount != null ? ` · ${fmt(c.amount)} ${everyWords(c.everyMonths)}` : ''}
                 {c?.herPart != null && a.payer === 'split' ? ` (yours ${fmt(roundMoney(c.herPart))})` : ''} · since {shortDate(a.start_date)}
               </span>
               {a.notes && <span className="mt-1 block text-sm break-words text-soft italic">{a.notes}</span>}
@@ -138,7 +139,7 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
                   <p className="text-[15px] text-[light-dark(#5a3a26,var(--ink))]">
                     <b>No payment shows for {c.linkedName ?? a.title} this month.</b> Your former partner agreed to pay it
                     {c.amount !== null ? ` (${fmt(c.amount)}` : ''}
-                    {c.dueDate ? `${c.amount !== null ? ', ' : ' ('}due ${shortDate(c.dueDate)})` : c.amount !== null ? ')' : ''}. If it’s been paid, tap It’s paid.
+                    {c.dueDate ? `${c.amount !== null ? ', ' : ' ('}due ${dateWithYear(c.dueDate, today)})` : c.amount !== null ? ')' : ''}. If it’s been paid, tap It’s paid.
                   </p>
                   <Pill tone="white">Check</Pill>
                 </div>

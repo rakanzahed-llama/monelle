@@ -4,7 +4,7 @@ import { useSheets } from '~/components/Sheets'
 import { Icon, type IconName } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Bar, Card, Disclaimer, Pill, Stack, btn } from '~/components/ui'
-import { daysBetween, noIncomeCover, planShortfallMessage, shortfallWarning, spendStatus, sumMoney, upcoming, weekEnd } from '~/lib/finance'
+import { daysBetween, debtsWithoutPayment, noIncomeCover, planShortfallMessage, shortfallWarning, spendStatus, sumMoney, upcoming, weekEnd } from '~/lib/finance'
 import { spendHeadline, spendWords } from '~/lib/spend-words'
 import { WhatHappened } from '~/components/WhatHappened'
 import { SupportCard } from '~/components/SupportCard'
@@ -16,6 +16,8 @@ import { SteadyScreen } from '~/components/SteadyScreen'
 import { goalsSummary } from '~/lib/goals'
 import { STEP_TODO, pathFor } from '~/lib/path'
 import { showCheckinCard, weekView } from '~/lib/week'
+import { CheckBalances } from '~/components/CheckBalances'
+import { CheckDebts } from '~/components/CheckDebts'
 import { CheckDays } from '~/components/CheckDays'
 import { NoIncomeHome } from '~/components/NoIncome'
 import { BigSumCard } from '~/components/BigSumCard'
@@ -112,7 +114,7 @@ function Home() {
   if (nextBill)
     notes.push(
       <Note key="bill" icon="month">
-        {nextBill.name} of {fmt(nextBill.amount)} is due {daysBetween(today, nextBill.date) <= 1 ? inDays(nextBill.daysAway).toLowerCase() : `on ${shortDate(nextBill.date)}`}. {noIncome ? '' : 'It’s already set aside in your plan.'}
+        {nextBill.name} of {fmt(nextBill.amount)} is due {daysBetween(today, nextBill.date) <= 1 ? inDays(nextBill.daysAway).toLowerCase() : `on ${shortDate(nextBill.date)}`}. {noIncome ? '' : nextBill.everyMonths > 1 ? `Your plan puts money aside for it each month.` : 'It’s already set aside in your plan.'}
       </Note>,
     )
 
@@ -133,6 +135,7 @@ function Home() {
         </div>
 
         {noIncome && <NoIncomeHome plan={p} covered={noIncomeCover(h)} />}
+        {noIncome && <CheckBalances data={data} today={today} only="spendable" />}
 
         {shortfall && !noIncome && (
           <Alert
@@ -200,7 +203,8 @@ function Home() {
 
         <BigSumCard data={view.data} today={view.today} where="home" />
 
-        <CheckDays data={data} where="home" />
+        {/* One question at a time: the payment changes what she can spend, so it comes first. */}
+        {debtsWithoutPayment(h.debts).length > 0 ? <CheckDebts data={data} /> : <CheckDays data={data} where="home" />}
 
         <ProgressCard view={view} done={checklist.loaded ? checklist.done : null} />
 

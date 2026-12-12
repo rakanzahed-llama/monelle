@@ -5,6 +5,7 @@
  *
  * Pure: give it her household and today's date. Used on the server.
  */
+import { dueDayOf, everyWords } from '../days'
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import {
@@ -32,6 +33,10 @@ import {
   weeklyToMonthly,
   type WhatIfChanges,
   type Household,
+  noIncomeCover,
+  debtsWithoutPayment,
+  monthlyFromBill,
+  nextBillDate,
   supportStatusFor,
   dueDateIn,
   addDays,
@@ -295,11 +300,11 @@ export const TOOLS: Tool[] = [
   {
     name: 'add_bill',
     description:
-      'Propose adding a new bill to her plan: a fixed amount each month with a due day (like a phone bill or childcare). Shows her a card with her spending money each month before and after; nothing is saved until she taps Confirm. To change a bill she already has, use set_budget.',
+      'Propose adding a new bill to her plan: a fixed amount with a due day (like a phone bill or childcare). It can come every month, every 3 or 6 months, or once a year: give the whole bill and Monelle works out what to put aside each month. Shows her a card with her spending money each month before and after; nothing is saved until she taps Confirm. To change a bill she already has, use set_budget.',
     eager_input_streaming: true,
     input_schema: {
       type: 'object',
-      properties: { name: { type: 'string' }, amount: { type: 'number', description: 'Dollars a month.' }, due_day: { type: 'number', description: 'Day of the month, 1-28. Leave it out if she hasn’t said: don’t guess.' } },
+      properties: { name: { type: 'string' }, amount: { type: 'number', description: 'Dollars each time the bill comes (the whole bill, not a monthly share).' }, every_months: { type: 'number', enum: [1, 3, 6, 12], description: 'Months between payments. Left out: every month.' }, next_due_on: { type: 'string', description: 'YYYY-MM-DD. Only for a bill that does not come every month: the next date it is due. Leave it out if she hasn’t said.' }, due_day: { type: 'number', description: 'Monthly bills only. Day of the month, 1-28. Leave it out if she hasn’t said: don’t guess.' } },
       additionalProperties: false,
       required: ['name', 'amount'],
     },
@@ -488,6 +493,10 @@ export type Proposal =
       dueDay: number
       /** True when she didn't say the day, so dueDay is only a placeholder. */
       dayNotSure?: boolean
+      /** A bill that doesn't come every month: `amount` is the whole bill, `monthly` what to put aside. */
+      everyMonths?: number
+      monthly?: number
+      nextDueOn?: IsoDate | null
       impact: { allowance: { before: number; after: number } }
       noted?: boolean
     }
@@ -547,7 +556,7 @@ const WhatIf = z.object({
 const BankInclude = z.object({ item_id: z.string().min(1).max(64), category_id: z.string().min(1).max(64).optional() })
 const BankSkip = z.object({ item_id: z.string().min(1).max(64), always_skip_vendor: z.boolean().optional() })
 const UpdateBalance = z.object({ kind: z.enum(['account', 'debt']), id: z.string().min(1).max(64), new_balance: z.number().finite().min(0).max(100_000_000) })
-const AddBill = z.object({ name: z.string().trim().min(1).max(60), amount: z.number().finite().positive().max(1_000_000), due_day: z.number().int().min(1).max(31).optional() })
+const AddBill = z.object({ name: z.string().trim().min(1).max(60), amount: z.number().finite().positive().max(1_000_000), due_day: z.number().int().min(1).max(31).optional(), every_months: z.union([z.literal(1), z.literal(3), z.literal(6), z.literal(12)]).optional(), next_due_on: z.iso.date().optional() })
 const AddGoal = z.object({
   title: z.string().trim().min(1).max(60),
   target: z.number().finite().positive().max(10_000_000),
@@ -564,6 +573,12 @@ export interface ToolOutcome {
   /** What the model sees. */
   result: unknown
   proposal?: Proposal
+}
+
+/** For someone with nothing coming in: what she has, and how long it covers her costs. */
+function noIncomeFacts(h: Household) {
+  const c = noIncomeCover(h)
+  return { note: 'No money is coming in, so there is no spending money to work out.', her_own_checking_and_savings: c?.money ?? null, whole_months_of_costs_it_covers: c?.months ?? null }
 }
 
 /** Runs one tool. Throws ToolInputError for input the model should fix. */
@@ -588,6 +603,9 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           income: s.plan.income,
           essentials: s.plan.essentials,
           savings_per_month: s.plan.savings,
+          // No income: a "shortfall" and minus figures would only alarm her. Say how far her own money goes.
+          ...(s.plan.income <= 0 ? { no_income: noIncomeFacts(h) } : {}),
+          ...(s.plan.income <= 0 ? {} : {
           flexible_allowance: s.plan.flexibleAllowance,
           flexible_spent_this_month: s.flexibleSpent,
           left_to_spend_this_month: s.leftThisMonth,
@@ -595,6 +613,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           week_started: s.weekStart,
           left_this_week: s.leftThisWeek,
           monthly_shortfall: s.plan.shortfall,
+          }),
+          ...(debtsWithoutPayment(h.debts).length ? { debts_with_no_monthly_payment_yet: debtsWithoutPayment(h.debts).map((x) => x.name) } : {}),
           net_position_hers: pos.net,
           her_assets: pos.assets,
           her_debts: pos.debts,
@@ -606,8 +626,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             .map((i) => ({
               name: i.name,
               amount: i.amount,
-              usual_day: i.pay_day,
-              status: supportState(i.pay_day, today, d.receipts.some((r) => r.income_source_id === i.id && r.month === d.month && r.status !== 'missed')),
+              ...(i.day_checked === false ? { day_not_checked: true } : { usual_day: i.pay_day }),
+              status: supportState(i.pay_day, today, d.receipts.some((r) => r.income_source_id === i.id && r.month === d.month && r.status !== 'missed'), i.day_checked !== false),
               // From the months she has recorded; unrecorded months are not counted.
               unpaid_to_date: (() => {
                 const src = toSupportSources(d).find((x) => x.id === i.id)
@@ -641,9 +661,10 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             bucket: c.bucket,
             monthly_limit: c.monthly_limit,
             spent: cs?.spent ?? 0,
-            left: cs?.left ?? c.monthly_limit,
+            left: c.every_months > 1 ? null : (cs?.left ?? c.monthly_limit),
+            ...(c.every_months > 1 ? { comes: everyWords(c.every_months), whole_bill: c.bill_amount, next_due: nextBillDate(h.categories.find((x) => x.id === c.id)!, today) } : {}),
             owner: c.owner,
-            ...(c.bucket === 'fixed' ? { due_day: c.due_day, ...(c.day_checked === false ? { day_not_checked: true } : {}) } : {}),
+            ...(c.bucket === 'fixed' ? { ...(c.every_months > 1 ? {} : { due_day: c.due_day }), ...(c.day_checked === false ? { day_not_checked: true } : {}) } : {}),
             ...(c.system_key === 'debt_minimums' ? { note: 'Set automatically from her debts; cannot be changed here.' } : {}),
           }
         }),
@@ -680,9 +701,9 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         result: {
           month,
           finished: !isNow,
-          spending_money: s.plan.flexibleAllowance,
-          counted_against_spending_money: s.flexibleSpent,
-          spending_money_left: s.leftThisMonth,
+          ...(s.plan.income <= 0
+            ? { no_income: noIncomeFacts(h) }
+            : { spending_money: s.plan.flexibleAllowance, counted_against_spending_money: s.flexibleSpent, spending_money_left: s.leftThisMonth }),
           total_recorded: sumMoney(rows.map((t) => t.amount)),
           payments_recorded: rows.length,
           by_type: s.categories
@@ -696,7 +717,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
       }
     }
     case 'list_bills':
-      return { result: upcoming(h, today, 35).map((b) => ({ kind: b.kind, name: b.name, amount: b.amount, date: b.date, days_away: b.daysAway, owner: b.owner, ...(b.dayChecked ? {} : { day_not_checked: true }) })) }
+      // The next 5 weeks, and bigger bills that don't come every month up to a year away.
+      return { result: upcoming(h, today, 366).filter((b) => b.daysAway <= 35 || b.everyMonths > 1).map((b) => ({ kind: b.kind, name: b.name, amount: b.amount, ...(b.everyMonths > 1 ? { comes: everyWords(b.everyMonths) } : {}), date: b.date, days_away: b.daysAway, owner: b.owner, ...(b.dayChecked ? {} : { day_not_checked: true }) })) }
     case 'list_arrangements': {
       const checks = arrangementChecks(h, toArrangements(d), toArrangementPayments(d), today)
       const THIS_MONTH = { not_started: 'Starts later', paid: 'Payment shows', due: 'Not due yet', missing: 'No payment shows' } as const
@@ -708,7 +730,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             what: a.title,
             who_pays: a.payer === 'me' ? 'She pays' : a.payer === 'former_partner' ? 'Her former partner pays' : `Split: her share is ${a.her_share_pct}%`,
             linked_to: c?.linkedName ?? null,
-            monthly_amount: c?.amount ?? null,
+            amount: c?.amount ?? null,
+            how_often: everyWords(c?.everyMonths ?? 1),
             her_part: c?.herPart ?? null,
             due_date: c?.dueDate ?? null,
             since: a.start_date,
@@ -730,11 +753,9 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           in_words: v.body,
           amount: r.amount,
           what_for: cat.name,
-          left_this_week: r.week,
-          left_this_month: r.month,
-          left_in_this_part_of_plan: r.category,
-          from_savings: r.fromSavings,
-          safety_cushion_later_by_weeks: r.emergencyDelayWeeks,
+          ...(r.own
+            ? { her_own_money: { before: r.own.before, after: r.own.after }, months_of_costs_it_covers_after: r.own.monthsAfter }
+            : { left_this_week: r.week, left_this_month: r.month, left_in_this_part_of_plan: r.category, from_savings: r.fromSavings, safety_cushion_later_by_weeks: r.emergencyDelayWeeks }),
           days_left_in_month: r.daysLeftInMonth,
         },
       }
@@ -743,8 +764,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
       const pos = position(h)
       return {
         result: {
-          accounts: d.accounts.map((a) => ({ id: a.id, name: a.name, kind: ACCOUNT_WORDS[a.account_type] ?? a.account_type, whose: OWNER_WORDS[a.owner], balance: a.balance, at: a.institution, counts_toward_safety_cushion: a.owner === 'mine' && a.account_type === 'savings' })),
-          debts: d.debts.map((x) => ({ id: x.id, name: x.name, whose: OWNER_WORDS[x.owner], owed: x.balance, lender: x.lender, interest_rate_pct: x.interest_rate, least_to_pay_each_month: x.minimum_payment })),
+          accounts: d.accounts.map((a) => ({ id: a.id, name: a.name, kind: ACCOUNT_WORDS[a.account_type] ?? a.account_type, whose: OWNER_WORDS[a.owner], balance: a.balance, at: a.institution, counts_toward_safety_cushion: a.owner === 'mine' && a.account_type === 'savings', last_checked: a.updated_at.slice(0, 10) })),
+          debts: d.debts.map((x) => ({ id: x.id, name: x.name, whose: OWNER_WORDS[x.owner], owed: x.balance, lender: x.lender, interest_rate_pct: x.interest_rate, least_to_pay_each_month: x.payment_checked ? x.minimum_payment : null, ...(x.payment_checked ? {} : { payment_not_checked: true }), last_checked: x.updated_at.slice(0, 10) })),
           hers: { owns: pos.assets, owes: pos.debts, owns_minus_owes: pos.net },
           joint_not_counted: { owns: pos.jointAssets, owes: pos.jointDebts },
         },
@@ -759,8 +780,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             id: src.id,
             name: src.name,
             expected_each_month: src.amount,
-            usual_day: src.payDay,
-            months: s.entries.map((e) => ({ month: e.month.slice(0, 7), due: e.dueDate, expected: e.expected, arrived: e.received, arrived_on: e.receivedOn, status: SUPPORT_WORDS[e.status] })),
+            ...(src.dayChecked === false ? { day_not_checked: true } : { usual_day: src.payDay }),
+            months: s.entries.map((e) => ({ month: e.month.slice(0, 7), due: e.dayChecked ? e.dueDate : null, expected: e.expected, arrived: e.received, arrived_on: e.receivedOn, status: SUPPORT_WORDS[e.status] })),
             unpaid_to_date: s.arrears,
             months_not_recorded: s.unmarked,
           }
@@ -986,8 +1007,11 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
       const name = a.name.trim()
       if (d.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) throw new ToolInputError(`She already has "${name}". To change its amount, use set_budget.`)
       const amount = roundMoney(a.amount)
-      const dueDay = Math.min(28, Math.max(1, a.due_day ?? 1))
-      const after: Household = { ...h, categories: [...h.categories, { id: 'new-bill', name, bucket: 'fixed', monthlyLimit: amount, dueDay, owner: 'mine' }] }
+      const every = a.every_months ?? 1
+      const next = every > 1 ? (a.next_due_on ?? null) : null
+      const monthly = monthlyFromBill(amount, every)
+      const dueDay = next ? dueDayOf(next) : Math.min(28, Math.max(1, a.due_day ?? 1))
+      const after: Household = { ...h, categories: [...h.categories, { id: 'new-bill', name, bucket: 'fixed', monthlyLimit: monthly, dueDay, owner: 'mine' }] }
       const proposal: Proposal = {
         id: newId(),
         kind: 'add_bill',
@@ -995,7 +1019,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         name,
         amount,
         dueDay,
-        ...(a.due_day === undefined ? { dayNotSure: true } : {}),
+        ...((every > 1 ? next === null : a.due_day === undefined) ? { dayNotSure: true } : {}),
+        ...(every > 1 ? { everyMonths: every, monthly, nextDueOn: next } : {}),
         impact: { allowance: { before: plan(h).flexibleAllowance, after: plan(after).flexibleAllowance } },
       }
       return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id, spending_money_each_month_after: proposal.impact.allowance.after } }
@@ -1040,7 +1065,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
       const amount = roundMoney(a.amount_arrived ?? expected)
       const receivedOn = amount > 0 ? (a.received_on ?? today) : null
       if (receivedOn && receivedOn > today) throw new ToolInputError('received_on can’t be in the future.')
-      const supportStatus = supportStatusFor(expected, amount, receivedOn, dueDateIn(month, src.payDay))
+      const supportStatus = supportStatusFor(expected, amount, receivedOn, dueDateIn(month, src.payDay), src.dayChecked !== false)
       const next = [...records.filter((r) => r !== existing), { incomeSourceId: src.id, month, status: supportStatus, receivedOn, amount, expectedAmount: expected }]
       const proposal: Proposal = {
         id: newId(),
@@ -1148,6 +1173,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
       const cat = d.categories.find((c) => c.id === a.category_id)
       if (!cat) throw new ToolInputError('Unknown category_id. Use list_budgets.')
       if (cat.system_key === 'debt_minimums') throw new ToolInputError('This bill is set automatically from her debts. She can change debt minimums on What’s mine.')
+      if (cat.every_months > 1) throw new ToolInputError(`${cat.name} comes ${everyWords(cat.every_months)}, so it can't be changed here. Tell her: open My month, tap Bills, then Edit under ${cat.name}.`)
       const to = roundMoney(a.new_limit)
       const before = plan(h).flexibleAllowance
       const after = plan({ ...h, categories: h.categories.map((c) => (c.id === cat.id ? { ...c, monthlyLimit: to } : c)) }).flexibleAllowance
@@ -1206,7 +1232,7 @@ export function outcomeNote(p: Proposal): string | null {
       case 'update_balance':
         return `${p.name} balance changed from ${money(p.from)} to ${money(p.to)}`
       case 'add_bill':
-        return `bill "${p.name}" of ${money(p.amount)} a month added, ${p.dayNotSure ? 'due day not known yet' : `due on day ${p.dueDay}`}`
+        return `bill "${p.name}" of ${money(p.amount)} ${everyWords(p.everyMonths ?? 1)} added, ${p.dayNotSure ? 'due day not known yet' : p.nextDueOn ? `next due ${p.nextDueOn}` : `due on day ${p.dueDay}`}`
       case 'add_goal':
         return `goal "${p.title}" added (${money(p.target)}, ${money(p.amount)} a ${p.cadence})`
     }

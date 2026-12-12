@@ -21,7 +21,8 @@ export const HELP = {
   lender: 'The bank or company you owe the money to, such as a card provider or car finance company.',
   debtBalance: 'How much you still owe today, not what you first borrowed. Your latest statement or online banking shows it.',
   interestRate: 'The yearly cost of borrowing, as a percentage. On a statement it’s often called the APR. Higher rates cost more, so they’re usually worth paying down first.',
-  minimumPayment: 'The smallest amount you must pay each month to avoid fees and late marks. For debts marked Mine, Monelle adds it to your bills by itself.',
+  billEach: 'The whole bill each time it comes. For a joint bill, enter only your share. Monelle works out how much to put aside each month, so the money is there when it’s due.',
+  minimumPayment: 'The smallest amount you must pay each month to avoid fees and late marks. For debts marked Mine, Monelle adds it to your bills by itself. Put 0 if you don’t pay anything on it.',
 
   // Budget
   fixedAmount: 'What this bill costs each month. For a joint bill, enter only your share.',

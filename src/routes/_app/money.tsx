@@ -9,6 +9,9 @@ import { Card, Disclaimer, GroupLabel, Head, ItemRow, ListCard, Pill, Stack, btn
 import { monthlyFromPay, roundMoney, type Owner, type PayEvery } from '~/lib/finance'
 import { DAY_OPTIONS, dayValue, isDate, readDay } from '~/lib/days'
 import { formatMoney as fmt } from '~/lib/format'
+import { checkedWords } from '~/lib/balances'
+import { CheckBalances } from '~/components/CheckBalances'
+import { CheckDebts } from '~/components/CheckDebts'
 import { HELP } from '~/lib/field-help'
 import { ordinal } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
@@ -143,7 +146,7 @@ function Money() {
         { key: 'lender', label: 'Lender (optional)', value: x?.lender, info: HELP.lender },
         { key: 'bal', label: 'Amount owed', type: 'number', value: x?.balance, info: HELP.debtBalance },
         { key: 'rate', label: 'Interest rate %', type: 'number', value: x?.interest_rate, info: HELP.interestRate },
-        { key: 'min', label: 'Minimum payment each month', type: 'number', value: x?.minimum_payment, info: HELP.minimumPayment },
+        { key: 'min', label: 'Minimum payment each month', type: 'number', optional: true, value: x && !x.payment_checked ? null : x?.minimum_payment, hint: 'Leave it empty if you’re not sure.', info: HELP.minimumPayment },
         ownerField(x?.owner ?? owner),
       ],
       onSave: (v) => {
@@ -151,7 +154,7 @@ function Money() {
         if (!name) return 'Add a name.'
         const rate = Number(v.rate)
         if (rate > 100) return 'Enter the interest rate as a percentage, like 19.9.'
-        const patch = { name, lender: text(v.lender) || null, balance: money(v.bal), interest_rate: rate > 0 ? roundMoney(rate) : null, minimum_payment: money(v.min), owner: asOwner(v.owner), updated_at: new Date().toISOString() }
+        const patch = { name, lender: text(v.lender) || null, balance: money(v.bal), interest_rate: rate > 0 ? roundMoney(rate) : null, minimum_payment: money(v.min), payment_checked: v.min !== '', owner: asOwner(v.owner), updated_at: new Date().toISOString() }
         if (x) change([{ kind: 'update', list: 'debts', id: x.id, patch }], { message: 'Saved' })
         else change([{ kind: 'insert', list: 'debts', row: { id: crypto.randomUUID(), ...patch } }], { message: 'Added' })
       },
@@ -166,7 +169,7 @@ function Money() {
       onClick={() => editAccount(a)}
       label={`Edit ${a.name}`}
       title={a.name}
-      sub={a.owner === 'mine' && a.account_type === 'savings' ? 'Counts toward your safety cushion' : [a.institution, typeLabel(a)].filter(Boolean).join(' · ')}
+      sub={[...(a.owner === 'mine' && a.account_type === 'savings' ? ['Counts toward your safety cushion'] : [a.institution, typeLabel(a)]), checkedWords(a.updated_at, today)].filter(Boolean).join(' · ')}
       right={fmt(a.balance)}
     />
   )
@@ -176,7 +179,7 @@ function Money() {
       onClick={() => editDebt(d)}
       label={`Edit ${d.name}`}
       title={d.name}
-      sub={[d.lender, d.interest_rate ? `${d.interest_rate}% interest` : null, `Pay at least ${fmt(d.minimum_payment)} a month`, d.note].filter(Boolean).join(' · ')}
+      sub={[d.lender, d.interest_rate ? `${d.interest_rate}% interest` : null, d.payment_checked ? `Pay at least ${fmt(d.minimum_payment)} a month` : 'Monthly payment not checked', d.note, checkedWords(d.updated_at, today)].filter(Boolean).join(' · ')}
       right={`−${fmt(d.balance)}`}
     />
   )
@@ -217,6 +220,9 @@ function Money() {
             </span>
           </p>
         </Card>
+
+        <CheckDebts data={data} />
+        <CheckBalances data={data} today={today} />
 
         <GroupLabel>Yours</GroupLabel>
         <ListCard>{yours.length ? yours : <p className="py-3.5 text-[15px] text-soft">Nothing added yet. Add your bank account first.</p>}</ListCard>

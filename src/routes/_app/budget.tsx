@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { hasChildren, hasFormerPartner } from '~/lib/kids'
-import { DAY_OPTIONS, dayValue, readDay } from '~/lib/days'
+import { BILL_EVERY, DAY_OPTIONS, dateWithYear, dayValue, dueDayOf, everyWords, isDate, readDay, readEvery } from '~/lib/days'
+import { CheckDebts } from '~/components/CheckDebts'
 import { CheckDays } from '~/components/CheckDays'
 import { Link, createFileRoute, useLocation } from '@tanstack/react-router'
 import { useSheets, type FormValues } from '~/components/Sheets'
 import { Icon } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Bar, Card, Disclaimer, GroupLabel, Head, OwnerPill, Pill, Row, Stack, btn } from '~/components/ui'
-import { daysLeftInMonth, fullBillAmount, monthStart, paceStatus, planShortfallMessage, roundMoney, shortfallWarning, spendStatus, sumMoney, type Bucket } from '~/lib/finance'
+import { billDueIn, billPayment, daysLeftInMonth, fullBillAmount, monthStart, monthlyFromBill, nextBillDate, paceStatus, planShortfallMessage, roundMoney, shortfallWarning, spendStatus, sumMoney, type Bucket } from '~/lib/finance'
 import { nextMonthStart } from '~/lib/spend-words'
 import { WhatHappened } from '~/components/WhatHappened'
 import { formatMoney as fmt } from '~/lib/format'
@@ -45,7 +46,8 @@ function Budget() {
   const hash = useLocation({ select: (l) => l.hash })
   const planOpen = opened ?? hash.startsWith('plan')
   if (!view) return <PageLoading error={error} />
-  const { data, today, spending: s } = view
+  const { data, h, today, spending: s } = view
+  const bill = (id: string) => h.categories.find((c) => c.id === id)!
   const p = s.plan
   const spentOf = (id: string) => s.categories.find((c) => c.categoryId === id)
   // Child costs she may not have in her plan yet, offered only when she has children.
@@ -62,10 +64,23 @@ function Budget() {
     const auto = c?.system_key === 'debt_minimums'
     const name = { key: 'name', label: 'Name', value: c?.name ?? preset, placeholder: b === 'fixed' ? 'e.g. Childcare' : b === 'variable' ? 'e.g. Pet food' : 'e.g. Hobbies' }
     const limit = { key: 'limit', label: b === 'fixed' ? 'Amount each month' : 'Your budget each month', type: 'number' as const, value: c?.monthly_limit, info: b === 'fixed' ? HELP.fixedAmount : HELP.monthlyLimit }
+    // A bill can also come every few months: then she types the whole bill, and the date it's next due.
+    const monthly = (v: FormValues) => b !== 'fixed' || auto || v.every === '1'
+    const amounts = b === 'fixed'
+      ? [
+          { key: 'every', label: 'How often does it come?', type: 'select' as const, value: String(c?.every_months ?? 1), options: BILL_EVERY },
+          { ...limit, when: monthly },
+          { key: 'each', label: 'How much is it each time?', type: 'number' as const, value: c?.bill_amount, hint: 'Monelle works out what to put aside each month.', info: HELP.billEach, when: (v: FormValues) => !monthly(v) },
+        ]
+      : [limit]
     // Changing a budget: the amount comes first. Adding one: the name first.
     const fields = [
-      ...(auto ? [name] : c ? [limit, name] : [name, limit]),
-      ...(b === 'fixed' ? [{ key: 'due', label: 'Which day is it due?', type: 'select' as const, value: dayValue(c?.due_day, !!c && c.day_checked !== false), options: DAY_OPTIONS, info: HELP.dueDay }] : []),
+      ...(auto ? [name] : c ? [...amounts, name] : [name, ...amounts]),
+      ...(b === 'fixed' ? [
+            { key: 'due', label: 'Which day is it due?', type: 'select' as const, value: dayValue(c?.due_day, !!c && c.day_checked !== false), options: DAY_OPTIONS, info: HELP.dueDay, when: monthly },
+            { key: 'next', label: 'When is it next due?', type: 'date' as const, value: c?.next_due_on, hint: 'Leave it empty if you’re not sure.', when: (v: FormValues) => !monthly(v) },
+          ]
+        : []),
     ]
     openForm({
       title: c ? (b === 'fixed' || auto ? `Edit ${c.name}` : `Budget for ${c.name}`) : `Add a ${NOUN[b]}`,
@@ -81,8 +96,15 @@ function Budget() {
         const name = String(v.name).slice(0, 60)
         if (!name) return 'Add a name.'
         const patch: Partial<Cat> = { name }
-        if (!auto) patch.monthly_limit = Math.max(0, roundMoney(Number(v.limit)))
-        if (b === 'fixed') {
+        const every = b === 'fixed' && !auto ? readEvery(v.every) : 1
+        if (every > 1) {
+          const each = Math.max(0, roundMoney(Number(v.each)))
+          if (!(each > 0)) return 'Type how much the bill is each time.'
+          const next = isDate(v.next) ? v.next : null
+          Object.assign(patch, { every_months: every, bill_amount: each, monthly_limit: monthlyFromBill(each, every), next_due_on: next, due_day: next ? dueDayOf(next) : (c?.due_day ?? 1), day_checked: next !== null })
+        } else if (!auto) patch.monthly_limit = Math.max(0, roundMoney(Number(v.limit)))
+        if (b === 'fixed' && every === 1) {
+          Object.assign(patch, { every_months: 1, bill_amount: null, next_due_on: null })
           const day = readDay(v.due)
           patch.due_day = day ?? c?.due_day ?? 1
           patch.day_checked = day !== null
@@ -121,7 +143,9 @@ function Budget() {
           const cs2 = spentOf(c.id)
           const sp = cs2?.spent ?? 0
           const st = paceStatus(sp, c.monthly_limit, today)
-          const paid = c.monthly_limit > 0 && sp >= c.monthly_limit
+          const often = c.every_months > 1
+          const nextDue = often ? nextBillDate(bill(c.id), today) : null
+          const paid = c.monthly_limit > 0 && sp >= billPayment(bill(c.id))
           const auto = c.system_key === 'debt_minimums'
           return (
             <div key={c.id} className="border-t border-line py-3.5 first-of-type:border-t-0">
@@ -130,7 +154,7 @@ function Budget() {
                   {c.name} {c.owner !== 'mine' && <OwnerPill owner={c.owner} />}
                 </span>
                 {b === 'fixed' ? (
-                  <Pill tone={paid ? 'ok' : 'warn'}>{paid ? 'Paid' : c.day_checked === false ? 'Day not checked' : `Due ${ordinal(c.due_day ?? 1)}`}</Pill>
+                  <Pill tone={paid ? 'ok' : often && !billDueIn(bill(c.id), today) ? 'quiet' : 'warn'}>{paid ? 'Paid' : c.day_checked === false ? (often ? 'Date not checked' : 'Day not checked') : often ? (nextDue ? `Due ${dateWithYear(billDueIn(bill(c.id), today) ?? nextDue, today)}` : 'Date not checked') : `Due ${ordinal(c.due_day ?? 1)}`}</Pill>
                 ) : (
                   <Pill tone={st === 'ahead' ? 'warn' : st}>{st === 'ok' ? 'On track' : st === 'ahead' ? 'Going fast' : 'Over'}</Pill>
                 )}
@@ -138,7 +162,9 @@ function Budget() {
               {b !== 'fixed' && <Bar spent={sp} limit={c.monthly_limit} today={today} pace />}
               <div className="text-sm text-soft">
                 {b === 'fixed'
-                  ? c.split_pct
+                  ? often
+                    ? `Put ${fmt(c.monthly_limit)} aside each month. The bill is ${fmt(c.bill_amount ?? 0)} ${everyWords(c.every_months)}${c.split_pct ? ' (your share)' : ''}.`
+                  : c.split_pct
                     ? `${fmt(c.monthly_limit)} a month, your ${c.split_pct}% share of ${fmt(fullBillAmount(c.monthly_limit, c.split_pct))}`
                     : auto
                       ? `${fmt(c.monthly_limit)} a month. Updates from the minimums on your debts.`
@@ -184,8 +210,9 @@ function Budget() {
             : pace === 'ok'
               ? 'Right on pace. Nicely done.'
               : 'You’re spending a little faster than the month. Going gently for a few days will help it last.'
-  const bills = data.categories.filter((c) => c.bucket === 'fixed' && c.monthly_limit > 0)
-  const billsPaid = bills.filter((c) => (spentOf(c.id)?.spent ?? 0) >= c.monthly_limit).length
+  // Bills that come this month. One that's due in another month isn't something to pay now.
+  const bills = data.categories.filter((c) => c.bucket === 'fixed' && c.monthly_limit > 0 && (c.every_months === 1 || billDueIn(bill(c.id), today)))
+  const billsPaid = bills.filter((c) => (spentOf(c.id)?.spent ?? 0) >= billPayment(bill(c.id))).length
   const variable = s.categories.filter((c) => c.bucket === 'variable')
   const varSpent = sumMoney(variable.map((c) => c.spent))
   const varLimit = sumMoney(variable.map((c) => c.limit))
@@ -253,6 +280,7 @@ function Budget() {
 
         <WhatHappened view={view} />
 
+        <CheckDebts data={data} />
         <CheckDays data={data} where="budget" />
 
         {p.income === 0 ? (

@@ -3,6 +3,7 @@
  * browser and again on the server when she finishes, so both always agree.
  * Every amount is worked out by finance.ts.
  */
+import { dueDayOf } from './days'
 import { z } from 'zod'
 import {
   defaultFlexibleCategories,
@@ -10,6 +11,8 @@ import {
   minimumDebtPayments,
   monthlyFromPay,
   noIncomeCover,
+  debtsWithoutPayment,
+  monthlyFromBill,
   plan,
   roundMoney,
   weeklyBudget,
@@ -68,6 +71,10 @@ export const Answers = z.object({
   legal: Money.default(0),
   /** The day each bill is due. Left out: not sure yet. */
   billDays: z.partialRecord(z.enum(BILL_KEYS), Day).default({}),
+  /** Bills that don't come every month: months between payments. The amount above is then the whole bill each time. */
+  billEvery: z.partialRecord(z.enum(BILL_KEYS), z.union([z.literal(3), z.literal(6), z.literal(12)])).default({}),
+  /** Those bills: the next date each is due. Left out: not sure yet. */
+  billNext: z.partialRecord(z.enum(BILL_KEYS), z.iso.date()).default({}),
   accounts: z
     .array(z.object({ name: Name, type: z.enum(ONBOARDING_ACCOUNT_TYPES), balance: z.number().finite().min(-10_000_000).max(100_000_000).transform(roundMoney), owner: z.enum(['mine', 'joint']) }))
     .max(30),
@@ -78,6 +85,8 @@ export const Answers = z.object({
         balance: Money,
         rate: z.number().finite().min(0).max(100).nullable(),
         minimum: Money,
+        /** False when she left it empty: not sure what she pays yet. */
+        minimumChecked: z.boolean().default(true),
         owner: z.enum(['mine', 'joint', 'former_partner']),
       }),
     )
@@ -132,7 +141,7 @@ export function buildStartingPlan(a: Answers): StartingPlan {
     .map((x, i) => ({ id: `a${i}`, name: x.name, type: x.type, balance: x.balance, owner: x.owner as Owner }))
   const debts = a.debts
     .filter((x) => x.name !== '')
-    .map((x, i) => ({ id: `d${i}`, name: x.name, balance: x.balance, minimumPayment: x.minimum, interestRate: x.rate, owner: x.owner }))
+    .map((x, i) => ({ id: `d${i}`, name: x.name, balance: x.balance, minimumPayment: x.minimum, paymentChecked: x.minimumChecked, interestRate: x.rate, owner: x.owner }))
 
   const cat = (id: string, name: string, bucket: Bucket, monthlyLimit: number, dueDay: number | null = null, systemKey: PlannedCategory['systemKey'] = null): PlannedCategory => ({
     id,
@@ -145,7 +154,16 @@ export function buildStartingPlan(a: Answers): StartingPlan {
   })
 
   const categories: PlannedCategory[] = []
-  for (const [key, name, day] of FIXED_BILLS) if (a[key] > 0) categories.push({ ...cat(key, name, 'fixed', a[key], a.billDays[key] ?? day), dayChecked: a.billDays[key] !== undefined })
+  for (const [key, name, day] of FIXED_BILLS) {
+    if (!(a[key] > 0)) continue
+    const every = a.billEvery[key]
+    const next = a.billNext[key]
+    categories.push(
+      every
+        ? { ...cat(key, name, 'fixed', monthlyFromBill(a[key], every), next ? dueDayOf(next) : day), dayChecked: next !== undefined, everyMonths: every, billAmount: a[key], nextDueOn: next ?? null }
+        : { ...cat(key, name, 'fixed', a[key], a.billDays[key] ?? day), dayChecked: a.billDays[key] !== undefined },
+    )
+  }
   const minimums = minimumDebtPayments(debts)
   if (minimums > 0) categories.push({ ...cat('debtmin', DEBT_MINIMUMS_NAME, 'fixed', minimums, DEBT_MINIMUMS_DAY, 'debt_minimums'), dayChecked: false })
   categories.push(cat('groc', 'Groceries', 'variable', a.groceries), cat('trans', 'Transport', 'variable', a.transport))
@@ -192,6 +210,8 @@ export interface OnboardingPreview {
   emergencyReached: boolean
   /** When nothing is coming in: what she has, and the whole months of costs it covers. */
   covered: { money: number; months: number } | null
+  /** Her debts with no monthly payment filled in, so spending money may look too high. */
+  debtsToCheck: string[]
 }
 
 export function previewPlan(a: Answers): OnboardingPreview {
@@ -209,6 +229,7 @@ export function previewPlan(a: Answers): OnboardingPreview {
     emergencyMonths: ef.monthsToTarget,
     emergencyReached: ef.reached,
     covered: noIncomeCover(household),
+    debtsToCheck: debtsWithoutPayment(household.debts).map((x) => x.name),
   }
 }
 
@@ -232,12 +253,15 @@ export function onboardingRows(a: Answers) {
       monthly_limit: c.monthlyLimit,
       due_day: c.dueDay ?? null,
       day_checked: c.dayChecked !== false,
+      every_months: c.everyMonths ?? 1,
+      bill_amount: c.billAmount ?? null,
+      next_due_on: c.nextDueOn ?? null,
       owner: c.owner,
       sort_order: i,
       system_key: c.systemKey,
     })),
     p_accounts: household.accounts.map((x) => ({ name: x.name, account_type: x.type, balance: x.balance, owner: x.owner })),
-    p_debts: household.debts.map((d) => ({ name: d.name, balance: d.balance, interest_rate: d.interestRate ?? null, minimum_payment: d.minimumPayment, owner: d.owner })),
+    p_debts: household.debts.map((d) => ({ name: d.name, balance: d.balance, interest_rate: d.interestRate ?? null, minimum_payment: d.minimumPayment, payment_checked: d.paymentChecked !== false, owner: d.owner })),
     p_goals: household.goals.map((g) => ({
       title: g.title,
       is_emergency_fund: g.isEmergencyFund,

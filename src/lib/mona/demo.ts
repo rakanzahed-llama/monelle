@@ -297,8 +297,9 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
   }
 
   const overview = tool<{
-    left_to_spend_this_month: number
-    left_this_week: number
+    /** Left out when no money is coming in. */
+    left_to_spend_this_month?: number
+    left_this_week?: number
     net_position_hers: number
     joint_assets_not_counted: number
     joint_debts_not_counted: number
@@ -313,7 +314,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     if (sup.status === 'received') return { text: `Your ${sup.name.toLowerCase()} of **${fmt(sup.amount)}** has arrived this month.` }
     const day = Number(today.slice(8, 10))
     if (sup.status === 'expected') return { text: `Your ${sup.name.toLowerCase()} of **${fmt(sup.amount)}** is due on the ${ordinal(sup.usual_day)}, ${inDays(sup.usual_day - day).toLowerCase()}.` }
-    const left = overview.left_to_spend_this_month
+    const left = overview.left_to_spend_this_month ?? 0
     return {
       text:
         `I’m sorry, that’s stressful. Your **${fmt(sup.amount)}** was due on the ${ordinal(sup.usual_day)} and isn’t marked as received. Some calm next steps:\n\n` +
@@ -366,12 +367,13 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
 
   // How am I doing?
   if (/left|spend|budget|week|month|how am i|doing|overview|money/.test(s)) {
+    if (overview.left_to_spend_this_month === undefined) return { text: 'No money is coming in, so there’s no spending money to work out yet. Open More, then What’s mine, and tap Add income when some starts.' }
     const left = overview.left_to_spend_this_month
     return {
       text:
         left < 0
           ? `You’re **${fmt(-left)}** over your spending money this month. Bills, groceries and transport are still covered, but this comes out of savings unless you spend less for the rest of ${monthName(today)}.`
-          : `You have **${fmt(left)}** of spending money left this month and **${fmt(Math.max(0, overview.left_this_week))}** left this week, with ${daysLeftInMonth(today)} days to go. Bills, groceries, transport and saving are already set aside.`,
+          : `You have **${fmt(left)}** of spending money left this month and **${fmt(Math.max(0, overview.left_this_week ?? 0))}** left this week, with ${daysLeftInMonth(today)} days to go. Bills, groceries, transport and saving are already set aside.`,
     }
   }
 

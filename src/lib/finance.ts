@@ -26,6 +26,11 @@ export interface Category {
   dueDay?: number | null
   /** False while the due day is only a guess from setup (rule 16). */
   dayChecked?: boolean
+  /** Bills only: how many months apart it comes. Left out: every month (rule 17). */
+  everyMonths?: number
+  /** Not every month: the whole bill each time (her share), and one of its due dates to count from. */
+  billAmount?: number | null
+  nextDueOn?: IsoDate | null
   owner: Owner
   /** Display only. Never used in sums (rule 10). */
   splitPct?: number | null
@@ -63,6 +68,8 @@ export interface Debt {
   name: string
   balance: number
   minimumPayment: number
+  /** False when she hasn't said what she pays each month, so `minimumPayment` is 0 only because it's blank (rule 18). */
+  paymentChecked?: boolean
   owner: Owner
   interestRate?: number | null
 }
@@ -504,6 +511,11 @@ export function minimumDebtPayments(debts: readonly Debt[]): number {
   )
 }
 
+/** Her own debts with no monthly payment filled in. Until it is, spending money looks higher than it really is (rule 18). */
+export function debtsWithoutPayment<T extends Pick<Debt, 'owner' | 'balance' | 'paymentChecked'>>(debts: readonly T[]): T[] {
+  return debts.filter((d) => d.owner === 'mine' && d.balance > 0 && d.paymentChecked === false)
+}
+
 /** Full amount of a joint bill, for display only (rule 10). Her share stays the limit. */
 export function fullBillAmount(herShare: number, splitPct: number | null | undefined): number {
   if (!splitPct || splitPct <= 0) return herShare
@@ -600,6 +612,8 @@ export type AffordVerdict =
   | 'over_category'
   /** Flexible money doesn't cover it; the rest would come from savings. */
   | 'dips_into_savings'
+  /** No money is coming in, so it comes out of her own money: see `own`. */
+  | 'no_income'
 
 export interface BeforeAfter {
   before: number
@@ -623,6 +637,8 @@ export interface AffordResult {
    */
   emergencyDelayWeeks: number | null
   daysLeftInMonth: number
+  /** Only when nothing is coming in: her own checking and savings, and the whole months of costs they cover (null without costs). */
+  own: { before: number; after: number; monthsAfter: number | null } | null
 }
 
 const WEEKS_PER_MONTH = 52 / 12
@@ -655,10 +671,16 @@ export function affordCheck(h: Household, today: IsoDate, amount: number, catego
 
   let verdict: AffordVerdict
   if (amt <= 0) verdict = 'enter_amount'
+  else if (s.plan.income <= 0) verdict = 'no_income'
   else if (fromSavings > 0) verdict = 'dips_into_savings'
   else if (week.after < 0) verdict = 'over_week'
   else if (cat.after < 0) verdict = 'over_category'
   else verdict = 'fits'
+
+  const money = ownSpendable(h.accounts)
+  const ownAfter = sumMoney([money, -amt])
+  const own =
+    s.plan.income > 0 ? null : { before: money, after: ownAfter, monthsAfter: s.plan.essentials > 0 ? Math.max(0, Math.floor(toCents(ownAfter) / toCents(s.plan.essentials))) : null }
 
   return {
     verdict,
@@ -671,6 +693,7 @@ export function affordCheck(h: Household, today: IsoDate, amount: number, catego
     category: cat,
     emergencyDelayWeeks,
     daysLeftInMonth: daysLeftInMonth(today),
+    own,
   }
 }
 
@@ -731,6 +754,42 @@ export function payOn(i: IncomeSource, date: IsoDate): number {
   return (i.payDay ?? 1) === parseIso(date).d ? i.amount : 0
 }
 
+/** The monthly amount to set aside for a bill that comes every few months or once a year. */
+export function monthlyFromBill(amount: number, everyMonths: number): number {
+  return fromCents(Math.round(toCents(amount) / Math.max(1, everyMonths)))
+}
+
+type BillTiming = Pick<Category, 'monthlyLimit' | 'dueDay' | 'everyMonths' | 'billAmount' | 'nextDueOn'>
+const notMonthly = (c: BillTiming) => (c.everyMonths ?? 1) > 1
+
+/** The date a bill is due in the month of `date`, or null if it isn't due that month (or the date isn't known). */
+export function billDueIn(c: BillTiming, date: IsoDate): IsoDate | null {
+  if (!notMonthly(c)) return c.dueDay ? dueDateIn(monthStart(date), c.dueDay) : null
+  if (!c.nextDueOn) return null
+  const a = parseIso(c.nextDueOn)
+  const t = parseIso(date)
+  if ((t.y * 12 + t.m - (a.y * 12 + a.m)) % c.everyMonths! !== 0) return null
+  return toIso({ y: t.y, m: t.m, d: Math.min(a.d, daysInMonth(date)) })
+}
+
+/** The next date a bill is due, today or later. Null when the date isn't known. */
+export function nextBillDate(c: BillTiming, today: IsoDate): IsoDate | null {
+  for (let i = 0; i <= (c.everyMonths ?? 1); i++) {
+    const on = billDueIn(c, addMonths(monthStart(today), i))
+    if (on && on >= today) return on
+  }
+  return null
+}
+
+/** What she pays when the bill comes: the whole bill, not the monthly share of it. */
+export const billPayment = (c: BillTiming): number => (notMonthly(c) && c.nextDueOn && c.billAmount ? c.billAmount : c.monthlyLimit)
+
+/** What leaves for this bill on a date, or 0. A bill whose date isn't known yet is spread: its monthly amount each month. */
+export function billOn(c: BillTiming, date: IsoDate): number {
+  if (notMonthly(c) && c.nextDueOn && c.billAmount) return billDueIn(c, date) === date ? c.billAmount : 0
+  return (c.dueDay ?? 1) === parseIso(date).d ? c.monthlyLimit : 0
+}
+
 export interface UpcomingItem {
   kind: 'bill' | 'incoming'
   id: string
@@ -741,6 +800,8 @@ export interface UpcomingItem {
   owner: Owner
   /** False while the day is only a guess from setup. */
   dayChecked: boolean
+  /** Bills: months between payments (1: every month). */
+  everyMonths: number
 }
 
 /** Fixed bills and incoming support payments due within `withinDays` of today, soonest first. */
@@ -748,22 +809,24 @@ export function upcoming(h: Pick<Household, 'categories' | 'income'>, today: Iso
   const items: UpcomingItem[] = []
   for (const c of h.categories) {
     if (c.bucket !== 'fixed' || !c.dueDay || c.monthlyLimit <= 0) continue
-    const date = nextOnDay(c.dueDay, today)
-    items.push({ kind: 'bill', id: c.id, name: c.name, amount: c.monthlyLimit, date, daysAway: daysBetween(today, date), owner: c.owner, dayChecked: c.dayChecked !== false })
+    const date = nextBillDate(c, today)
+    if (!date) continue
+    items.push({ kind: 'bill', id: c.id, name: c.name, amount: billPayment(c), date, daysAway: daysBetween(today, date), owner: c.owner, dayChecked: c.dayChecked !== false, everyMonths: c.everyMonths ?? 1 })
   }
   for (const i of h.income) {
     if (!i.isSupport || i.amount <= 0) continue
     const date = nextOnDay(i.payDay ?? 1, today)
-    items.push({ kind: 'incoming', id: i.id, name: i.name, amount: i.amount, date, daysAway: daysBetween(today, date), owner: i.owner, dayChecked: i.dayChecked !== false })
+    items.push({ kind: 'incoming', id: i.id, name: i.name, amount: i.amount, date, daysAway: daysBetween(today, date), owner: i.owner, dayChecked: i.dayChecked !== false, everyMonths: 1 })
   }
   return items.filter((x) => x.daysAway <= withinDays).sort((a, b) => a.daysAway - b.daysAway || a.name.localeCompare(b.name))
 }
 
 export type SupportState = 'received' | 'expected' | 'late'
 
-/** Whether this month's support payment has arrived, is still to come, or is past its usual day. */
-export function supportState(payDay: number, today: IsoDate, receivedThisMonth: boolean): SupportState {
+/** Whether this month's support payment has arrived, is still to come, or is past its usual day. Never late when the day is a guess. */
+export function supportState(payDay: number, today: IsoDate, receivedThisMonth: boolean, dayChecked = true): SupportState {
   if (receivedThisMonth) return 'received'
+  if (!dayChecked) return 'expected'
   return parseIso(today).d >= payDay ? 'late' : 'expected'
 }
 
@@ -840,6 +903,8 @@ export interface SupportSource {
   /** Expected each month. */
   amount: number
   payDay: number
+  /** False while she hasn't said which day it's due. Nothing is called late until she has (rule 16). */
+  dayChecked?: boolean
   /** First month a payment was expected (any day in that month). */
   since: IsoDate
 }
@@ -860,6 +925,8 @@ export interface SupportEntry {
   incomeSourceId: string
   month: IsoDate
   dueDate: IsoDate
+  /** False when `dueDate` is only a guess, so it must not be shown as fact. */
+  dayChecked: boolean
   expected: number
   received: number
   status: SupportEntryStatus
@@ -894,11 +961,11 @@ function addMonths(month: IsoDate, n: number): IsoDate {
 
 export const dueDateIn = (month: IsoDate, payDay: number): IsoDate => toIso({ ...parseIso(month), d: Math.min(28, Math.max(1, payDay)) })
 
-/** Received, late or partial from what arrived and when. Nothing arrived means missed. */
-export function supportStatusFor(expected: number, amount: number, receivedOn: IsoDate | null, dueDate: IsoDate): SupportStatus {
+/** Received, late or partial from what arrived and when. Nothing arrived means missed. Never late when the due day is a guess. */
+export function supportStatusFor(expected: number, amount: number, receivedOn: IsoDate | null, dueDate: IsoDate, dayChecked = true): SupportStatus {
   if (toCents(amount) <= 0) return 'missed'
   if (toCents(amount) < toCents(expected)) return 'partial'
-  if (receivedOn && daysBetween(dueDate, receivedOn) > SUPPORT_LATE_GRACE_DAYS) return 'late'
+  if (dayChecked && receivedOn && daysBetween(dueDate, receivedOn) > SUPPORT_LATE_GRACE_DAYS) return 'late'
   return 'received'
 }
 
@@ -910,6 +977,7 @@ export function supportSummary(source: SupportSource, records: readonly SupportR
   if (first > thisMonth) first = thisMonth
   if (addMonths(first, MAX_SUPPORT_MONTHS - 1) < thisMonth) first = addMonths(thisMonth, -(MAX_SUPPORT_MONTHS - 1))
 
+  const dayChecked = source.dayChecked !== false
   const entries: SupportEntry[] = []
   let expectedCents = 0
   let receivedCents = 0
@@ -923,15 +991,16 @@ export function supportSummary(source: SupportSource, records: readonly SupportR
       const received = r.status === 'missed' ? 0 : roundMoney(r.amount ?? (r.status === 'partial' ? 0 : expected))
       expectedCents += toCents(expected)
       receivedCents += toCents(received)
-      entries.push({ incomeSourceId: source.id, month, dueDate, expected, received, status: r.status, receivedOn: r.receivedOn, difference: sumMoney([expected, -received]) })
+      entries.push({ incomeSourceId: source.id, month, dueDate, dayChecked, expected, received, status: r.status, receivedOn: r.receivedOn, difference: sumMoney([expected, -received]) })
     } else {
       const expected = roundMoney(source.amount)
-      const past = dueDate < today
+      // Without a real due day, a month is only past once it's over.
+      const past = dayChecked ? dueDate < today : month < thisMonth
       if (past) {
         unmarked++
         unmarkedCents += toCents(expected)
       }
-      entries.push({ incomeSourceId: source.id, month, dueDate, expected, received: 0, status: past ? 'unmarked' : 'due', receivedOn: null, difference: 0 })
+      entries.push({ incomeSourceId: source.id, month, dueDate, dayChecked, expected, received: 0, status: past ? 'unmarked' : 'due', receivedOn: null, difference: 0 })
     }
   }
   return {
@@ -978,7 +1047,7 @@ export const SUPPORT_MATCH_WINDOW_DAYS = 7
 
 /**
  * Deposits that look like a support payment: within 10% of the expected amount and
- * within a week of the due date, for a month with nothing recorded yet. Each deposit
+ * within a week of the due date (any day that month when the due day isn't known), for a month with nothing recorded yet. Each deposit
  * and each month is suggested at most once, closest amount (then closest date) first.
  */
 export function matchSupportDeposits(sources: readonly SupportSource[], records: readonly SupportRecord[], deposits: readonly Deposit[], today: IsoDate): SupportMatch[] {
@@ -989,7 +1058,7 @@ export function matchSupportDeposits(sources: readonly SupportSource[], records:
     // The window can reach into next month's due date from late in this month.
     const next = addMonths(monthStart(today), 1)
     const nextRecorded = records.some((r) => r.incomeSourceId === s.id && monthStart(r.month) === next)
-    if (!nextRecorded) open.push({ incomeSourceId: s.id, month: next, dueDate: dueDateIn(next, s.payDay), expected: roundMoney(s.amount), received: 0, status: 'due', receivedOn: null, difference: 0 })
+    if (!nextRecorded) open.push({ incomeSourceId: s.id, month: next, dueDate: dueDateIn(next, s.payDay), dayChecked: s.dayChecked !== false, expected: roundMoney(s.amount), received: 0, status: 'due', receivedOn: null, difference: 0 })
     for (const e of open) {
       const expected = toCents(e.expected)
       for (const d of deposits) {
@@ -998,7 +1067,7 @@ export function matchSupportDeposits(sources: readonly SupportSource[], records:
         const amountGap = Math.abs(amount - expected)
         if (amountGap > Math.round(expected * SUPPORT_MATCH_TOLERANCE)) continue
         const daysFromDue = daysBetween(e.dueDate, d.postedOn)
-        if (Math.abs(daysFromDue) > SUPPORT_MATCH_WINDOW_DAYS) continue
+        if (e.dayChecked ? Math.abs(daysFromDue) > SUPPORT_MATCH_WINDOW_DAYS : monthStart(d.postedOn) !== e.month) continue
         candidates.push({
           depositId: d.id,
           incomeSourceId: s.id,
@@ -1059,7 +1128,11 @@ export interface ArrangementCheck {
   state: ArrangementState
   /** The linked bill's due date this month, if it has one. */
   dueDate: IsoDate | null
-  /** The linked bill's monthly amount or the debt's minimum payment. */
+  /** False when the linked bill's due day is only a guess: no date is shown and no reminder sent. */
+  dayChecked: boolean
+  /** Months between payments of the linked bill (1: every month). */
+  everyMonths: number
+  /** The linked bill's amount or the debt's minimum payment. */
   amount: number | null
   /** Her part of `amount`, from who pays. */
   herPart: number | null
@@ -1069,7 +1142,8 @@ export interface ArrangementCheck {
 /**
  * Checks each arrangement this month. Bills and debts her former partner agreed to pay
  * are flagged when no payment shows: no spending recorded in the linked bill this month
- * and no "paid" mark from her. Without a due day, a missing payment is flagged straight away.
+ * and no "paid" mark from her. Without a due day (or with a guessed one), a missing payment is
+ * flagged straight away. A bill that isn't due this month is "due" with its next date.
  */
 export function arrangementChecks(h: Pick<Household, 'categories' | 'debts' | 'transactions'>, arrangements: readonly Arrangement[], payments: readonly ArrangementPayment[], today: IsoDate): ArrangementCheck[] {
   const month = monthStart(today)
@@ -1077,13 +1151,16 @@ export function arrangementChecks(h: Pick<Household, 'categories' | 'debts' | 't
   return arrangements.map((a) => {
     const cat = a.categoryId ? h.categories.find((c) => c.id === a.categoryId) : undefined
     const debt = a.debtId ? h.debts.find((d) => d.id === a.debtId) : undefined
-    const amount = cat ? cat.monthlyLimit : debt ? debt.minimumPayment : null
+    const amount = cat ? billPayment(cat) : debt && debt.paymentChecked !== false ? debt.minimumPayment : null
     const pct = a.payer === 'me' ? 100 : a.payer === 'former_partner' ? 0 : Math.min(100, Math.max(0, a.herSharePct))
     const herPart = amount === null ? null : fromCents(Math.round((toCents(amount) * pct) / 100))
-    const dueDate = cat?.dueDay ? dueDateIn(month, cat.dueDay) : null
-    const base = { id: a.id, dueDate, amount, herPart, linkedName: cat?.name ?? debt?.name ?? null }
+    const dayChecked = cat?.dayChecked !== false
+    const everyMonths = cat?.nextDueOn ? (cat.everyMonths ?? 1) : 1
+    const dueDate = cat && dayChecked ? (billDueIn(cat, month) ?? nextBillDate(cat, today)) : null
+    const base = { id: a.id, dueDate, dayChecked, everyMonths, amount, herPart, linkedName: cat?.name ?? debt?.name ?? null }
     if (a.startDate > today) return { ...base, state: 'not_started' as const }
-    if (a.payer !== 'former_partner' || (!cat && !debt)) return { ...base, state: 'none' as const }
+    // A bill that isn't monthly, with no date yet: there's no month to check.
+    if (a.payer !== 'former_partner' || (!cat && !debt) || (cat && notMonthly(cat) && !cat.nextDueOn)) return { ...base, state: 'none' as const }
     const paid = payments.some((p) => p.arrangementId === a.id && monthStart(p.month) === month) || (!!cat && tx.some((t) => t.categoryId === cat.id))
     if (paid) return { ...base, state: 'paid' as const }
     if (dueDate && today < dueDate) return { ...base, state: 'due' as const }
@@ -1154,7 +1231,7 @@ export function lookAhead(h: Pick<Household, 'income' | 'categories' | 'goals' |
       const amount = payOn(i, d)
       if (amount > 0) events.push({ date: d, kind: i.isSupport ? 'support' : 'income', name: i.name, amount })
     }
-    for (const c of h.categories) if (c.bucket === 'fixed' && c.monthlyLimit > 0 && (c.dueDay ?? 1) === day) events.push({ date: d, kind: 'bill', name: c.name, amount: -c.monthlyLimit })
+    for (const c of h.categories) if (c.bucket === 'fixed' && c.monthlyLimit > 0 && billOn(c, d) > 0) events.push({ date: d, kind: 'bill', name: c.name, amount: -billOn(c, d) })
     if (day === 1 && d !== today && p.savings > 0) events.push({ date: d, kind: 'saving', name: 'Savings', amount: -p.savings })
   }
   // Everyday spending per day: this month, what's left of her plan over the days left; later months, the full plan spread evenly.
@@ -1261,6 +1338,10 @@ export function spendableBalance(accounts: readonly Account[]): number {
   )
 }
 
+/** Her own checking and savings: what she lives on when nothing is coming in. Never below 0. */
+const ownSpendable = (accounts: readonly Account[]): number =>
+  Math.max(0, sumBy(accounts.filter((a) => a.owner === 'mine' && (a.type === 'checking' || a.type === 'savings')), (a) => a.balance))
+
 /**
  * When nothing is coming in: the whole months of bills, groceries and transport that
  * her own checking and savings would cover. Null when she has some income or no costs.
@@ -1268,7 +1349,7 @@ export function spendableBalance(accounts: readonly Account[]): number {
 export function noIncomeCover(h: Pick<Household, 'income' | 'categories' | 'goals' | 'accounts'>): { money: number; months: number } | null {
   const p = plan(h)
   if (p.income > 0 || p.essentials <= 0) return null
-  const money = Math.max(0, sumBy(h.accounts.filter((a) => a.owner === 'mine' && (a.type === 'checking' || a.type === 'savings')), (a) => a.balance))
+  const money = ownSpendable(h.accounts)
   return { money, months: Math.floor(toCents(money) / toCents(p.essentials)) }
 }
 
@@ -1310,7 +1391,7 @@ export function applyWhatIf(h: Household, c: WhatIfChanges): Household {
     income = income.filter((i) => i.isSupport)
     if (c.ownIncome > 0) income.push({ id: 'whatif-income', name: 'Income (what if)', amount: roundMoney(c.ownIncome), owner: 'mine', payDay })
   }
-  let categories = h.categories.map((cat) => (c.billChange && cat.id === c.billChange.categoryId ? { ...cat, monthlyLimit: Math.max(0, roundMoney(c.billChange.amount)) } : cat))
+  let categories = h.categories.map((cat) => (c.billChange && cat.id === c.billChange.categoryId ? { ...cat, monthlyLimit: Math.max(0, roundMoney(c.billChange.amount)), everyMonths: 1 } : cat))
   if (c.newMonthlyCost && c.newMonthlyCost > 0) categories = [...categories, { id: 'whatif-cost', name: 'New cost (what if)', bucket: 'fixed', monthlyLimit: roundMoney(c.newMonthlyCost), dueDay: 1, owner: 'mine' }]
   const accounts = c.oneOff ? [...h.accounts, { id: 'whatif-oneoff', name: 'One-off (what if)', type: 'savings' as const, balance: roundMoney(c.oneOff), owner: 'mine' as const }] : h.accounts
   return { ...h, income, categories, accounts }

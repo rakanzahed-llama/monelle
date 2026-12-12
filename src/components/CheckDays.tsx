@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useSheets, type FormValues } from './Sheets'
-import { Icon } from './Icon'
-import { btn } from './ui'
+import { PeachAsk } from './PeachAsk'
 import { DAY_OPTIONS, checkDaysOps, daysToCheck } from '~/lib/days'
 import { useChange, type HouseholdData } from '~/lib/household'
 
@@ -30,13 +29,15 @@ function setAsked() {
 
 /**
  * Asks for the pay days and bill days setup had to guess. Shown on Home (until she has
- * been through it once), My month and Plan ahead. Nothing when every day is known.
+ * been through it once), My month, Plan ahead and the support record (support days only).
+ * Nothing when every day is known.
  */
-export function CheckDays({ data, where }: { data: HouseholdData; where: 'home' | 'budget' | 'plan' }) {
+export function CheckDays({ data, where }: { data: HouseholdData; where: 'home' | 'budget' | 'plan' | 'support' }) {
   const { openForm } = useSheets()
   const { change } = useChange()
   const seen = useSyncExternalStore(subscribe, asked, () => true)
-  const items = daysToCheck(data)
+  const items = daysToCheck(data).filter((x) => where !== 'support' || x.support)
+  const onlySupport = items.every((x) => x.support)
   const pay = items.some((x) => x.kind === 'income')
   const bills = items.some((x) => x.kind === 'bill')
   if (!items.length || (where === 'home' && seen)) return null
@@ -44,11 +45,11 @@ export function CheckDays({ data, where }: { data: HouseholdData; where: 'home' 
   const open = () =>
     openForm({
       title: 'Check your days',
-      sub: 'Your bank app or a recent bill shows these. Leave any you don’t know yet.',
+      sub: onlySupport ? 'Your court order or written agreement may say. Leave it if you don’t know yet.' : 'Your bank app or a recent bill shows these. Leave any you don’t know yet.',
       fields: items.map((x) =>
         x.needsDate
-          ? { key: x.key, label: `${x.name}: your next pay day`, type: 'date' as const }
-          : { key: x.key, label: x.kind === 'income' ? `${x.name}: which day does it arrive?` : `${x.name}: which day is it due?`, type: 'select' as const, value: '', options: DAY_OPTIONS },
+          ? { key: x.key, label: x.kind === 'income' ? `${x.name}: your next pay day` : `${x.name}: the next date it’s due`, type: 'date' as const }
+          : { key: x.key, label: x.support ? `${x.name}: which day is it due?` : x.kind === 'income' ? `${x.name}: which day does it arrive?` : `${x.name}: which day is it due?`, type: 'select' as const, value: '', options: DAY_OPTIONS },
       ),
       onSave: (v: FormValues) => {
         setAsked()
@@ -57,21 +58,12 @@ export function CheckDays({ data, where }: { data: HouseholdData; where: 'home' 
       },
     })
 
+  const title = onlySupport ? 'Which day is your support payment due?' : pay && bills ? 'When are you paid, and when are your bills due?' : pay ? 'When are you paid?' : 'When are your bills due?'
   return (
-    <div className="flex gap-3.5 rounded-[22px] bg-peach px-4 py-3.5" data-testid="check-days">
-      <span className="grid size-11 flex-none place-items-center rounded-full bg-card text-amber" aria-hidden="true">
-        <Icon name="month" size={20} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold text-[light-dark(#4a3326,var(--ink))]">{pay && bills ? 'When are you paid, and when are your bills due?' : pay ? 'When are you paid?' : 'When are your bills due?'}</p>
-        <p className="mt-0.5 text-[15px] text-amber">
-          {items.length === 1 ? 'Monelle guessed one day' : `Monelle guessed ${items.length} days`}
-          {where === 'plan' ? ', so the weeks below may be off' : ''}. Checking takes about a minute.
-        </p>
-        <button type="button" className={btn('plain', 'sm', 'mt-2.5')} onClick={open}>
-          Check the days
-        </button>
-      </div>
-    </div>
+    <PeachAsk testId="check-days" icon="month" title={title} button={onlySupport ? 'Add the day' : 'Check the days'} onClick={open}>
+      {onlySupport
+        ? 'Until you add the day, Monelle can’t tell you when a payment is late.'
+        : `${items.length === 1 ? 'Monelle guessed one day' : `Monelle guessed ${items.length} days`}${where === 'plan' ? ', so the weeks below may be off' : ''}. Checking takes about a minute.`}
+    </PeachAsk>
   )
 }

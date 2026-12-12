@@ -3,6 +3,7 @@
  * The tools in tools.ts only propose. Nothing here runs until she taps Confirm, and
  * every change goes through the same helpers the screens use.
  */
+import { everyWords } from '../days'
 import { formatMoney as fmt } from '../format'
 import { monthName, ordinal, shortDate } from '../dates'
 import type { IsoDate } from '../finance'
@@ -163,8 +164,16 @@ export function cardView(p: Proposal, supportName = 'Support payments'): CardVie
         label: 'My month',
         title: `Add ${p.name} to your bills?`,
         rows: [
-          { label: 'Amount each month', value: fmt(p.amount) },
-          { label: 'Due on', value: p.dayNotSure ? 'Not sure yet' : `The ${ordinal(p.dueDay)}` },
+          ...(p.everyMonths
+            ? [
+                { label: 'The bill', value: `${fmt(p.amount)} ${everyWords(p.everyMonths)}` },
+                { label: 'Put aside each month', value: fmt(p.monthly ?? 0) },
+                { label: 'Next due', value: p.nextDueOn ? `${shortDate(p.nextDueOn)}, ${p.nextDueOn.slice(0, 4)}` : 'Not sure yet' },
+              ]
+            : [
+                { label: 'Amount each month', value: fmt(p.amount) },
+                { label: 'Due on', value: p.dayNotSure ? 'Not sure yet' : `The ${ordinal(p.dueDay)}` },
+              ]),
           { label: 'Spending money each month', value: `${fmt(p.impact.allowance.before)} → ${fmt(p.impact.allowance.after)}`, warn: p.impact.allowance.after < 0 },
         ],
       }
@@ -259,7 +268,7 @@ export function cardOps(d: HouseholdData, p: Proposal, today: IsoDate): { ops: O
     case 'add_bill': {
       const order = Math.max(0, ...d.categories.filter((x) => x.bucket === 'fixed').map((x) => x.sort_order)) + 1
       return {
-        ops: [{ kind: 'insert', list: 'categories', row: { id: crypto.randomUUID(), name: p.name, bucket: 'fixed', owner: 'mine', sort_order: order, monthly_limit: p.amount, due_day: p.dueDay, day_checked: !p.dayNotSure } }],
+        ops: [{ kind: 'insert', list: 'categories', row: { id: crypto.randomUUID(), name: p.name, bucket: 'fixed', owner: 'mine', sort_order: order, monthly_limit: p.monthly ?? p.amount, due_day: p.dueDay, day_checked: !p.dayNotSure, ...(p.everyMonths ? { every_months: p.everyMonths, bill_amount: p.amount, next_due_on: p.nextDueOn ?? null } : {}) } }],
         message: `${p.name} added`,
       }
     }

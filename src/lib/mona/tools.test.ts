@@ -12,7 +12,7 @@ const cat = (id: string, name: string, bucket: Row<'budget_categories'>['bucket'
   name,
   bucket,
   monthly_limit: limit,
-  due_day: bucket === 'fixed' ? 1 : null, day_checked: true,
+  due_day: bucket === 'fixed' ? 1 : null, day_checked: true, every_months: 1, bill_amount: null, next_due_on: null,
   owner: 'mine',
   split_pct: null,
   sort_order: 0,
@@ -190,7 +190,7 @@ describe('list_arrangements', () => {
   it('says who pays what, and whether a payment shows this month', () => {
     const r = runTool('list_arrangements', {}, withArrangements(), TODAY, () => 'p').result as Record<string, unknown>[]
     expect(r).toEqual([
-      expect.objectContaining({ what: 'Rent', who_pays: 'Her former partner pays', linked_to: 'Rent', monthly_amount: 1400, her_part: 0, note: 'Agreed until the house is sold.', this_month: 'No payment shows' }),
+      expect.objectContaining({ what: 'Rent', who_pays: 'Her former partner pays', linked_to: 'Rent', amount: 1400, how_often: 'a month', her_part: 0, note: 'Agreed until the house is sold.', this_month: 'No payment shows' }),
       expect.objectContaining({ what: 'Electric', who_pays: 'Her former partner pays', linked_to: 'Electric', due_date: '2026-11-25', this_month: 'Not due yet' }),
       expect.objectContaining({ what: 'School trips', who_pays: 'Split: her share is 40%', linked_to: null, this_month: null }),
       expect.objectContaining({ what: 'Car insurance', who_pays: 'She pays', this_month: 'Starts later' }),
@@ -221,8 +221,8 @@ describe('the read tools give the same numbers as the screens (finance.ts)', () 
       { id: 'a3', user_id: U, name: 'Everyday', institution: 'Bank', account_type: 'checking', balance: 1200, owner: 'mine', updated_at: '' },
     ]
     d.debts = [
-      { id: 'd1', user_id: U, name: 'Car loan', lender: 'Auto Co', balance: 3000, interest_rate: 7.5, minimum_payment: 150, owner: 'mine', note: null, updated_at: '' },
-      { id: 'd2', user_id: U, name: 'Joint card', lender: null, balance: 1200, interest_rate: 22, minimum_payment: 35, owner: 'joint', note: null, updated_at: '' },
+      { id: 'd1', user_id: U, name: 'Car loan', lender: 'Auto Co', balance: 3000, interest_rate: 7.5, minimum_payment: 150, payment_checked: true, owner: 'mine', note: null, updated_at: '' },
+      { id: 'd2', user_id: U, name: 'Joint card', lender: null, balance: 1200, interest_rate: 22, minimum_payment: 35, payment_checked: true, owner: 'joint', note: null, updated_at: '' },
     ]
     d.receipts = [
       { id: 'r1', user_id: U, income_source_id: 'sup', month: '2026-09-01', status: 'received', amount: 600, expected_amount: 600, received_on: '2026-09-05', bank_item_id: null, note: null, created_at: '' },

@@ -34,6 +34,8 @@ export function pickReminder(d: HouseholdData, today: IsoDate, prefs: ReminderPr
     for (const i of d.income) {
       if (!i.is_support || i.amount <= 0) continue
       const recorded = d.receipts.some((r) => r.income_source_id === i.id && r.month === month && r.status !== 'missed')
+      // Never from a day she hasn't confirmed.
+      if (i.day_checked === false) continue
       if (supportState(i.pay_day, today, recorded) !== 'late') continue
       if (NUDGE_DAYS.has(dayOf(today) - Math.min(28, i.pay_day))) return 'support_check'
     }
@@ -41,7 +43,7 @@ export function pickReminder(d: HouseholdData, today: IsoDate, prefs: ReminderPr
   // 2. A bill her former partner agreed to pay, with no payment showing.
   if (prefs.arrangements)
     for (const c of arrangementChecks(h, toArrangements(d), toArrangementPayments(d), today)) {
-      if (c.state !== 'missing') continue
+      if (c.state !== 'missing' || !c.dayChecked) continue
       const after = c.dueDate ? daysBetween(c.dueDate, today) : dayOf(today) - 4
       if (NUDGE_DAYS.has(after)) return 'arrangement_check'
     }
