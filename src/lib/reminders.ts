@@ -47,9 +47,10 @@ export function pickReminder(d: HouseholdData, today: IsoDate, prefs: ReminderPr
     }
 
   // 3. One of her bills is due today or tomorrow and nothing is recorded for it yet.
+  //    Never from a day setup only guessed.
   if (prefs.bills) {
     const tx = monthTransactions(h.transactions, today)
-    const due = upcoming(h, today, 1).filter((x) => x.kind === 'bill' && x.owner !== 'former_partner')
+    const due = upcoming(h, today, 1).filter((x) => x.kind === 'bill' && x.dayChecked && x.owner !== 'former_partner')
     if (due.some((b) => !tx.some((t) => t.categoryId === b.id))) return 'bill_due'
   }
 

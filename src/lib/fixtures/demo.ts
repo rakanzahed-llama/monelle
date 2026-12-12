@@ -84,7 +84,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
     name,
     bucket,
     monthly_limit: limit,
-    due_day: due,
+    due_day: due, day_checked: true,
     owner,
     split_pct: split,
     sort_order: i,
@@ -138,7 +138,7 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       situation: 'separated',
       involvement: 'partner',
       shares_child_costs: true,
-      has_children: true,
+      has_children: true, has_former_partner: null,
       child_cost_share_pct: 50,
       auto_include_known_vendors: false,
       discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true,
@@ -151,8 +151,8 @@ export function buildDemoHousehold(today: IsoDate): HouseholdData {
       notify_checkin: false,
     },
     income: [
-      { id: id(1), user_id: U, name: 'Salary, Riverside Clinic', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, created_at: created },
-      { id: id(2), user_id: U, name: 'Child support', amount: 600, frequency: 'monthly', pay_day: 5, owner: 'former_partner', is_support: true, support_since: monthsAgo(4), created_at: created },
+      { id: id(1), user_id: U, name: 'Salary, Riverside Clinic', amount: 2400, frequency: 'monthly', pay_day: 1, owner: 'mine', is_support: false, support_since: null, pay_amount: null, next_pay_on: null, day_checked: true, created_at: created },
+      { id: id(2), user_id: U, name: 'Child support', amount: 600, frequency: 'monthly', pay_day: 5, owner: 'former_partner', is_support: true, support_since: monthsAgo(4), pay_amount: null, next_pay_on: null, day_checked: true, created_at: created },
     ],
     categories,
     accounts: [

@@ -17,7 +17,7 @@ const TODAY = '2026-12-10'
 const sarah = buildDemoHousehold(TODAY)
 const widow: HouseholdData = {
   ...sarah,
-  profile: { ...sarah.profile, situation: 'widowed', has_children: false, shares_child_costs: false },
+  profile: { ...sarah.profile, situation: 'widowed', has_children: false, has_former_partner: null, shares_child_costs: false },
   income: sarah.income.filter((i) => !i.is_support),
   receipts: [],
   childCosts: [],

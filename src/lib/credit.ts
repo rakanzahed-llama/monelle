@@ -73,5 +73,16 @@ const WIDOWED_STEPS: Record<string, Pick<CreditStep, 'title' | 'detail'>> = {
   },
 }
 
-export const creditGroupsFor = (widowed: boolean): CreditGroup[] =>
-  widowed ? CREDIT_GROUPS.map((g) => ({ ...g, steps: g.steps.map((s) => ({ ...s, ...WIDOWED_STEPS[s.key] })) })) : CREDIT_GROUPS
+/** The same steps when there is no former partner to think about. */
+const ON_HER_OWN_STEPS: typeof WIDOWED_STEPS = {
+  cr1: WIDOWED_STEPS.cr1!,
+  cr4: { title: 'Look for names you share money with', detail: 'Some reports show people you share money with, often from a shared account or loan. If you share nothing with someone now, you can ask for the link to be removed.' },
+  cr8: { title: 'Check for late payments on shared cards and loans', detail: 'If a card or loan has someone else’s name on it too, a late payment counts against you as well.' },
+  cr11: { title: 'Change passwords and PINs', detail: 'Especially for your bank, email and anything someone else might know or guess. Turn on two-step sign-in where you can.' },
+  cr12: { title: 'Ask about any shared debts', detail: 'If a card or loan has someone else’s name on it too, ask the bank how to close it or move it into one name. Check your report again in three or four months.' },
+}
+
+export const creditGroupsFor = (widowed: boolean, partner = !widowed): CreditGroup[] => {
+  const words = widowed ? WIDOWED_STEPS : partner ? null : ON_HER_OWN_STEPS
+  return words ? CREDIT_GROUPS.map((g) => ({ ...g, steps: g.steps.map((s) => ({ ...s, ...words[s.key] })) })) : CREDIT_GROUPS
+}

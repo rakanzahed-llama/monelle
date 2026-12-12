@@ -9,7 +9,7 @@
 import { bigSumPlan, sumMoney, type BigSum, type BigSumDone, type BigSumKind, type BigSumPlan, type BigSumStep, type IsoDate } from './finance'
 import { formatMoney } from './format'
 import { putAsideOps } from './goal-actions'
-import { toBigSum, toHousehold, type HouseholdData, type Row } from './household-data'
+import { BIG_SUM_KINDS, toBigSum, toHousehold, type HouseholdData, type Row } from './household-data'
 import type { Op } from './household'
 import type { Json } from './supabase/database.types'
 import { REPORT_FOOTER, reportDate, type Report, type ReportBlock } from './reports'
@@ -25,6 +25,13 @@ export const KIND_LABEL: Record<BigSumKind, string> = {
   retirement_split: 'A share of retirement savings',
   other: 'Something else',
 }
+
+/** The kinds in the order that fits her: a settlement comes first only when there is a former partner. */
+export const kindsFor = (partner: boolean): BigSumKind[] =>
+  partner ? [...BIG_SUM_KINDS] : [...BIG_SUM_KINDS.filter((k) => k !== 'settlement' && k !== 'other'), 'settlement', 'other']
+
+/** A big sum in a few words, for menus and headings. */
+export const bigSumExamples = (partner: boolean) => (partner ? 'A settlement, insurance or an inheritance' : 'Insurance, an inheritance or a home sale')
 
 /** For "your settlement". */
 export const KIND_SHORT: Record<BigSumKind, string> = {

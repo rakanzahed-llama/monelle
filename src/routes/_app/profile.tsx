@@ -113,12 +113,24 @@ function Profile() {
           ],
           info: 'If you choose No, Monelle leaves out children’s costs and calls support “Support payments”. Nothing you entered is deleted.',
         },
+        {
+          key: 'partner',
+          label: 'Do you share money, bills or children with a former partner?',
+          type: 'select',
+          value: p.has_former_partner === false ? 'no' : 'yes',
+          options: [
+            ['yes', 'Yes'],
+            ['no', 'No'],
+          ],
+          info: 'Say yes if one of you pays the other support, too. If you choose No, Monelle leaves those parts out. Nothing you entered is deleted.',
+          when: (v) => v.situation !== 'widowed',
+        },
       ],
       onSave: (v) => {
         const name = String(v.name).trim().slice(0, 80)
         if (!name) return 'Add your name.'
         const situation = SITUATIONS.find((s) => s === v.situation) ?? 'prefer_not_to_say'
-        change([{ kind: 'profile', patch: { first_name: name, situation, has_children: v.kids === 'yes' } }], { message: 'Saved' })
+        change([{ kind: 'profile', patch: { first_name: name, situation, has_children: v.kids === 'yes', ...(situation === 'widowed' ? {} : { has_former_partner: v.partner !== 'no' }) } }], { message: 'Saved' })
       },
     })
   }

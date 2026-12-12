@@ -8,7 +8,7 @@ const sarah = buildDemoHousehold('2026-12-10')
 /** Someone who set up before has_children was saved, with nothing about children. */
 const blank = (over: Partial<HouseholdData> = {}): HouseholdData => ({
   ...sarah,
-  profile: { ...sarah.profile, has_children: null, shares_child_costs: false },
+  profile: { ...sarah.profile, has_children: null, has_former_partner: null, shares_child_costs: false },
   categories: sarah.categories.filter((c) => !/kid|child|school/i.test(c.name)),
   income: sarah.income.map((i) => (i.is_support ? { ...i, name: 'Support payment' } : i)),
   childCosts: [],
@@ -19,12 +19,12 @@ const blank = (over: Partial<HouseholdData> = {}): HouseholdData => ({
 describe('has children', () => {
   it('uses her answer when she gave one', () => {
     expect(hasChildren({ ...sarah, profile: { ...sarah.profile, has_children: false } })).toBe(false)
-    expect(hasChildren(blank({ profile: { ...sarah.profile, has_children: true, shares_child_costs: false } }))).toBe(true)
+    expect(hasChildren(blank({ profile: { ...sarah.profile, has_children: true, has_former_partner: null, shares_child_costs: false } }))).toBe(true)
   })
 
   it('works it out for people who set up before the answer was saved', () => {
     expect(hasChildren(blank())).toBe(false)
-    expect(hasChildren(blank({ profile: { ...sarah.profile, has_children: null, shares_child_costs: true } }))).toBe(true)
+    expect(hasChildren(blank({ profile: { ...sarah.profile, has_children: null, has_former_partner: null, shares_child_costs: true } }))).toBe(true)
     expect(hasChildren(blank({ childCosts: sarah.childCosts }))).toBe(true)
     // She named her income "Child support".
     expect(hasChildren(blank({ income: sarah.income }))).toBe(true)

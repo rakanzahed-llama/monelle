@@ -10,7 +10,7 @@ const cat = (id: string, name: string, bucket: Row<'budget_categories'>['bucket'
   name,
   bucket,
   monthly_limit: 100,
-  due_day: bucket === 'fixed' ? 1 : null,
+  due_day: bucket === 'fixed' ? 1 : null, day_checked: true,
   owner: 'mine',
   split_pct: null,
   sort_order: 0,
@@ -22,7 +22,7 @@ const cat = (id: string, name: string, bucket: Row<'budget_categories'>['bucket'
 function household(auto = false): HouseholdData {
   return {
     month: '2026-11-01',
-    profile: { user_id: USER, first_name: 'Ana', situation: null, involvement: null, shares_child_costs: false, has_children: null, child_cost_share_pct: 50, auto_include_known_vendors: auto, discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true, created_at: '', onboarded_at: '', no_debts: false, steady_seen_at: null, checkin_week: null, notify_checkin: false },
+    profile: { user_id: USER, first_name: 'Ana', situation: null, involvement: null, shares_child_costs: false, has_children: null, has_former_partner: null, child_cost_share_pct: 50, auto_include_known_vendors: auto, discreet_mode: false, notify_bills: true, notify_support: true, notify_arrangements: true, notify_review: true, created_at: '', onboarded_at: '', no_debts: false, steady_seen_at: null, checkin_week: null, notify_checkin: false },
     income: [],
     categories: [cat('rent', 'Rent or mortgage', 'fixed'), cat('groc', 'Groceries', 'variable'), cat('dine', 'Dining out', 'flexible'), cat('other', 'Gifts & other', 'flexible')],
     accounts: [],

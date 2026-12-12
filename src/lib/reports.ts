@@ -15,7 +15,7 @@ import {
   type Owner,
   type SupportEntryStatus,
 } from './finance'
-import { getsSupport, hasChildren, isWidowed, showsFormerPartnerItems } from './kids'
+import { getsSupport, hasChildren, hasFormerPartner, showsFormerPartnerItems } from './kids'
 import { formatMoney } from './format'
 import { ordinal } from './dates'
 import { toArrangementPayments, toArrangements, toChildCosts, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from './household-data'
@@ -82,7 +82,7 @@ export function reportFileName(kind: 'summary' | 'support', today: IsoDate): str
 
 function incomeSection(d: HouseholdData): ReportSection {
   const h = toHousehold(d)
-  const rows = d.income.map((i) => [i.name, i.is_support ? 'Support from former partner' : 'Own income', ordinal(i.pay_day), money(i.amount)])
+  const rows = d.income.map((i) => [i.name, i.is_support ? 'Support from former partner' : 'Own income', i.frequency === 'weekly' ? 'Every week' : i.frequency === 'two_weeks' ? 'Every two weeks' : i.day_checked === false ? '' : ordinal(i.pay_day), money(i.amount)])
   return {
     heading: 'Income',
     blocks: rows.length
@@ -111,7 +111,7 @@ function expensesSection(d: HouseholdData, today: IsoDate): ReportSection {
       return [
         c.name,
         OWNER_LABEL[c.owner] + (c.owner === 'joint' && c.split_pct ? ` (her share ${c.split_pct}%)` : ''),
-        bucket === 'fixed' && c.due_day ? ordinal(c.due_day) : '',
+        bucket === 'fixed' && c.due_day && c.day_checked !== false ? ordinal(c.due_day) : '',
         money(c.monthly_limit),
         money(cs?.spent ?? 0),
       ]
@@ -284,9 +284,9 @@ export function lawyerSummary(d: HouseholdData, today: IsoDate, docs: readonly D
       expensesSection(d, today),
       assetsSection(d),
       // Sections that can't apply to her are left out: no "none recorded" about a former partner or children.
-      ...(getsSupport(d) || !isWidowed(d) ? [{ heading: 'Support payments', blocks: supportBlocks(d, today) }] : []),
-      ...(d.childCosts.length || (hasChildren(d) && !isWidowed(d)) ? [childCostsSection(d)] : []),
-      ...(d.arrangements.length || !isWidowed(d) ? [arrangementsSection(d, today)] : []),
+      ...(getsSupport(d) || hasFormerPartner(d) ? [{ heading: 'Support payments', blocks: supportBlocks(d, today) }] : []),
+      ...(d.childCosts.length || (hasChildren(d) && hasFormerPartner(d)) ? [childCostsSection(d)] : []),
+      ...(d.arrangements.length || hasFormerPartner(d) ? [arrangementsSection(d, today)] : []),
       ...(docs.length ? [documentsSection(docs)] : []),
     ],
     footer: REPORT_FOOTER,

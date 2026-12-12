@@ -26,7 +26,7 @@ function Path() {
   const involvement = view.data.profile.involvement
   const her = fitsHer(view.data)
   const things = thingsToSort(done, involvement, her)
-  const tip = checklistTip(involvement, her.widowed)
+  const tip = checklistTip(involvement, her.widowed, her.partner)
   const creditDone = [...done].filter((k) => CREDIT_KEYS.has(k)).length
   const j = path?.journey
 

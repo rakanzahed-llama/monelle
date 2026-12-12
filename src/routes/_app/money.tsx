@@ -1,12 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { agreementsLabel, getsSupport, isWidowed, showsAgreements, showsFormerPartnerItems, supportLabel } from '~/lib/kids'
+import { agreementsLabel, getsSupport, hasFormerPartner, isWidowed, showsAgreements, showsFormerPartnerItems, supportLabel } from '~/lib/kids'
 import { AddSpendingButton, useSheets, type FormValues } from '~/components/Sheets'
 import { MoreCard } from '~/components/nav'
 import { usePdfExport } from '~/components/usePdfExport'
 import { BigSumCard } from '~/components/BigSumCard'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Card, Disclaimer, GroupLabel, Head, ItemRow, ListCard, Pill, Stack, btn, switchCls } from '~/components/ui'
-import { roundMoney, type Owner } from '~/lib/finance'
+import { monthlyFromPay, roundMoney, type Owner, type PayEvery } from '~/lib/finance'
+import { DAY_OPTIONS, dayValue, isDate, readDay } from '~/lib/days'
 import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
 import { ordinal } from '~/lib/dates'
@@ -29,7 +30,11 @@ const OWNERS: [Owner, string][] = [
 const ACCOUNT_TYPES = ['checking', 'savings', 'retirement', 'investment', 'property', 'other'] as const
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const money = (v: unknown) => Math.max(0, roundMoney(Number(v) || 0))
-const dayN = (v: unknown) => Math.min(28, Math.max(1, Math.round(Number(v)) || 1))
+const PAY_EVERY: [PayEvery, string][] = [
+  ['monthly', 'Once a month'],
+  ['two_weeks', 'Every two weeks'],
+  ['weekly', 'Every week'],
+]
 const asOwner = (v: unknown): Owner => (OWNERS.some(([o]) => o === v) ? (v as Owner) : 'mine')
 const text = (v: unknown, max = 60) => String(v ?? '').slice(0, max)
 
@@ -52,14 +57,14 @@ function Money() {
   })
   const mine = <X extends { owner: Owner }>(xs: X[], o: Owner) => xs.filter((x) => x.owner === o)
 
+  const monthlyPay = (v: FormValues) => v.kind === 'support' || v.every === 'monthly'
+
   function editIncome(x: Income | null) {
     openForm({
       title: x ? 'Edit income' : 'Add income',
       sub: 'Money that comes in each month, after tax.',
       fields: [
-        { key: 'name', label: 'Name', value: x?.name, placeholder: 'e.g. Salary' },
-        { key: 'amount', label: 'Amount each month', type: 'number', value: x?.amount, info: HELP.incomeAmount },
-        { key: 'day', label: 'Usually arrives on day (1–28)', type: 'number', value: x?.pay_day ?? 1, info: HELP.payDay },
+        { key: 'name', label: 'Name', value: x?.name, placeholder: 'e.g. Pay, pension or benefits' },
         {
           key: 'kind',
           label: 'Type',
@@ -71,13 +76,34 @@ function Money() {
             ['support', 'Support from a former partner'],
           ],
         },
+        { key: 'every', label: 'How often does it arrive?', type: 'select', value: x?.frequency ?? 'monthly', options: PAY_EVERY, when: (v) => v.kind !== 'support' },
+        { key: 'amount', label: 'Amount each month', type: 'number', value: x?.amount, info: HELP.incomeAmount, when: monthlyPay },
+        { key: 'day', label: 'Which day does it arrive?', type: 'select', value: dayValue(x?.pay_day, !!x && x.day_checked !== false), options: DAY_OPTIONS, info: HELP.payDay, when: monthlyPay },
+        { key: 'each', label: 'Amount each time', type: 'number', value: x?.pay_amount, info: HELP.incomeAmount, when: (v) => !monthlyPay(v) },
+        { key: 'next', label: 'Your next pay day', type: 'date', value: x?.next_pay_on, hint: 'Leave it empty if you’re not sure.', when: (v) => !monthlyPay(v) },
       ],
       onSave: (v: FormValues) => {
         const name = text(v.name)
         if (!name) return 'Add a name.'
-        if (!(Number(v.amount) > 0)) return 'Enter the monthly amount.'
         const support = v.kind === 'support'
-        const patch = { name, amount: money(v.amount), pay_day: dayN(v.day), is_support: support, owner: (support ? 'former_partner' : 'mine') as Owner }
+        const every: PayEvery = support ? 'monthly' : (PAY_EVERY.find(([k]) => k === v.every)?.[0] ?? 'monthly')
+        const monthly = every === 'monthly'
+        const each = money(monthly ? v.amount : v.each)
+        if (!(each > 0)) return monthly ? 'Enter the monthly amount.' : 'Enter how much arrives each time.'
+        const day = monthly ? readDay(v.day) : null
+        const next = !monthly && isDate(v.next) ? v.next : null
+        const patch = {
+          name,
+          amount: monthlyFromPay(each, every),
+          frequency: every,
+          pay_amount: monthly ? null : each,
+          next_pay_on: next,
+          // Not sure yet: keep what's there, or the end of the month for support so it's never called late too early.
+          pay_day: day ?? x?.pay_day ?? (support ? 28 : 1),
+          day_checked: monthly ? day !== null : next !== null,
+          is_support: support,
+          owner: (support ? 'former_partner' : 'mine') as Owner,
+        }
         if (x) change([{ kind: 'update', list: 'income', id: x.id, patch }], { message: 'Saved' })
         else change([{ kind: 'insert', list: 'income', row: { id: crypto.randomUUID(), ...patch } }], { message: 'Added' })
       },
@@ -213,7 +239,9 @@ function Money() {
 
         <BigSumCard data={data} today={today} where="money" />
 
-        <GroupLabel>Money coming in</GroupLabel>
+        <div id="income" className="scroll-mt-20">
+          <GroupLabel>Money coming in</GroupLabel>
+        </div>
         <ListCard>
           {data.income.map((i) => {
             const received = data.receipts.some((r) => r.income_source_id === i.id && r.month === data.month && r.status !== 'missed')
@@ -223,7 +251,7 @@ function Money() {
                 onClick={() => editIncome(i)}
                 label={`Edit ${i.name}`}
                 title={i.name}
-                sub={`Each month on the ${ordinal(i.pay_day)}${i.is_support ? (received ? ' · arrived this month' : ' · not arrived yet') : ''}`}
+                sub={`${i.frequency !== 'monthly' ? `${fmt(i.pay_amount ?? 0)} every ${i.frequency === 'weekly' ? 'week' : 'two weeks'}. This is the monthly amount` : i.day_checked === false ? 'Each month, day not checked' : `Each month on the ${ordinal(i.pay_day)}`}${i.is_support ? (received ? ' · arrived this month' : ' · not arrived yet') : ''}`}
                 right={fmt(i.amount)}
               />
             )
@@ -254,7 +282,11 @@ function Money() {
             Not counted in your {fmt(pos.net)}.{' '}
             {widowed
               ? 'For things you shared with your partner, ask the bank or company what happens now. Once something is only yours, tap it, then change Whose is it to Mine.'
-              : 'How joint things are divided is settled in your separation agreement, not here.'}
+              : !hasFormerPartner(data)
+                ? 'These are things in your name and someone else’s.'
+                : data.profile.situation === 'divorced'
+                  ? 'Who keeps joint things is set out in your divorce papers, not here.'
+                  : 'How joint things are divided is settled in your separation agreement, not here.'}
           </p>
           <div className="mt-2 rounded-[18px] bg-card px-4 py-0.5 [&>*+*]:border-t [&>*+*]:border-line">
             {jointAccounts.map(accountRow)}

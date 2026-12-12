@@ -122,9 +122,9 @@ test.describe('demo mode', () => {
     // Only the group with her next task is open; the others fold away.
     const separate = page.locator('summary', { hasText: 'Separate your money' })
     await expect(separate).toContainText('1 of 6')
-    await expect(page.getByLabel('Move your pay to your own account')).toBeHidden()
+    await expect(page.getByLabel('Have your pay or benefits go to your own account')).toBeHidden()
     await separate.click()
-    await tick(page, 'Move your pay to your own account', true)
+    await tick(page, 'Have your pay or benefits go to your own account', true)
     await expect(separate).toContainText('2 of 6')
     await noSideScroll(page)
     await openPage(page, mobile, 'Learn')

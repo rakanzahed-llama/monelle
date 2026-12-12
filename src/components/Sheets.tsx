@@ -23,6 +23,8 @@ export interface FormField {
   maxLength?: number
   /** Shown behind a circled "i" next to the label. */
   info?: string
+  /** Show this field only when the rest of the form says so (for example, a date only for weekly pay). */
+  when?: (v: FormValues) => boolean
 }
 
 export type FormValues = Record<string, string | number>
@@ -63,11 +65,14 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
 
 function FormSheet({ config: c, onDone }: { config: FormConfig; onDone: () => void }) {
   const [error, setError] = useState('')
+  // What the lists say now, for fields that depend on them.
+  const [picked, setPicked] = useState<FormValues>(() => Object.fromEntries(c.fields.filter((f) => f.type === 'select').map((f) => [f.key, f.value ?? ''])))
+  const fields = c.fields.filter((f) => !f.when || f.when(picked))
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
     const v: FormValues = {}
-    for (const f of c.fields) {
+    for (const f of fields) {
       const raw = String(data.get(f.key) ?? '')
       v[f.key] = f.type === 'number' ? parseAmount(raw) : raw.trim()
     }
@@ -80,12 +85,12 @@ function FormSheet({ config: c, onDone }: { config: FormConfig; onDone: () => vo
       <h2>{c.title}</h2>
       {c.sub ? <p className="mt-1.5 mb-3.5 text-sm text-soft">{c.sub}</p> : <div className="h-3.5" />}
       <form onSubmit={submit} noValidate>
-        {c.fields.map((f) => {
+        {fields.map((f) => {
           const id = `fs_${f.key}`
           return (
             <Field key={f.key} label={f.label} hint={f.hint} info={f.info} htmlFor={id}>
               {f.type === 'select' ? (
-                <select id={id} name={f.key} defaultValue={String(f.value ?? '')} className={inputCls}>
+                <select id={id} name={f.key} defaultValue={String(f.value ?? '')} className={inputCls} onChange={(e) => setPicked((x) => ({ ...x, [f.key]: e.target.value }))}>
                   {f.options?.map(([v, l]) => (
                     <option key={v} value={v}>
                       {l}

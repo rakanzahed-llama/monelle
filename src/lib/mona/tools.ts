@@ -42,6 +42,7 @@ import {
 } from '../finance'
 import { ADVISER_KEY, KIND_LABEL, PAUSE_STEPS, bigSumView, stepTitle } from '../big-sum'
 import { MILESTONE_LABEL, goalsSummary, kindInfo } from '../goals'
+import { daysToCheck } from '../days'
 import { pathFor } from '../path'
 import { toArrangementPayments, toArrangements, toChildCosts, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
 import { verdictText } from '../afford-text'
@@ -298,7 +299,7 @@ export const TOOLS: Tool[] = [
     eager_input_streaming: true,
     input_schema: {
       type: 'object',
-      properties: { name: { type: 'string' }, amount: { type: 'number', description: 'Dollars a month.' }, due_day: { type: 'number', description: 'Day of the month, 1-28. Defaults to 1.' } },
+      properties: { name: { type: 'string' }, amount: { type: 'number', description: 'Dollars a month.' }, due_day: { type: 'number', description: 'Day of the month, 1-28. Leave it out if she hasn’t said: don’t guess.' } },
       additionalProperties: false,
       required: ['name', 'amount'],
     },
@@ -485,6 +486,8 @@ export type Proposal =
       name: string
       amount: number
       dueDay: number
+      /** True when she didn't say the day, so dueDay is only a placeholder. */
+      dayNotSure?: boolean
       impact: { allowance: { before: number; after: number } }
       noted?: boolean
     }
@@ -640,7 +643,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             spent: cs?.spent ?? 0,
             left: cs?.left ?? c.monthly_limit,
             owner: c.owner,
-            ...(c.bucket === 'fixed' ? { due_day: c.due_day } : {}),
+            ...(c.bucket === 'fixed' ? { due_day: c.due_day, ...(c.day_checked === false ? { day_not_checked: true } : {}) } : {}),
             ...(c.system_key === 'debt_minimums' ? { note: 'Set automatically from her debts; cannot be changed here.' } : {}),
           }
         }),
@@ -693,7 +696,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
       }
     }
     case 'list_bills':
-      return { result: upcoming(h, today, 35).map((b) => ({ kind: b.kind, name: b.name, amount: b.amount, date: b.date, days_away: b.daysAway, owner: b.owner })) }
+      return { result: upcoming(h, today, 35).map((b) => ({ kind: b.kind, name: b.name, amount: b.amount, date: b.date, days_away: b.daysAway, owner: b.owner, ...(b.dayChecked ? {} : { day_not_checked: true }) })) }
     case 'list_arrangements': {
       const checks = arrangementChecks(h, toArrangements(d), toArrangementPayments(d), today)
       const THIS_MONTH = { not_started: 'Starts later', paid: 'Payment shows', due: 'Not due yet', missing: 'No payment shows' } as const
@@ -812,6 +815,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
                 }
               : {}
           })(),
+          ...(daysToCheck(d).length ? { days_not_checked: daysToCheck(d).map((x) => x.name), days_note: 'These days are guesses, so the weeks may be wrong until she checks them.' } : {}),
           lowest_point: la.lowest,
           weeks: la.weeks.map((w) => ({ from: w.start, to: w.end, money_in: w.moneyIn, bills: w.bills, everyday_spending: w.everyday, saving: w.saving, balance_at_end: w.endBalance, tight: w.tight })),
         },
@@ -991,6 +995,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         name,
         amount,
         dueDay,
+        ...(a.due_day === undefined ? { dayNotSure: true } : {}),
         impact: { allowance: { before: plan(h).flexibleAllowance, after: plan(after).flexibleAllowance } },
       }
       return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id, spending_money_each_month_after: proposal.impact.allowance.after } }
@@ -1201,7 +1206,7 @@ export function outcomeNote(p: Proposal): string | null {
       case 'update_balance':
         return `${p.name} balance changed from ${money(p.from)} to ${money(p.to)}`
       case 'add_bill':
-        return `bill "${p.name}" of ${money(p.amount)} a month added, due on day ${p.dueDay}`
+        return `bill "${p.name}" of ${money(p.amount)} a month added, ${p.dayNotSure ? 'due day not known yet' : `due on day ${p.dueDay}`}`
       case 'add_goal':
         return `goal "${p.title}" added (${money(p.target)}, ${money(p.amount)} a ${p.cadence})`
     }

@@ -164,7 +164,7 @@ export function cardView(p: Proposal, supportName = 'Support payments'): CardVie
         title: `Add ${p.name} to your bills?`,
         rows: [
           { label: 'Amount each month', value: fmt(p.amount) },
-          { label: 'Due on', value: `The ${ordinal(p.dueDay)}` },
+          { label: 'Due on', value: p.dayNotSure ? 'Not sure yet' : `The ${ordinal(p.dueDay)}` },
           { label: 'Spending money each month', value: `${fmt(p.impact.allowance.before)} → ${fmt(p.impact.allowance.after)}`, warn: p.impact.allowance.after < 0 },
         ],
       }
@@ -259,7 +259,7 @@ export function cardOps(d: HouseholdData, p: Proposal, today: IsoDate): { ops: O
     case 'add_bill': {
       const order = Math.max(0, ...d.categories.filter((x) => x.bucket === 'fixed').map((x) => x.sort_order)) + 1
       return {
-        ops: [{ kind: 'insert', list: 'categories', row: { id: crypto.randomUUID(), name: p.name, bucket: 'fixed', owner: 'mine', sort_order: order, monthly_limit: p.amount, due_day: p.dueDay } }],
+        ops: [{ kind: 'insert', list: 'categories', row: { id: crypto.randomUUID(), name: p.name, bucket: 'fixed', owner: 'mine', sort_order: order, monthly_limit: p.amount, due_day: p.dueDay, day_checked: !p.dayNotSure } }],
         message: `${p.name} added`,
       }
     }

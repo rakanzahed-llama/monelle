@@ -19,7 +19,7 @@ function Learn() {
   const read = useLessonsRead()
   const household = useHousehold()
   // Wait for her data, so a lesson that doesn't fit never flashes up. If it can't load, show every lesson.
-  const groups = lessonGroupsFor(household.data ? fitsHer(household.data) : { kids: true, support: true, widowed: false })
+  const groups = lessonGroupsFor(household.data ? fitsHer(household.data) : { kids: true, support: true, widowed: false, partner: true })
   const ALL_LESSONS = groups.flatMap((g) => g.lessons)
   const done = ALL_LESSONS.filter((l) => read.includes(l.slug)).length
   const next = ALL_LESSONS.find((l) => !read.includes(l.slug))

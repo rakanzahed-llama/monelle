@@ -1,6 +1,6 @@
 /**
  * What fits her life: children, support, and whether there is a former partner at
- * all (she may be widowed). Screens, menus, Ask Monelle and Learn use these so
+ * all (she may be widowed, or starting fresh after something else). Screens, menus, Ask Monelle and Learn use these so
  * nobody is shown things that don't apply. Anything she already entered always
  * shows. Support itself isn't only for children
  * (setup asks about "child or spousal support"), so the support record follows
@@ -52,17 +52,26 @@ export const agreementsLabel = (d: Kids) => (hasChildren(d) ? 'Costs shared with
 /** Her partner has died. There may be no former partner, so separation wording doesn't fit. */
 export const isWidowed = (d: { profile: Pick<HouseholdData['profile'], 'situation'> }) => d.profile.situation === 'widowed'
 
-/** Show agreements and shared costs: always, except when she is widowed and has none. */
-export const showsAgreements = (d: Pick<HouseholdData, 'profile' | 'arrangements' | 'childCosts'>) => !isWidowed(d) || d.arrangements.length > 0 || d.childCosts.length > 0
+/**
+ * There is a former partner to think about. No when she is widowed, or when she said
+ * she shares nothing with one (asked in setup for "Starting fresh" and "Prefer not to
+ * say", and on Your details). People who were never asked count as yes.
+ */
+export const hasFormerPartner = (d: { profile: Pick<HouseholdData['profile'], 'situation' | 'has_former_partner'> }) => !isWidowed(d) && d.profile.has_former_partner !== false
 
-/** Show a former partner's own accounts and debts: always, except when she is widowed and has none. */
+/** Show agreements and shared costs: when there is a former partner, or she has entered some. */
+export const showsAgreements = (d: Pick<HouseholdData, 'profile' | 'arrangements' | 'childCosts'>) => hasFormerPartner(d) || d.arrangements.length > 0 || d.childCosts.length > 0
+
+/** Show a former partner's own accounts and debts: when there is a former partner, or she has entered some. */
 export const showsFormerPartnerItems = (d: Pick<HouseholdData, 'profile' | 'accounts' | 'debts'>) =>
-  !isWidowed(d) || [...d.accounts, ...d.debts].some((x) => x.owner === 'former_partner')
+  hasFormerPartner(d) || [...d.accounts, ...d.debts].some((x) => x.owner === 'former_partner')
 
 /** What decides which to-dos and lessons she sees. */
 export interface FitsHer {
   kids: boolean
   support: boolean
   widowed: boolean
+  /** There is a former partner (see hasFormerPartner). */
+  partner: boolean
 }
-export const fitsHer = (d: Kids): FitsHer => ({ kids: hasChildren(d), support: getsSupport(d), widowed: isWidowed(d) })
+export const fitsHer = (d: Kids): FitsHer => ({ kids: hasChildren(d), support: getsSupport(d), widowed: isWidowed(d), partner: hasFormerPartner(d) })

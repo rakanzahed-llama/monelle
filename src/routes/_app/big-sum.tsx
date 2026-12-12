@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { isWidowed } from '~/lib/kids'
+import { hasFormerPartner, isWidowed } from '~/lib/kids'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { PageLoading, useMoney } from '~/components/useMoney'
@@ -13,6 +13,8 @@ import { BIG_SUM_KINDS, type Row } from '~/lib/household-data'
 import { useChange, type HouseholdData } from '~/lib/household'
 import {
   ADVISER_KEY,
+  bigSumExamples,
+  kindsFor,
   KIND_ACCOUNT,
   KIND_LABEL,
   KIND_SHORT,
@@ -61,6 +63,7 @@ type Where = 'new' | 'existing' | 'none'
 function AddBigSum({ data, today, canCancel }: { data: HouseholdData; today: string; canCancel: boolean }) {
   const { change } = useChange()
   const navigate = useNavigate()
+  const partner = hasFormerPartner(data)
   const mineAccounts = data.accounts.filter((a) => a.owner === 'mine')
   const [kind, setKind] = useState<BigSumKind | null>(null)
   const [amount, setAmount] = useState('')
@@ -87,7 +90,7 @@ function AddBigSum({ data, today, canCancel }: { data: HouseholdData; today: str
 
   return (
     <>
-      <Head title="A big sum" sub="A settlement, insurance or an inheritance" back={{ to: '/more' }} />
+      <Head title="A big sum" sub={bigSumExamples(partner)} back={{ to: '/more' }} />
       <Stack className="max-w-[640px]">
         <div className="rounded-[26px] bg-peach px-5 py-4">
           <p className="soft text-[23px] leading-snug">Got a large amount of money at once? Monelle helps you decide what to do with it, safely.</p>
@@ -96,7 +99,7 @@ function AddBigSum({ data, today, canCancel }: { data: HouseholdData; today: str
 
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-base font-semibold">What is it?</legend>
-          {BIG_SUM_KINDS.map((k) => (
+          {kindsFor(partner).map((k) => (
             <label key={k} className={radio(kind === k)}>
               <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="size-5 accent-sage" />
               <span className="text-base">{KIND_LABEL[k]}</span>
@@ -130,7 +133,7 @@ function AddBigSum({ data, today, canCancel }: { data: HouseholdData; today: str
               <label htmlFor="big-account-name" className="text-[15px] font-semibold">
                 Name for the account
               </label>
-              <input id="big-account-name" className={inputCls} value={name} maxLength={60} placeholder={kind ? KIND_ACCOUNT[kind] : 'Settlement'} onChange={(e) => setName(e.target.value)} />
+              <input id="big-account-name" className={inputCls} value={name} maxLength={60} placeholder={kind ? KIND_ACCOUNT[kind] : 'e.g. Big sum'} onChange={(e) => setName(e.target.value)} />
               <label htmlFor="big-account-type" className="text-[15px] font-semibold">
                 What kind of account?
               </label>

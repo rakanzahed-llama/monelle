@@ -31,10 +31,10 @@ export const CHECKLIST: ChecklistPhase[] = [
   ]),
   phase('t', 'Separate your money', 'Make what’s yours only yours.', [
     'Open a bank account in your name only',
-    'Move your pay to your own account',
+    'Have your pay or benefits go to your own account',
     'Change passwords and PINs your former partner might know',
     'Ask the bank or company about taking your name off shared loans and cards',
-    'Agree in writing who pays which shared bills for now',
+    'Agree in writing who pays which shared bills',
     'Get your post and bank letters sent to your own address',
   ]),
   phase('s', 'Make a plan', 'A plan you can live on.', [
@@ -71,16 +71,22 @@ const WIDOWED_TEXT: Record<string, string> = {
   t3: 'Change passwords and PINs on accounts you shared',
   t4: 'Ask the bank or company what happens now to loans and cards you shared',
 }
+/** For someone with no former partner to think about (starting fresh after something else). */
+const ON_HER_OWN_TEXT: Record<string, string> = {
+  t3: 'Change passwords and PINs anyone else might know',
+  t4: 'If a loan or card has someone else’s name on it too, ask the bank what your choices are',
+}
 
 /** Her to-do list: only what fits her life. Ticks are kept by key, so nothing she did is lost. */
 export function checklistFor(h: FitsHer): ChecklistPhase[] {
+  const words = h.widowed ? WIDOWED_TEXT : h.partner ? {} : ON_HER_OWN_TEXT
   const phases = CHECKLIST.map((p) => ({
     ...p,
-    title: h.widowed && p.key === 't' ? 'Put things in your name' : p.title,
-    sub: p.key === 'p' && !h.kids ? 'Look after future you.' : h.widowed && p.key === 't' ? 'Accounts, bills and letters, one at a time.' : p.sub,
+    title: !h.partner && p.key === 't' ? 'Put things in your name' : p.title,
+    sub: p.key === 'p' && !h.kids ? 'Look after future you.' : !h.partner && p.key === 't' ? 'Accounts, bills and letters, one at a time.' : p.sub,
     tasks: p.tasks
-      .filter((t) => (t.key !== SUPPORT_TASK || h.support) && (t.key !== SHARED_BILLS_TASK || !h.widowed))
-      .map((t) => (h.widowed && WIDOWED_TEXT[t.key] ? { ...t, text: WIDOWED_TEXT[t.key]! } : t)),
+      .filter((t) => (t.key !== SUPPORT_TASK || h.support) && (t.key !== SHARED_BILLS_TASK || h.partner))
+      .map((t) => (words[t.key] ? { ...t, text: words[t.key]! } : t)),
   }))
   return h.widowed ? [WIDOWED_PHASE, ...phases] : phases
 }
@@ -89,9 +95,9 @@ export function checklistFor(h: FitsHer): ChecklistPhase[] {
 export const CHECKLIST_KEYS = new Set([...CHECKLIST, WIDOWED_PHASE].flatMap((p) => p.tasks.map((t) => t.key)))
 
 /** A gentle pointer based on how involved she was in household money before. */
-export function checklistTip(involvement: string | null, widowed = false): string | null {
+export function checklistTip(involvement: string | null, widowed = false, partner = !widowed): string | null {
   if (widowed) return 'Start with First calls to make. Some of that money can take weeks to arrive, so it helps to ask early. There’s no rush on the rest.'
   if (involvement === 'partner' || involvement === 'new') return 'Since someone else mostly looked after the money, start with See where things stand. It makes everything after it easier.'
-  if (involvement === 'me') return 'You know your numbers well. Separate your money is likely where the work is.'
+  if (involvement === 'me') return `You know your numbers well. ${partner ? 'Separate your money' : 'Put things in your name'} is likely where the work is.`
   return null
 }

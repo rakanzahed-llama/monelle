@@ -7,7 +7,7 @@
 export const SITE_ORIGIN = 'https://monelle.app'
 
 export const SHARE_DESCRIPTION =
-  'Monelle helps women look after the household money on their own after a separation, a divorce or the loss of a partner. See what you can spend each week, keep track of bills and child support, and put a little aside. Free and private.'
+  'Monelle helps women look after the household money on their own after a separation, a divorce or the loss of a partner. See what you can spend each week, keep track of bills and support payments, and put a little aside. Free and private.'
 
 export function shareMeta(title: string, path: string) {
   return [

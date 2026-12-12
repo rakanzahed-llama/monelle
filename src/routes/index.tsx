@@ -28,7 +28,7 @@ function Landing() {
         <h1 className="text-[34px] leading-[1.1]">Looking after the money on your own for the first time?</h1>
         <p className="text-[17px] leading-[1.45] text-soft">Monelle is for women after a separation, a divorce or the loss of a partner. You don’t need to know anything about money to start.</p>
         <ul className="grid gap-2 text-[16px]" data-testid="welcome-points">
-          {['See what you can spend this week', 'Keep track of bills and child support', 'Put a little aside, step by step'].map((t) => (
+          {['See what you can spend this week', 'Keep track of bills and support payments', 'Put a little aside, step by step'].map((t) => (
             <li key={t} className="flex items-center gap-2.5">
               <span aria-hidden="true" className="grid size-6 flex-none place-items-center rounded-full bg-sage-bg text-sage">
                 <svg width="14" height="14" viewBox="0 0 24 24">

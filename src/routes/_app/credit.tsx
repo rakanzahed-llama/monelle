@@ -5,7 +5,7 @@ import { Icon } from '~/components/Icon'
 import { Alert, Bar, Disclaimer, Head, Stack } from '~/components/ui'
 import { CREDIT_KEYS, creditGroupsFor } from '~/lib/credit'
 import { useHousehold } from '~/lib/household'
-import { isWidowed } from '~/lib/kids'
+import { hasFormerPartner, isWidowed } from '~/lib/kids'
 
 export const Route = createFileRoute('/_app/credit')({
   head: () => ({ meta: [{ title: 'Credit report check · Monelle' }] }),
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_app/credit')({
 function Credit() {
   const { done, loaded, error, toggle } = useChecklist()
   const household = useHousehold()
-  const groups = creditGroupsFor(household.data ? isWidowed(household.data) : false)
+  const groups = household.data ? creditGroupsFor(isWidowed(household.data), hasFormerPartner(household.data)) : creditGroupsFor(false)
   const total = CREDIT_KEYS.size
   const n = [...done].filter((k) => CREDIT_KEYS.has(k)).length
 

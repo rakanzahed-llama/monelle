@@ -6,6 +6,7 @@ import { Alert, Card, Disclaimer, Field, Head, Muted, Pill, Stack, btn, inputCls
 import { lookAhead, plan, planShortfallMessage, shortfallWarning, spendableBalance, sumMoney, tightReason, whatIf, type IsoDate, type LookAheadWeek, type TightReason, type WhatIfChanges } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { duration, shortDate } from '~/lib/dates'
+import { CheckDays } from '~/components/CheckDays'
 import { HELP } from '~/lib/field-help'
 import { z } from 'zod'
 
@@ -32,6 +33,7 @@ function PlanTools() {
   if (!view) return <PageLoading error={error} />
   return (
     <Stack>
+      <CheckDays data={view.data} where="plan" />
       <LookAheadCard key={view.today} />
       <WhatIfCard />
     </Stack>
@@ -88,7 +90,7 @@ function LookAheadCard() {
 /** Why money looks tight, and what she can do, in plain words. */
 function TightExplained({ r, allowance, today }: { r: TightReason; allowance: number; today: IsoDate }) {
   const next = r.nextIn
-  const nextWhat = next ? (next.kind === 'support' ? 'child support' : next.kind === 'income' ? 'pay' : next.name.toLowerCase()) : null
+  const nextWhat = next ? (next.kind === 'support' ? 'your support payment' : next.kind === 'income' ? 'pay' : next.name.toLowerCase()) : null
   const until = next ? `${nextWhat} arrives on ${shortDate(next.date)}` : shortDate(r.lowestOn)
   const billTotal = sumMoney(r.bills.map((b) => -b.amount))
   const names = r.bills.slice(0, 3).map((b) => b.name)
@@ -142,7 +144,7 @@ function TightExplained({ r, allowance, today }: { r: TightReason; allowance: nu
                 Ask to move the due date for {biggest.name} to just after {shortDate(next.date)}. Many companies will do this if you call them.
               </li>
             )}
-            {next?.kind === 'support' && <li>This counts on child support arriving on {shortDate(next.date)}. If it’s late, things could be tighter.</li>}
+            {next?.kind === 'support' && <li>This counts on your support payment arriving on {shortDate(next.date)}. If it’s late, things could be tighter.</li>}
           </>
         ) : (
           <>

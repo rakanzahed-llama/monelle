@@ -37,7 +37,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/week', icon: 'sun', label: 'Your weekly check-in' },
       { to: '/bank', icon: 'payments', label: 'Payments from your bank', count: true },
       { to: '/money', icon: 'mine', label: 'What’s mine' },
-      { to: '/big-sum', icon: 'sprout', label: 'A big sum (settlement, insurance)' },
+      { to: '/big-sum', icon: 'sprout', label: 'A big sum of money' },
       { to: '/child-support', icon: 'support', label: 'Child support' },
       { to: '/agreements', icon: 'shared', label: 'Costs shared with your former partner' },
       { to: '/plan', icon: 'plan', label: 'Plan ahead (the next 3 months)' },

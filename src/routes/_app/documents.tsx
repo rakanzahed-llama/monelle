@@ -8,6 +8,7 @@ import { useToast } from '~/components/Toast'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Card, Disclaimer, Field, Head, Muted, Pill, PlusBadge, Sheet, Stack, btn, inputCls, smallLink } from '~/components/ui'
 import { shortDate, todayIso } from '~/lib/dates'
+import { hasChildren, hasFormerPartner } from '~/lib/kids'
 import { DOCUMENT_KINDS, DocumentMeta, addDocument, deleteDocument, documentsKey, openDocument, fileProblem, fileSize, kindLabel, useDocuments, type Doc } from '~/lib/documents'
 import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
 import { usePlus } from '~/lib/plus'
@@ -84,7 +85,8 @@ function Upload({ data }: { data: HouseholdData }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [title, setTitle] = useState('')
-  const [kind, setKind] = useState<string>('agreement')
+  const partner = hasFormerPartner(data)
+  const [kind, setKind] = useState<string>(partner ? 'agreement' : 'letter')
   const [date, setDate] = useState('')
   const [about, setAbout] = useState('')
   const [error, setError] = useState('')
@@ -139,7 +141,7 @@ function Upload({ data }: { data: HouseholdData }) {
         </Field>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Field label="Name" htmlFor="doc-title">
-            <input id="doc-title" className={inputCls} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Temporary custody agreement" />
+            <input id="doc-title" className={inputCls} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={!partner ? 'e.g. Letter from the bank' : hasChildren(data) ? 'e.g. Temporary custody agreement' : 'e.g. Separation agreement'} />
           </Field>
           <Field label="Type" htmlFor="doc-kind">
             <select id="doc-kind" className={inputCls} value={kind} onChange={(e) => setKind(e.target.value)}>

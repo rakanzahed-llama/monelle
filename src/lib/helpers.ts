@@ -4,7 +4,7 @@
  * (helper_can_read) and needs the helper's own two-step sign-in.
  */
 import type { HouseholdData } from './household-data'
-import { getsSupport, hasChildren, isWidowed, showsAgreements, showsFormerPartnerItems } from './kids'
+import { getsSupport, hasChildren, hasFormerPartner, showsAgreements, showsFormerPartnerItems } from './kids'
 
 export const SECTIONS = [
   ['support', 'Support payments', 'Expected and received payments, and anything unpaid'],
@@ -17,7 +17,7 @@ export const SECTIONS = [
 /** The sections worth offering her: none about support, agreements or child costs she can't have. Ones already shared always show. */
 export function sectionsFor(d: HouseholdData, picked: readonly string[] = []) {
   return SECTIONS.filter(([k]) =>
-    picked.includes(k) || (k === 'support' ? getsSupport(d) || !isWidowed(d) : k === 'arrangements' ? showsAgreements(d) : k === 'child_costs' ? d.childCosts.length > 0 || (hasChildren(d) && !isWidowed(d)) : true),
+    picked.includes(k) || (k === 'support' ? getsSupport(d) || hasFormerPartner(d) : k === 'arrangements' ? showsAgreements(d) : k === 'child_costs' ? d.childCosts.length > 0 || (hasChildren(d) && hasFormerPartner(d)) : true),
   ).map(([k, label, sub]) => [k, label, k === 'accounts' && !showsFormerPartnerItems(d) ? 'Accounts and debts: yours and joint' : sub] as const)
 }
 export type Section = (typeof SECTIONS)[number][0]

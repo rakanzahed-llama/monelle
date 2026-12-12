@@ -24,6 +24,8 @@ export interface Category {
   monthlyLimit: number
   /** Fixed bills only. */
   dueDay?: number | null
+  /** False while the due day is only a guess from setup (rule 16). */
+  dayChecked?: boolean
   owner: Owner
   /** Display only. Never used in sums (rule 10). */
   splitPct?: number | null
@@ -37,7 +39,16 @@ export interface IncomeSource {
   owner: Owner
   payDay?: number
   isSupport?: boolean
+  /** How often it arrives. Left out: monthly. Support is always monthly (rule 12). */
+  payEvery?: PayEvery
+  /** Weekly or every two weeks: what arrives each time, and one of the pay days to count from. */
+  payAmount?: number | null
+  nextPayOn?: IsoDate | null
+  /** False while the day is only a guess from setup (rule 16). */
+  dayChecked?: boolean
 }
+
+export type PayEvery = 'monthly' | 'two_weeks' | 'weekly'
 
 export interface Account {
   id: string
@@ -705,6 +716,21 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000)
 }
 
+/** The monthly amount for pay that arrives weekly (52 a year) or every two weeks (26 a year). */
+export function monthlyFromPay(amount: number, every: PayEvery): number {
+  return every === 'monthly' ? roundMoney(amount) : fromCents(Math.round((toCents(amount) * (every === 'weekly' ? 52 : 26)) / 12))
+}
+
+/**
+ * What arrives from this source on a date, or 0. Weekly and two-weekly pay counts from
+ * a pay day she gave; until she gives one, the monthly amount lands on its monthly day.
+ */
+export function payOn(i: IncomeSource, date: IsoDate): number {
+  const step = i.payEvery === 'weekly' ? 7 : i.payEvery === 'two_weeks' ? 14 : 0
+  if (step && i.nextPayOn && i.payAmount) return daysBetween(i.nextPayOn, date) % step === 0 ? i.payAmount : 0
+  return (i.payDay ?? 1) === parseIso(date).d ? i.amount : 0
+}
+
 export interface UpcomingItem {
   kind: 'bill' | 'incoming'
   id: string
@@ -713,6 +739,8 @@ export interface UpcomingItem {
   date: IsoDate
   daysAway: number
   owner: Owner
+  /** False while the day is only a guess from setup. */
+  dayChecked: boolean
 }
 
 /** Fixed bills and incoming support payments due within `withinDays` of today, soonest first. */
@@ -721,12 +749,12 @@ export function upcoming(h: Pick<Household, 'categories' | 'income'>, today: Iso
   for (const c of h.categories) {
     if (c.bucket !== 'fixed' || !c.dueDay || c.monthlyLimit <= 0) continue
     const date = nextOnDay(c.dueDay, today)
-    items.push({ kind: 'bill', id: c.id, name: c.name, amount: c.monthlyLimit, date, daysAway: daysBetween(today, date), owner: c.owner })
+    items.push({ kind: 'bill', id: c.id, name: c.name, amount: c.monthlyLimit, date, daysAway: daysBetween(today, date), owner: c.owner, dayChecked: c.dayChecked !== false })
   }
   for (const i of h.income) {
     if (!i.isSupport || i.amount <= 0) continue
     const date = nextOnDay(i.payDay ?? 1, today)
-    items.push({ kind: 'incoming', id: i.id, name: i.name, amount: i.amount, date, daysAway: daysBetween(today, date), owner: i.owner })
+    items.push({ kind: 'incoming', id: i.id, name: i.name, amount: i.amount, date, daysAway: daysBetween(today, date), owner: i.owner, dayChecked: i.dayChecked !== false })
   }
   return items.filter((x) => x.daysAway <= withinDays).sort((a, b) => a.daysAway - b.daysAway || a.name.localeCompare(b.name))
 }
@@ -1122,7 +1150,10 @@ export function lookAhead(h: Pick<Household, 'income' | 'categories' | 'goals' |
   const events: LookAheadEvent[] = []
   for (let d = today; d <= end; d = addDays(d, 1)) {
     const day = parseIso(d).d
-    for (const i of h.income) if (i.amount > 0 && (i.payDay ?? 1) === day) events.push({ date: d, kind: i.isSupport ? 'support' : 'income', name: i.name, amount: i.amount })
+    for (const i of h.income) {
+      const amount = payOn(i, d)
+      if (amount > 0) events.push({ date: d, kind: i.isSupport ? 'support' : 'income', name: i.name, amount })
+    }
     for (const c of h.categories) if (c.bucket === 'fixed' && c.monthlyLimit > 0 && (c.dueDay ?? 1) === day) events.push({ date: d, kind: 'bill', name: c.name, amount: -c.monthlyLimit })
     if (day === 1 && d !== today && p.savings > 0) events.push({ date: d, kind: 'saving', name: 'Savings', amount: -p.savings })
   }
@@ -1230,6 +1261,17 @@ export function spendableBalance(accounts: readonly Account[]): number {
   )
 }
 
+/**
+ * When nothing is coming in: the whole months of bills, groceries and transport that
+ * her own checking and savings would cover. Null when she has some income or no costs.
+ */
+export function noIncomeCover(h: Pick<Household, 'income' | 'categories' | 'goals' | 'accounts'>): { money: number; months: number } | null {
+  const p = plan(h)
+  if (p.income > 0 || p.essentials <= 0) return null
+  const money = Math.max(0, sumBy(h.accounts.filter((a) => a.owner === 'mine' && (a.type === 'checking' || a.type === 'savings')), (a) => a.balance))
+  return { money, months: Math.floor(toCents(money) / toCents(p.essentials)) }
+}
+
 // ---------------------------------------------------------------- what if (free)
 
 export interface WhatIfChanges {
@@ -1264,8 +1306,9 @@ export function applyWhatIf(h: Household, c: WhatIfChanges): Household {
   let income = [...h.income]
   if (c.supportStops) income = income.filter((i) => !i.isSupport)
   if (c.ownIncome != null) {
+    const payDay = income.find((i) => !i.isSupport)?.payDay ?? 1
     income = income.filter((i) => i.isSupport)
-    if (c.ownIncome > 0) income.push({ id: 'whatif-income', name: 'Income (what if)', amount: roundMoney(c.ownIncome), owner: 'mine', payDay: 1 })
+    if (c.ownIncome > 0) income.push({ id: 'whatif-income', name: 'Income (what if)', amount: roundMoney(c.ownIncome), owner: 'mine', payDay })
   }
   let categories = h.categories.map((cat) => (c.billChange && cat.id === c.billChange.categoryId ? { ...cat, monthlyLimit: Math.max(0, roundMoney(c.billChange.amount)) } : cat))
   if (c.newMonthlyCost && c.newMonthlyCost > 0) categories = [...categories, { id: 'whatif-cost', name: 'New cost (what if)', bucket: 'fixed', monthlyLimit: roundMoney(c.newMonthlyCost), dueDay: 1, owner: 'mine' }]

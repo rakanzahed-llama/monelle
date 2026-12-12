@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { hasChildren } from '~/lib/kids'
+import { hasChildren, hasFormerPartner } from '~/lib/kids'
+import { DAY_OPTIONS, dayValue, readDay } from '~/lib/days'
+import { CheckDays } from '~/components/CheckDays'
 import { Link, createFileRoute, useLocation } from '@tanstack/react-router'
 import { useSheets, type FormValues } from '~/components/Sheets'
 import { Icon } from '~/components/Icon'
@@ -12,7 +14,7 @@ import { formatMoney as fmt } from '~/lib/format'
 import { HELP } from '~/lib/field-help'
 import { monthName, ordinal, shortDate } from '~/lib/dates'
 import { useChange, type Row as DbRow } from '~/lib/household'
-import { KIDS_COSTS_NAME, OTHER_COSTS } from '~/lib/onboarding'
+import { KIDS_COSTS_NAME, OTHER_COSTS, SUPPORT_PAID_NAME } from '~/lib/onboarding'
 
 export const Route = createFileRoute('/_app/budget')({
   head: () => ({ meta: [{ title: 'My month · Monelle' }] }),
@@ -25,7 +27,6 @@ const NOUN: Record<Bucket, string> = { fixed: 'bill', variable: 'grocery or tran
 const KIDS_COSTS: [string, Bucket][] = [
   ['Childcare', 'fixed'],
   [KIDS_COSTS_NAME, 'variable'],
-  ['Child support I pay', 'fixed'],
 ]
 /** Other common costs she may not have in her plan yet. */
 const MORE_COSTS: [string, Bucket][] = [
@@ -33,7 +34,6 @@ const MORE_COSTS: [string, Bucket][] = [
   ['Streaming and apps', 'fixed'],
   ['Fun and hobbies', 'flexible'],
 ]
-const dayN = (v: number) => Math.min(28, Math.max(1, Math.round(v) || 1))
 
 function Budget() {
   const { view, error } = useMoney()
@@ -52,7 +52,9 @@ function Budget() {
   const names = new Set(data.categories.map((c) => c.name.toLowerCase()))
   const hasKids = hasChildren(data)
   const kidsToAdd = hasKids ? KIDS_COSTS.filter(([label]) => !names.has(label.toLowerCase())) : []
-  const moreToAdd = MORE_COSTS.filter(([label]) => !names.has(label.toLowerCase()))
+  // "Child support I pay" is the name setup used before.
+  const paysSupport = names.has(SUPPORT_PAID_NAME.toLowerCase()) || names.has('child support i pay')
+  const moreToAdd = [...MORE_COSTS, ...(hasFormerPartner(data) && !paysSupport ? [[SUPPORT_PAID_NAME, 'fixed'] as [string, Bucket]] : [])].filter(([label]) => !names.has(label.toLowerCase()))
 
 
   function edit(c: Cat | null, bucket: Bucket, preset?: string) {
@@ -63,7 +65,7 @@ function Budget() {
     // Changing a budget: the amount comes first. Adding one: the name first.
     const fields = [
       ...(auto ? [name] : c ? [limit, name] : [name, limit]),
-      ...(b === 'fixed' ? [{ key: 'due', label: 'Due on day (1–28)', type: 'number' as const, value: c?.due_day ?? 1, info: HELP.dueDay }] : []),
+      ...(b === 'fixed' ? [{ key: 'due', label: 'Which day is it due?', type: 'select' as const, value: dayValue(c?.due_day, !!c && c.day_checked !== false), options: DAY_OPTIONS, info: HELP.dueDay }] : []),
     ]
     openForm({
       title: c ? (b === 'fixed' || auto ? `Edit ${c.name}` : `Budget for ${c.name}`) : `Add a ${NOUN[b]}`,
@@ -80,7 +82,11 @@ function Budget() {
         if (!name) return 'Add a name.'
         const patch: Partial<Cat> = { name }
         if (!auto) patch.monthly_limit = Math.max(0, roundMoney(Number(v.limit)))
-        if (b === 'fixed') patch.due_day = dayN(Number(v.due))
+        if (b === 'fixed') {
+          const day = readDay(v.due)
+          patch.due_day = day ?? c?.due_day ?? 1
+          patch.day_checked = day !== null
+        }
         if (c) change([{ kind: 'update', list: 'categories', id: c.id, patch }], { message: b !== 'fixed' && !auto && patch.monthly_limit !== c.monthly_limit ? `${name} budget set to ${fmt(patch.monthly_limit ?? 0)}` : 'Saved' })
         else {
           const order = Math.max(0, ...data.categories.filter((x) => x.bucket === b).map((x) => x.sort_order)) + 1
@@ -124,7 +130,7 @@ function Budget() {
                   {c.name} {c.owner !== 'mine' && <OwnerPill owner={c.owner} />}
                 </span>
                 {b === 'fixed' ? (
-                  <Pill tone={paid ? 'ok' : 'warn'}>{paid ? 'Paid' : `Due ${ordinal(c.due_day ?? 1)}`}</Pill>
+                  <Pill tone={paid ? 'ok' : 'warn'}>{paid ? 'Paid' : c.day_checked === false ? 'Day not checked' : `Due ${ordinal(c.due_day ?? 1)}`}</Pill>
                 ) : (
                   <Pill tone={st === 'ahead' ? 'warn' : st}>{st === 'ok' ? 'On track' : st === 'ahead' ? 'Going fast' : 'Over'}</Pill>
                 )}
@@ -136,7 +142,9 @@ function Budget() {
                     ? `${fmt(c.monthly_limit)} a month, your ${c.split_pct}% share of ${fmt(fullBillAmount(c.monthly_limit, c.split_pct))}`
                     : auto
                       ? `${fmt(c.monthly_limit)} a month. Updates from the minimums on your debts.`
-                      : `${fmt(c.monthly_limit)} a month, due on the ${ordinal(c.due_day ?? 1)}`
+                      : c.day_checked === false
+                        ? `${fmt(c.monthly_limit)} a month`
+                        : `${fmt(c.monthly_limit)} a month, due on the ${ordinal(c.due_day ?? 1)}`
                   : (
                       <>
                         {fmt(sp)} spent of your <b className="font-semibold text-ink">{fmt(c.monthly_limit)}</b> budget · {(cs2?.left ?? 0) < 0 ? `${fmt(-(cs2?.left ?? 0))} over` : `${fmt(cs2?.left ?? c.monthly_limit)} left`}
@@ -163,7 +171,9 @@ function Budget() {
   const month = spendStatus(s).month
   const allowance = Math.max(0, p.flexibleAllowance)
   const paceLine =
-    p.flexibleAllowance < 0
+    p.income === 0
+      ? 'Spending money shows here once you add money coming in, on What’s mine.'
+      : p.flexibleAllowance < 0
       ? 'Your plan needs a change before there’s any spending money.'
       : month === 'over'
         ? `You’ve spent ${fmt(s.flexibleSpent)} of ${fmt(allowance)}. What happened is just below.`
@@ -243,10 +253,20 @@ function Budget() {
 
         <WhatHappened view={view} />
 
-        {shortfallWarning(p) && (
+        <CheckDays data={data} where="budget" />
+
+        {p.income === 0 ? (
+          <Alert tone="ok">
+            <p>
+              A month of bills, groceries and transport comes to <b>{fmt(p.essentials)}</b>. When money starts coming in, open What’s mine and tap Add income.
+            </p>
+          </Alert>
+        ) : (
+          shortfallWarning(p) && (
           <Alert tone="over">
             <p>{planShortfallMessage(shortfallWarning(p)!, fmt)}</p>
           </Alert>
+          )
         )}
         {gap > 0 && p.flexibleAllowance >= 0 && (
           <Alert>

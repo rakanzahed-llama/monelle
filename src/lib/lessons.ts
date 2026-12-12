@@ -539,16 +539,16 @@ export const ALL_LESSONS: Lesson[] = LESSON_GROUPS.flatMap((g) => g.lessons)
 
 /** Lessons only for people with children. */
 const KIDS_ONLY = new Set(['splitting-child-costs-fairly'])
-/** Lessons about separating from someone. Left out when she is widowed. */
+/** Lessons about separating from someone. Left out when there is no former partner. */
 const SEPARATING = new Set(['mine-joint-and-theirs', 'handling-joint-debt', 'joint-accounts-during-separation', 'splitting-child-costs-fairly', 'talking-to-a-lawyer-or-legal-aid'])
 
 /** The lesson groups for her: only lessons that fit her life. Every lesson still opens by link. */
 export function lessonGroupsFor(her: FitsHer): LessonGroup[] {
   const fits = (slug: string) =>
-    (her.kids || !KIDS_ONLY.has(slug)) && (!her.widowed || !SEPARATING.has(slug)) && (slug !== 'tracking-support-payments' || !her.widowed || her.support)
+    (her.kids || !KIDS_ONLY.has(slug)) && (her.partner || !SEPARATING.has(slug)) && (slug !== 'tracking-support-payments' || her.partner || her.support)
   return LESSON_GROUPS.map((g) => ({
     ...g,
-    group: her.widowed && g.group === 'Separation paperwork' ? 'Paperwork' : g.group,
+    group: !her.partner && g.group === 'Separation paperwork' ? 'Paperwork' : g.group,
     lessons: g.lessons.filter((l) => fits(l.slug)),
   })).filter((g) => g.lessons.length > 0)
 }

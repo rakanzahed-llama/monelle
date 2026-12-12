@@ -49,7 +49,7 @@ export function Arrangements({ data, today }: { data: HouseholdData; today: IsoD
     const link = x?.category_id ? `cat:${x.category_id}` : x?.debt_id ? `debt:${x.debt_id}` : 'none'
     openForm({
       title: x ? 'Edit agreement' : preset ? `Who pays for ${preset.toLowerCase()}?` : 'Add an agreement',
-      sub: 'A temporary agreement about who pays what, for example until your divorce or separation is final. Linking it to a bill lets Monelle tell you if a payment doesn’t show.',
+      sub: `${data.profile.situation === 'divorced' ? 'What you agreed about who pays what.' : 'A temporary agreement about who pays what, for example until your divorce or separation is final.'} Linking it to a bill lets Monelle tell you if a payment doesn’t show.`,
       fields: [
         { key: 'title', label: 'What is it?', value: x?.title ?? preset, placeholder: 'e.g. Former partner pays the mortgage', maxLength: 80 },
         { key: 'payer', label: 'Who pays', type: 'select', value: x?.payer ?? (preset ? 'split' : 'former_partner'), options: PAYERS, info: HELP.arrangementPayer },

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Icon } from '~/components/Icon'
-import { KIND_ACCOUNT, KIND_SHORT, bigSumView, nextBigSumStep } from '~/lib/big-sum'
+import { hasFormerPartner } from '~/lib/kids'
+import { bigSumExamples, KIND_ACCOUNT, KIND_SHORT, bigSumView, nextBigSumStep } from '~/lib/big-sum'
 import { addDays, type IsoDate } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import type { HouseholdData } from '~/lib/household'
@@ -27,7 +28,7 @@ export function BigSumCard({ data, today, where }: { data: HouseholdData; today:
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold">I received a big sum</span>
-          <span className="block text-sm text-soft">A settlement, insurance or an inheritance. Get steps for what to do with it, in a safe order.</span>
+          <span className="block text-sm text-soft">{bigSumExamples(hasFormerPartner(data))}. Get steps for what to do with it, in a safe order.</span>
         </span>
         <Icon name="chevron" size={16} strokeWidth={2} />
       </Link>

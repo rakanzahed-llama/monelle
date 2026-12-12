@@ -4,7 +4,7 @@ import { useSheets } from '~/components/Sheets'
 import { Icon, type IconName } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Bar, Card, Disclaimer, Pill, Stack, btn } from '~/components/ui'
-import { daysBetween, planShortfallMessage, shortfallWarning, spendStatus, sumMoney, upcoming, weekEnd } from '~/lib/finance'
+import { daysBetween, noIncomeCover, planShortfallMessage, shortfallWarning, spendStatus, sumMoney, upcoming, weekEnd } from '~/lib/finance'
 import { spendHeadline, spendWords } from '~/lib/spend-words'
 import { WhatHappened } from '~/components/WhatHappened'
 import { SupportCard } from '~/components/SupportCard'
@@ -16,6 +16,8 @@ import { SteadyScreen } from '~/components/SteadyScreen'
 import { goalsSummary } from '~/lib/goals'
 import { STEP_TODO, pathFor } from '~/lib/path'
 import { showCheckinCard, weekView } from '~/lib/week'
+import { CheckDays } from '~/components/CheckDays'
+import { NoIncomeHome } from '~/components/NoIncome'
 import { BigSumCard } from '~/components/BigSumCard'
 
 export const Route = createFileRoute('/_app/home')({
@@ -105,11 +107,12 @@ function Home() {
         </span>
       </Note>,
     )
-  const nextBill = upcoming(h, today, 14).find((b) => b.kind === 'bill')
+  const noIncome = p.income === 0
+  const nextBill = upcoming(h, today, 14).find((b) => b.kind === 'bill' && b.dayChecked)
   if (nextBill)
     notes.push(
       <Note key="bill" icon="month">
-        {nextBill.name} of {fmt(nextBill.amount)} is due {daysBetween(today, nextBill.date) <= 1 ? inDays(nextBill.daysAway).toLowerCase() : `on ${shortDate(nextBill.date)}`}. It’s already set aside in your plan.
+        {nextBill.name} of {fmt(nextBill.amount)} is due {daysBetween(today, nextBill.date) <= 1 ? inDays(nextBill.daysAway).toLowerCase() : `on ${shortDate(nextBill.date)}`}. {noIncome ? '' : 'It’s already set aside in your plan.'}
       </Note>,
     )
 
@@ -126,10 +129,12 @@ function Home() {
             {greeting}
             {name ? `, ${name}` : ''}
           </p>
-          <h1 className="mt-0.5">{shortfall ? 'Let’s get your plan working.' : spendHeadline(st)}</h1>
+          <h1 className="mt-0.5">{noIncome ? 'One step at a time.' : shortfall ? 'Let’s get your plan working.' : spendHeadline(st)}</h1>
         </div>
 
-        {shortfall && (
+        {noIncome && <NoIncomeHome plan={p} covered={noIncomeCover(h)} />}
+
+        {shortfall && !noIncome && (
           <Alert
             tone="over"
             actions={
@@ -142,6 +147,7 @@ function Home() {
           </Alert>
         )}
 
+        {!noIncome && (
         <Card className="rounded-[28px] px-[22px]" data-testid="spend-card">
           <div className="flex items-start justify-between gap-3">
             <p className="text-[17px] text-soft" data-testid="spend-label">
@@ -184,14 +190,17 @@ function Home() {
             See my month
           </Link>
         </Card>
+        )}
 
-        {(st.month === 'over' || st.month === 'spent') && <WhatHappened view={view} compact />}
+        {!noIncome && (st.month === 'over' || st.month === 'spent') && <WhatHappened view={view} compact />}
 
         <SupportCard data={data} today={today} />
 
         <CheckinCard view={view} />
 
         <BigSumCard data={view.data} today={view.today} where="home" />
+
+        <CheckDays data={data} where="home" />
 
         <ProgressCard view={view} done={checklist.loaded ? checklist.done : null} />
 

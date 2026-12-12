@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { isWidowed } from '~/lib/kids'
+import { hasFormerPartner } from '~/lib/kids'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useToast } from '~/components/Toast'
@@ -194,7 +194,7 @@ function InviteForm({ onCreated, onCancel }: { onCreated: (link: string) => void
   }
 
   return (
-    <SectionsForm title="Invite a helper" initial={household.data && isWidowed(household.data) ? [] : ['support', 'arrangements']} submitLabel={busy ? 'One moment…' : 'Create invite link'} onCancel={onCancel} onSubmit={(s) => void create(s)}>
+    <SectionsForm title="Invite a helper" initial={household.data && !hasFormerPartner(household.data) ? [] : ['support', 'arrangements']} submitLabel={busy ? 'One moment…' : 'Create invite link'} onCancel={onCancel} onSubmit={(s) => void create(s)}>
       <p className="mt-1.5 text-sm text-soft">You’ll get a private link to send them yourself. It works once, for 7 days.</p>
       <div className="mt-3">
         <Field label="Who is it?" htmlFor="helper-label" hint="Only you see this name.">

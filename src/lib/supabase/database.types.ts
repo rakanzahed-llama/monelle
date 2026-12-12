@@ -173,14 +173,14 @@ isOneToOne: false
                   ]
                 },"budget_categories": {
                   Row: {
-                    "archived": boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at": string,"due_day": number | null,"id": string,"monthly_limit": number,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"sort_order": number,"split_pct": number | null,"system_key": string | null,"user_id": string
+                    "archived": boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at": string,"day_checked": boolean,"due_day": number | null,"id": string,"monthly_limit": number,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"sort_order": number,"split_pct": number | null,"system_key": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at"?: string,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
+                    "archived"?: boolean,"bucket": Database["public"]['Enums']["bucket"],"created_at"?: string,"day_checked"?: boolean,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "archived"?: boolean,"bucket"?: Database["public"]['Enums']["bucket"],"created_at"?: string,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
+                    "archived"?: boolean,"bucket"?: Database["public"]['Enums']["bucket"],"created_at"?: string,"day_checked"?: boolean,"due_day"?: number | null,"id"?: string,"monthly_limit"?: number,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"sort_order"?: number,"split_pct"?: number | null,"system_key"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -323,14 +323,14 @@ isOneToOne: false
                   ]
                 },"income_sources": {
                   Row: {
-                    "amount": number,"created_at": string,"frequency": string,"id": string,"is_support": boolean,"name": string,"owner": Database["public"]['Enums']["owner_tag"],"pay_day": number,"support_since": string | null,"user_id": string
+                    "amount": number,"created_at": string,"day_checked": boolean,"frequency": string,"id": string,"is_support": boolean,"name": string,"next_pay_on": string | null,"owner": Database["public"]['Enums']["owner_tag"],"pay_amount": number | null,"pay_day": number,"support_since": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name": string,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_day"?: number,"support_since"?: string | null,"user_id"?: string
+                    "amount": number,"created_at"?: string,"day_checked"?: boolean,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name": string,"next_pay_on"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_amount"?: number | null,"pay_day"?: number,"support_since"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name"?: string,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_day"?: number,"support_since"?: string | null,"user_id"?: string
+                    "amount"?: number,"created_at"?: string,"day_checked"?: boolean,"frequency"?: string,"id"?: string,"is_support"?: boolean,"name"?: string,"next_pay_on"?: string | null,"owner"?: Database["public"]['Enums']["owner_tag"],"pay_amount"?: number | null,"pay_day"?: number,"support_since"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "auto_include_known_vendors": boolean,"checkin_week": string | null,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"has_children": boolean | null,"involvement": string | null,"no_debts": boolean,"notify_arrangements": boolean,"notify_bills": boolean,"notify_checkin": boolean,"notify_review": boolean,"notify_support": boolean,"onboarded_at": string | null,"shares_child_costs": boolean,"situation": string | null,"steady_seen_at": string | null,"user_id": string
+                    "auto_include_known_vendors": boolean,"checkin_week": string | null,"child_cost_share_pct": number,"created_at": string,"discreet_mode": boolean,"first_name": string,"has_children": boolean | null,"has_former_partner": boolean | null,"involvement": string | null,"no_debts": boolean,"notify_arrangements": boolean,"notify_bills": boolean,"notify_checkin": boolean,"notify_review": boolean,"notify_support": boolean,"onboarded_at": string | null,"shares_child_costs": boolean,"situation": string | null,"steady_seen_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_include_known_vendors"?: boolean,"checkin_week"?: string | null,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"has_children"?: boolean | null,"involvement"?: string | null,"no_debts"?: boolean,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_checkin"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"steady_seen_at"?: string | null,"user_id"?: string
+                    "auto_include_known_vendors"?: boolean,"checkin_week"?: string | null,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"has_children"?: boolean | null,"has_former_partner"?: boolean | null,"involvement"?: string | null,"no_debts"?: boolean,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_checkin"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"steady_seen_at"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "auto_include_known_vendors"?: boolean,"checkin_week"?: string | null,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"has_children"?: boolean | null,"involvement"?: string | null,"no_debts"?: boolean,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_checkin"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"steady_seen_at"?: string | null,"user_id"?: string
+                    "auto_include_known_vendors"?: boolean,"checkin_week"?: string | null,"child_cost_share_pct"?: number,"created_at"?: string,"discreet_mode"?: boolean,"first_name"?: string,"has_children"?: boolean | null,"has_former_partner"?: boolean | null,"involvement"?: string | null,"no_debts"?: boolean,"notify_arrangements"?: boolean,"notify_bills"?: boolean,"notify_checkin"?: boolean,"notify_review"?: boolean,"notify_support"?: boolean,"onboarded_at"?: string | null,"shares_child_costs"?: boolean,"situation"?: string | null,"steady_seen_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     

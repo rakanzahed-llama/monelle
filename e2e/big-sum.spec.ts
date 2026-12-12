@@ -24,8 +24,8 @@ async function openBigSum(page: Page, mobile: boolean) {
   const nav = page.getByRole('navigation', { name: 'Main' })
   if (mobile) {
     await nav.getByRole('link', { name: /^More/ }).click()
-    await page.getByTestId('more').getByRole('link', { name: 'A big sum (settlement, insurance)' }).click()
-  } else await nav.getByRole('link', { name: 'A big sum (settlement, insurance)' }).click()
+    await page.getByTestId('more').getByRole('link', { name: 'A big sum of money' }).click()
+  } else await nav.getByRole('link', { name: 'A big sum of money' }).click()
   await expect(page).toHaveURL(/\/big-sum/)
 }
 
