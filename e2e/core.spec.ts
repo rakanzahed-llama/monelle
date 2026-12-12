@@ -263,6 +263,8 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/home$/)
+  // Wait for Home itself: leaving while it's still opening can send the test back to it.
+  await expect(page.getByTestId('home-greeting')).toBeVisible()
 }
 
 /** Opens a page and waits until the app has loaded, so typing isn't lost. */

@@ -4,7 +4,7 @@
  * Server only, with the service role: called by the /api/cron/alerts job, never by a user.
  */
 import { buildAlert, type AlertInput } from './ops-alert'
-import { serverEnv } from './server-env.server'
+import { LOCAL_RELEASE, serverEnv } from './server-env.server'
 import { getServiceSupabase } from './supabase/service.server'
 
 const PAGE = 1000
@@ -28,8 +28,9 @@ export async function runDailyAlert(now = new Date()): Promise<AlertRun> {
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()
   const monthStart = `${now.toISOString().slice(0, 7)}-01T00:00:00Z`
 
+  // Errors from tests and local runs are in the log too, but only the live site's are worth an email.
   const [errors, aiDay, aiMonth] = await Promise.all([
-    all<{ source: string; route: string | null }>((a, b) => db.from('error_reports').select('source, route').gte('created_at', dayAgo).order('id').range(a, b)),
+    all<{ source: string; route: string | null }>((a, b) => db.from('error_reports').select('source, route').gte('created_at', dayAgo).or(`release.is.null,release.neq.${LOCAL_RELEASE}`).order('id').range(a, b)),
     all<{ status: string; cost_usd: number }>((a, b) => db.from('ai_usage').select('status, cost_usd').gte('created_at', dayAgo).order('id').range(a, b)),
     all<{ cost_usd: number }>((a, b) => db.from('ai_usage').select('cost_usd').gte('created_at', monthStart).order('id').range(a, b)),
   ])

@@ -81,7 +81,7 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
   - Plus only gates adding new things; when it ends she keeps seeing, downloading and deleting what she made, Never gate safety features or her core picture.
 - Trusted helpers (`0009_plus.sql`, free since `0010_free_helpers.sql`): read-only, by section, via `helper_can_read(owner, section)` select policies; helpers need aal2. Because of these policies, any query for her own data must filter `.eq('user_id', her id)`, never rely on RLS alone. A new user table that should be shareable needs its own "helper reads" policy.
 - Documents live in the private `documents` storage bucket under `<user id>/`. "Delete my data" deletes her files before deleting the user (storage isn't cascaded).
-- Push reminders: at most one a day, wording only from `notifications.ts`, chosen by `pickReminder` in `src/lib/reminders.ts`, sent by the `/api/cron/reminders` job (Vercel Cron, `CRON_SECRET`). Deploy steps: `docs/DEPLOY.md`.
+- Push reminders: at most one a day, wording only from `notifications.ts`, chosen by `pickReminder` in `src/lib/reminders.ts`, sent by the `/api/cron/reminders` job (Vercel Cron, `CRON_SECRET`), only from the live site (`isHosted()`): tests and local runs share the real database and must never reach real people. Apple refuses some `topic` lengths (`push.test.ts`). Deploy steps: `docs/DEPLOY.md`.
 - Every screen with advice carries "General information, not financial or legal advice" where relevant.
 
 ## Voice and design

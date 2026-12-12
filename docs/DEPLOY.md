@@ -116,7 +116,9 @@ Your Supabase database is in Tokyo (`ap-northeast-1`), and `vite.config.ts` alre
 `vite.config.ts` asks Vercel to call two jobs once a day:
 
 - `/api/cron/reminders` at 14:00 UTC (6pm in Dubai, 9am in New York): the phone reminders.
-- `/api/cron/alerts` at 06:00 UTC: the alert email to you (step 11).
+- `/api/cron/alerts` at 06:00 UTC: the alert email to you (step 11). It leaves out errors from tests and from your own computer.
+
+Reminders are only sent from the live site on Vercel. If you move Monelle to another host, change `isHosted()` in `src/lib/server-env.server.ts` or no reminders will go out.
 
 After deploying, **Settings → Cron Jobs** should list both. Vercel sends your `CRON_SECRET` with each run; anyone else gets “Unauthorized”. Each runs once a day, which the Hobby plan allows.
 

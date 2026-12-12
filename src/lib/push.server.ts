@@ -10,6 +10,12 @@ export interface StoredSubscription {
   auth: string
 }
 
+/**
+ * Replaces an older reminder still waiting on the device, so they never pile up. Apple reads this as
+ * base64, so some lengths are refused ("BadWebPushTopic"): 13 letters was, 16 is fine. Tested in push.test.ts.
+ */
+export const REMINDER_TOPIC = 'monelle-reminder'
+
 export type PushOutcome = 'sent' | 'gone' | 'failed'
 
 /** Push is set up when the server has its keys. */
@@ -33,21 +39,30 @@ export async function sendReminder(sub: StoredSubscription, kind: NotificationKi
       vapidDetails: { subject: env.VAPID_SUBJECT, publicKey: env.VITE_VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY },
       TTL: 12 * 3600,
       urgency: 'normal',
-      // Replaces an older reminder still waiting on the device, so they never pile up.
-      topic: 'mona-reminder',
+      topic: REMINDER_TOPIC,
     })
     return 'sent'
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode
     if (status === 404 || status === 410) return 'gone'
-    // Only the push service's host and status code: never her subscription or wording.
+    // Only the push service's host, status code and its one-word reason: never her subscription or wording.
     let host = 'unknown'
     try {
       host = new URL(sub.endpoint).host
     } catch {
       /* not a URL */
     }
-    await logServerError('push', new Error(`Push to ${host} failed with status ${status ?? 'none'}`))
+    await logServerError('push', new Error(`Push to ${host} failed with status ${status ?? 'none'}${pushReason((e as { body?: unknown }).body)}`))
     return 'failed'
+  }
+}
+
+/** Apple answers {"reason":"BadWebPushTopic"}. Anything that isn't a single plain word is left out. */
+export function pushReason(body: unknown): string {
+  try {
+    const reason = (JSON.parse(String(body)) as { reason?: unknown } | null)?.reason
+    return typeof reason === 'string' && /^[A-Za-z]{1,40}$/.test(reason) ? ` (${reason})` : ''
+  } catch {
+    return ''
   }
 }

@@ -27,8 +27,6 @@ const ServerEnv = z.object({
     .transform((v) => (v && process.env.VERCEL && /^https:\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/.test(v) ? undefined : v)),
   /** Vercel sends it with each scheduled run; the reminders job refuses requests without it. */
   CRON_SECRET: z.string().min(16).optional(),
-  /** Short commit id, set by Vercel, recorded with error reports. */
-  VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   /** Monthly Ask Monelle spend per user, in US dollars: free, and with Monelle Plus. */
   MONA_AI_MONTHLY_CAP_USD: z.coerce.number().positive().default(1.5),
   MONA_PLUS_MONTHLY_CAP_USD: z.coerce.number().positive().default(4),
@@ -51,6 +49,20 @@ const ServerEnv = z.object({
   ALERT_AI_MONTHLY_USD: unset(z.coerce.number().positive().default(100)).catch(100),
 })
 export type ServerEnv = z.infer<typeof ServerEnv>
+
+/**
+ * True on the live site (Vercel), false on a computer. Tests and local runs use the real database,
+ * so anything that reaches other people (the daily reminders) must check this first.
+ */
+export function isHosted(): boolean {
+  return !!(process.env.VERCEL || process.env.VERCEL_GIT_COMMIT_SHA)
+}
+
+/** Recorded with each error: the commit on the live site, 'local' on a computer (left out of the alert email). */
+export const LOCAL_RELEASE = 'local'
+export function releaseName(): string {
+  return isHosted() ? (process.env.VERCEL_GIT_COMMIT_SHA || 'hosted').slice(0, 12) : LOCAL_RELEASE
+}
 
 let cached: ServerEnv | null = null
 

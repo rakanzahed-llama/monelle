@@ -1,5 +1,5 @@
 import { scrub, scrubRoute } from './scrub'
-import { serverEnv } from './server-env.server'
+import { releaseName } from './server-env.server'
 import { getServiceSupabase } from './supabase/service.server'
 
 /** Per signed-in user, and for everyone signed out together, per hour. */
@@ -33,7 +33,7 @@ export async function logError(r: ErrorReport, userId: string | null): Promise<v
       message: scrub(r.message || 'Unknown error', 500),
       stack: r.stack ? scrub(r.stack, 4000) : null,
       route: r.route ? scrubRoute(r.route) : null,
-      release: (serverEnv().VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 12),
+      release: releaseName(),
       user_agent: r.userAgent ? r.userAgent.slice(0, 300) : null,
     })
   } catch {

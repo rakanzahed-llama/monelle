@@ -6,8 +6,9 @@ const PORT = 3100
 export default defineConfig({
   testDir: './e2e',
   // Signed-in tests load her data from the real Supabase project over the internet. With the whole
-  // suite running at once that can take longer than the default 5 seconds, so allow 10.
-  expect: { timeout: 10_000 },
+  // suite running at once that can take longer than the default 5 seconds, so allow 15:
+  // Monelle asks again after 10 seconds without an answer (src/lib/time-limit.ts), and that try needs time too.
+  expect: { timeout: 15_000 },
   // A failed test keeps a full recording (screens, clicks, network) to replay with
   // `npx playwright show-trace test-results/<test>/trace.zip`, so a one-off failure can still be explained.
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },

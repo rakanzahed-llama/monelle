@@ -86,7 +86,7 @@ test.describe('public pages, headers and the app manifest', () => {
     expect((await request.get('/api/cron/reminders', { headers: { Authorization: 'Bearer wrong-secret-wrong-secret' } })).status()).toBe(401)
     const ok = await request.get('/api/cron/reminders', { headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` } })
     expect(ok.status()).toBe(200)
-    expect(await ok.json()).toMatchObject({ sent: expect.any(Number), failed: 0 })
+    expect(await ok.json()).toMatchObject({ sent: 0, failed: 0, skipped: expect.any(Number) }) // never sends from a computer
   })
 })
 

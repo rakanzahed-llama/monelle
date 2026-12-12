@@ -2,6 +2,7 @@ import { fetchHousehold } from './household-data'
 import { logServerError } from './errors.server'
 import { sendReminder, type StoredSubscription } from './push.server'
 import { pickReminder, prefsFrom } from './reminders'
+import { isHosted } from './server-env.server'
 import { getServiceSupabase } from './supabase/service.server'
 
 export interface ReminderRun {
@@ -9,6 +10,8 @@ export interface ReminderRun {
   sent: number
   removed: number
   failed: number
+  /** Not sent because this isn't the live site. */
+  skipped: number
 }
 
 const ERROR_REPORT_DAYS = 90
@@ -20,7 +23,7 @@ const ERROR_REPORT_DAYS = 90
  */
 export async function runDailyReminders(today: string): Promise<ReminderRun> {
   const db = getServiceSupabase()
-  const run: ReminderRun = { users: 0, sent: 0, removed: 0, failed: 0 }
+  const run: ReminderRun = { users: 0, sent: 0, removed: 0, failed: 0, skipped: 0 }
 
   await db
     .from('error_reports')
@@ -41,6 +44,11 @@ export async function runDailyReminders(today: string): Promise<ReminderRun> {
       const kind = pickReminder(d, today, prefsFrom(d.profile))
       if (!kind) continue
       run.users++
+      // Tests and local runs see real people's devices: work out the reminder, but never send it.
+      if (!isHosted()) {
+        run.skipped += devices.length
+        continue
+      }
       for (const device of devices) {
         const outcome = await sendReminder(device, kind, d.profile.discreet_mode)
         if (outcome === 'sent') {
