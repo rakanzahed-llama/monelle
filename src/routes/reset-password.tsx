@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { AuthShell, Password, btnCls, inputCls } from '~/components/AuthForm'
+import { PasswordField } from '~/components/PasswordField'
 import { LoadingText } from '~/components/PageLoading'
 import { getSessionUser } from '~/lib/auth.functions'
 import { getBrowserSupabase } from '~/lib/supabase/client'
@@ -69,14 +70,8 @@ function ResetPassword() {
   return (
     <AuthShell title="Choose a new password" sub="Use at least 10 characters. A short sentence you’ll remember works well.">
       <form onSubmit={(e) => void onSubmit(e)} noValidate>
-        <label className="mb-3.5 grid gap-1.5">
-          <span className="text-base font-semibold">New password</span>
-          <input className={inputCls} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" autoFocus />
-        </label>
-        <label className="mb-3.5 grid gap-1.5">
-          <span className="text-base font-semibold">Type it again</span>
-          <input className={inputCls} type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" />
-        </label>
+        <PasswordField label="New password" what="new password" value={password} onChange={setPassword} autoComplete="new-password" autoFocus inputClass={inputCls} />
+        <PasswordField label="Type it again" what="the one you typed again" value={again} onChange={setAgain} autoComplete="new-password" inputClass={inputCls} />
         {error && (
           <p role="alert" className="mb-3.5 rounded-[12px] bg-rose-bg px-3.5 py-2.5 text-sm text-rose">
             {error}

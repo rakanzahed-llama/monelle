@@ -60,7 +60,7 @@ test.describe('sign in and sign out', () => {
   test('quick exit signs her out on this device, so going back to Monelle needs her password', async ({ page }) => {
     await go(page, '/login')
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(password)
+    await page.getByLabel(/^Password/).fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).not.toHaveURL(/\/login$/)
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
@@ -77,7 +77,7 @@ test.describe('sign in and sign out', () => {
   test('wrong password shows a gentle message', async ({ page }) => {
     await go(page, '/login')
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill('not-the-password')
+    await page.getByLabel(/^Password/).fill('not-the-password')
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('alert')).toContainText('don’t match')
   })
@@ -85,7 +85,7 @@ test.describe('sign in and sign out', () => {
   test('signs in, then sign-out clears everything', async ({ page }) => {
     await go(page, '/login')
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(password)
+    await page.getByLabel(/^Password/).fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
     // She hasn't set up her plan yet, so she starts onboarding.
     await expect(page).toHaveURL(/\/onboarding$/)

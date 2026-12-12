@@ -81,14 +81,21 @@ test.describe('choosing a new password', () => {
     // The reset link signs her in; here she signs in the usual way, then opens the page.
     await go(page, '/login')
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(oldPassword)
+    await page.getByLabel(/^Password/).fill(oldPassword)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).not.toHaveURL(/\/login$/)
     await go(page, '/reset-password')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a new password')
 
-    await page.getByLabel('New password').fill(newPassword)
+    await page.getByLabel(/^New password/).fill(newPassword)
     await page.getByLabel('Type it again').fill(`${newPassword}x`)
+    // Each box has its own eye button.
+    await page.getByRole('button', { name: 'Show new password' }).click()
+    await expect(page.getByLabel(/^New password/)).toHaveAttribute('type', 'text')
+    await expect(page.getByLabel('Type it again')).toHaveAttribute('type', 'password')
+    await page.getByRole('button', { name: 'Show the one you typed again' }).click()
+    await expect(page.getByLabel('Type it again')).toHaveAttribute('type', 'text')
+    if (process.env.MONA_SHOTS) await page.screenshot({ path: `${process.env.MONA_SHOTS}/${test.info().project.name}-password-4-reset.png` })
     await page.getByRole('button', { name: 'Save my new password' }).click()
     await expect(page.getByRole('alert')).toHaveText('The two passwords don’t match. Please type them again.')
 

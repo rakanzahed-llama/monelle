@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
 import { Logo } from '~/components/Logo'
+import { PasswordField } from '~/components/PasswordField'
 import { LoadingText } from '~/components/PageLoading'
 import { leaveDemo } from '~/lib/demo'
 import { nextPath, type NextPlace } from '~/lib/next'
@@ -147,16 +148,15 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
         <Field label="Email" hint={mode === 'signup' ? 'Use an email only you can open. We’ll send a link there to confirm it.' : undefined} hintId="hint-email">
           <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" aria-describedby={mode === 'signup' ? 'hint-email' : undefined} />
         </Field>
-        <Field label="Password" hint={mode === 'signup' ? 'At least 10 characters. Choose a new one that nobody else knows.' : undefined} hintId="hint-password">
-          <input
-            aria-describedby={mode === 'signup' ? 'hint-password' : undefined}
-            className={inputCls}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-          />
-        </Field>
+        <PasswordField
+          label="Password"
+          hint={mode === 'signup' ? 'At least 10 characters. Choose a new one that nobody else knows.' : undefined}
+          hintId="hint-password"
+          value={password}
+          onChange={setPassword}
+          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+          inputClass={inputCls}
+        />
         {mode === 'login' && (
           <p className="-mt-1.5 mb-3.5 text-right">
             <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-[15px] font-semibold">

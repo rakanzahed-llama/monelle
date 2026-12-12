@@ -35,7 +35,7 @@ test('with no signal, signing in says so plainly', async ({ page, context }) => 
   await page.locator('html[data-ready]').waitFor({ state: 'attached' })
   await context.setOffline(true)
   await page.getByLabel('Email').fill('someone@example.com')
-  await page.getByLabel('Password').fill('a-long-password-123')
+  await page.getByLabel(/^Password/).fill('a-long-password-123')
   await page.getByRole('button', { name: 'Sign in' }).click()
   // A clear message on screen, not a spinner that never ends.
   // It's the connection, so it must not say her password is wrong.

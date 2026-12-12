@@ -34,7 +34,7 @@ test.describe('when requests get stuck', () => {
     await page.goto('/login')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(password)
+    await page.getByLabel(/^Password/).fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 })
   }
@@ -46,7 +46,7 @@ test.describe('when requests get stuck', () => {
     await page.goto('/login')
     await page.locator('html[data-ready]').waitFor({ state: 'attached' })
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(password)
+    await page.getByLabel(/^Password/).fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('button', { name: 'Still trying…' })).toBeVisible()
     await expect(page.getByRole('alert')).toContainText('We couldn’t reach Monelle just now.', { timeout: 30_000 })

@@ -68,7 +68,7 @@ async function signIn(page: Page, p: Person, path = '/login') {
   await page.goto(path)
   await ready(page)
   await page.getByLabel('Email').fill(p.email)
-  await page.getByLabel('Password').fill(p.password)
+  await page.getByLabel(/^Password/).fill(p.password)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
@@ -206,7 +206,7 @@ test.describe('Monelle Plus with real accounts', () => {
     await expect(helperPage).toHaveURL(/\/helper$/) // the token is taken out of the address bar
     await helperPage.getByRole('link', { name: 'I have an account' }).click()
     await helperPage.getByLabel('Email').fill(helper!.email)
-    await helperPage.getByLabel('Password').fill(helper!.password)
+    await helperPage.getByLabel(/^Password/).fill(helper!.password)
     await helperPage.getByRole('button', { name: 'Sign in' }).click()
     await expect(helperPage).toHaveURL(/\/helper$/)
     // Two-step sign-in first.

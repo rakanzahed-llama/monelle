@@ -40,7 +40,7 @@ test.describe('onboarding and core pages', () => {
     const p = info.project.name
     await go(page, '/login')
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(password)
+    await page.getByLabel(/^Password/).fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/onboarding$/)
 
@@ -260,7 +260,7 @@ test.describe('onboarding and core pages', () => {
 async function signIn(page: Page, email: string, password: string) {
   await go(page, '/login')
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
+  await page.getByLabel(/^Password/).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/home$/)
   // Wait for Home itself: leaving while it's still opening can send the test back to it.
