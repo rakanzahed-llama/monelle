@@ -3,6 +3,7 @@ import { Link, createFileRoute, redirect, useRouter } from '@tanstack/react-rout
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Card, Field, btn, inputCls, parseAmount } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
+import { withTimeLimit } from '~/lib/time-limit'
 import { formatMoney as fmt } from '~/lib/format'
 import { duration } from '~/lib/dates'
 import { previewPlan, Answers, type AnswersInput, type BillKey, type OnboardingPreview } from '~/lib/onboarding'
@@ -16,7 +17,7 @@ import { listShares } from '~/lib/shared-data'
 
 export const Route = createFileRoute('/onboarding')({
   beforeLoad: async () => {
-    const user = await getSessionUser()
+    const user = await withTimeLimit(getSessionUser())
     if (!user) throw redirect({ to: '/login', replace: true })
     if (user.needsCode) throw redirect({ to: '/verify', replace: true })
     if (user.onboarded) throw redirect({ to: '/home', replace: true })

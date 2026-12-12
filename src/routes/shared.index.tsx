@@ -1,8 +1,10 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
+import { LoadFailed, LoadingText } from '~/components/PageLoading'
 import { AuthShell } from '~/components/AuthForm'
 import { btn } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
+import { withTimeLimit } from '~/lib/time-limit'
 import { sectionLabel } from '~/lib/helpers'
 import { listShares } from '~/lib/shared-data'
 import { getBrowserSupabase } from '~/lib/supabase/client'
@@ -10,7 +12,7 @@ import { getBrowserSupabase } from '~/lib/supabase/client'
 /** Everyone who has shared parts of their Monelle with this helper. */
 export const Route = createFileRoute('/shared/')({
   beforeLoad: async () => {
-    const viewer = await getSessionUser()
+    const viewer = await withTimeLimit(getSessionUser())
     if (!viewer) throw redirect({ to: '/login', search: { next: 'shared' }, replace: true })
     if (viewer.needsCode) throw redirect({ to: '/verify', search: { next: 'shared' }, replace: true })
     return { viewer }
@@ -25,7 +27,13 @@ function SharedList() {
   return (
     <AuthShell title="Shared with me" sub="People who chose to let you see parts of their Monelle. You can look, but not change anything.">
       {shares.isLoading ? (
-        <p className="text-soft">Loading…</p>
+        <p className="text-soft">
+          <LoadingText />
+        </p>
+      ) : shares.isLoadingError ? (
+        <div className="text-soft">
+          <LoadFailed what="what’s shared with you" />
+        </div>
       ) : shares.data?.length ? (
         <ul className="m-0 list-none p-0">
           {shares.data.map((s) => (

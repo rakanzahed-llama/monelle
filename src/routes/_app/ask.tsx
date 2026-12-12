@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import { supportLabel } from '~/lib/kids'
 import { Link, createFileRoute, useLocation, useRouter } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { LoadFailed, LoadingText } from '~/components/PageLoading'
 import { renderMarkdown } from '~/components/Markdown'
 import { Disclaimer, Panel, Sheet, btn, linkBtn } from '~/components/ui'
 import { todayIso } from '~/lib/dates'
@@ -283,7 +284,7 @@ function AskMona() {
         />
       </Sheet>
       <div className="flex min-h-[120px] flex-col gap-3" aria-live="polite" aria-busy={busy}>
-        {!t && <p className="text-soft">{saved.isError ? 'We couldn’t load your conversation. Please refresh.' : 'Loading…'}</p>}
+        {!t && <div className="text-soft">{saved.isError ? <LoadFailed what="your conversation" /> : <LoadingText />}</div>}
         {t && <Bubble role="assistant">{greeting}</Bubble>}
         {items.map((item, i) => (
           <Fragment key={i}>
@@ -395,8 +396,16 @@ function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string 
     <>
       <h2>Past conversations</h2>
       <p className="mt-1 mb-3 text-sm text-soft">Open one to read it or carry on where you left off.</p>
-      {list.isPending && <p className="py-3 text-soft">Loading…</p>}
-      {list.isError && <p className="py-3 text-soft">We couldn’t load your conversations. Please try again.</p>}
+      {list.isPending && (
+        <p className="py-3 text-soft">
+          <LoadingText />
+        </p>
+      )}
+      {list.isLoadingError && (
+        <div className="py-3 text-soft">
+          <LoadFailed what="your conversations" />
+        </div>
+      )}
       {list.data?.length === 0 && <p className="py-3 text-soft">No conversations yet. Ask Monelle something to start one.</p>}
       <ul className="m-0 list-none p-0">
         {list.data?.map((c) => (

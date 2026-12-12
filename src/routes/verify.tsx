@@ -3,11 +3,15 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { AuthShell } from '~/components/AuthForm'
+import { LoadingText } from '~/components/PageLoading'
 import { btn, inputCls } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
 import { Next, nextPath } from '~/lib/next'
 import { signOut } from '~/lib/sign-out'
 import { getBrowserSupabase } from '~/lib/supabase/client'
+import { noAnswer, withTimeLimit } from '~/lib/time-limit'
+
+const NO_ANSWER = 'We couldn’t reach Monelle just now. Check that you’re connected to the internet, then type the newest code and tap Continue.'
 
 const Code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from the code app on your phone.')
 
@@ -15,7 +19,7 @@ const Code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from the code a
 export const Route = createFileRoute('/verify')({
   validateSearch: Next,
   beforeLoad: async ({ search }) => {
-    const user = await getSessionUser()
+    const user = await withTimeLimit(getSessionUser())
     if (!user) throw redirect({ to: '/login', search: { next: search.next }, replace: true })
     if (!user.needsCode) throw redirect({ to: nextPath(search.next), replace: true })
   },
@@ -42,13 +46,13 @@ function Verify() {
     const totp = factors.data?.totp.find((f) => f.status === 'verified')
     if (!totp) {
       setBusy(false)
-      return setError('We couldn’t check your code app. Please sign in again.')
+      return setError(noAnswer(factors.error) ? NO_ANSWER : 'We couldn’t check your code app. Please sign in again.')
     }
     const { error: err } = await db.auth.mfa.challengeAndVerify({ factorId: totp.id, code: parsed.data })
     if (err) {
       setBusy(false)
       setCode('')
-      return setError(err.status === 429 ? 'Too many tries. Please wait a minute and try again.' : 'That code didn’t work. Codes change every 30 seconds, so try the newest one.')
+      return setError(noAnswer(err) ? NO_ANSWER : err.status === 429 ? 'Too many tries. Please wait a minute and try again.' : 'That code didn’t work. Codes change every 30 seconds, so try the newest one.')
     }
     // A full page load, so the server sees the upgraded session.
     window.location.replace(nextPath(next))
@@ -76,7 +80,7 @@ function Verify() {
           </p>
         )}
         <button className={btn('solid', 'md', 'mt-4 w-full')} disabled={busy}>
-          {busy ? 'Checking…' : 'Continue'}
+          {busy ? <LoadingText then="Still trying…">Checking…</LoadingText> : 'Continue'}
         </button>
       </form>
       <div className="mt-4 flex flex-wrap justify-between gap-2">

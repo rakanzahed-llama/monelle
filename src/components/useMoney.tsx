@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { emergencyFund, monthSpending, position, type Household } from '~/lib/finance'
 import { todayIso } from '~/lib/dates'
 import { toHousehold, useHousehold, type HouseholdData } from '~/lib/household'
-import { Card } from './ui'
+
+export { PageLoading } from './PageLoading'
 
 export interface MoneyView {
   data: HouseholdData
@@ -23,12 +24,4 @@ export function useMoney(): { view: MoneyView | null; error: boolean } {
     return { data: q.data, h, today, spending: monthSpending(h, today), position: position(h), ef: emergencyFund(h) }
   }, [q.data])
   return { view, error: q.isError }
-}
-
-export function PageLoading({ error }: { error?: boolean }) {
-  return (
-    <Card aria-busy={!error}>
-      <p className="text-soft">{error ? 'We couldn’t load your numbers. Please check your connection and refresh.' : 'Loading your numbers…'}</p>
-    </Card>
-  )
 }

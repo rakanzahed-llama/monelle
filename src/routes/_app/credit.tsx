@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { LoadFailed } from '~/components/PageLoading'
 import { PageLoading } from '~/components/useMoney'
 import { useChecklist } from '~/components/useChecklist'
 import { Icon } from '~/components/Icon'
@@ -26,7 +27,7 @@ function Credit() {
       <Stack>
         {error && (
           <Alert>
-            <p>We couldn’t load your progress. Please refresh.</p>
+            <LoadFailed what="your progress" />
           </Alert>
         )}
         <div>

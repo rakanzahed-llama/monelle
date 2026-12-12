@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
+import { LoadFailed, LoadingText } from '~/components/PageLoading'
 import { SharedSections } from '~/components/shared/SharedSections'
 import { Card, Disclaimer, Pill, Sheet, btn } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
+import { withTimeLimit } from '~/lib/time-limit'
 import { todayIso } from '~/lib/dates'
 import { sectionLabel } from '~/lib/helpers'
 import { fetchShared, listShares } from '~/lib/shared-data'
@@ -12,7 +14,7 @@ import { getBrowserSupabase } from '~/lib/supabase/client'
 /** Read-only view of what one person shared with this helper. */
 export const Route = createFileRoute('/shared/$ownerId')({
   beforeLoad: async () => {
-    const viewer = await getSessionUser()
+    const viewer = await withTimeLimit(getSessionUser())
     if (!viewer) throw redirect({ to: '/login', search: { next: 'shared' }, replace: true })
     if (viewer.needsCode) throw redirect({ to: '/verify', search: { next: 'shared' }, replace: true })
     return { viewer }
@@ -54,10 +56,12 @@ function SharedOwner() {
         ← Shared with me
       </Link>
       {q.isLoading ? (
-        <p className="mt-6 text-soft">Loading…</p>
-      ) : q.isError ? (
-        <Card className="mt-6">
-          <p className="text-soft">We couldn’t load this right now. Please refresh.</p>
+        <p className="mt-6 text-soft">
+          <LoadingText />
+        </p>
+      ) : q.isLoadingError ? (
+        <Card className="mt-6 text-soft">
+          <LoadFailed what="this" />
         </Card>
       ) : !q.data ? (
         <Card className="mt-6">

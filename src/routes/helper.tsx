@@ -6,6 +6,7 @@ import { AuthShell } from '~/components/AuthForm'
 import { TwoStep } from '~/components/profile/TwoStep'
 import { btn } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
+import { withTimeLimit } from '~/lib/time-limit'
 import { INVITE_TOKEN_KEY, tokenFromHash } from '~/lib/helpers'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
@@ -15,7 +16,7 @@ import { getBrowserSupabase } from '~/lib/supabase/client'
  * link, so it never reaches the server until the helper accepts.
  */
 export const Route = createFileRoute('/helper')({
-  beforeLoad: async () => ({ viewer: await getSessionUser() }),
+  beforeLoad: async () => ({ viewer: await withTimeLimit(getSessionUser()) }),
   head: () => ({ meta: [{ title: 'You’ve been invited · Monelle' }] }),
   component: HelperInvite,
 })

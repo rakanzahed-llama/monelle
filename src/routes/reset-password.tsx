@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { AuthShell, Password, btnCls, inputCls } from '~/components/AuthForm'
+import { LoadingText } from '~/components/PageLoading'
 import { getSessionUser } from '~/lib/auth.functions'
 import { getBrowserSupabase } from '~/lib/supabase/client'
+import { noAnswer, withTimeLimit } from '~/lib/time-limit'
 
 /** Choosing a new password, after opening the link from "Forgot your password". */
 export const Route = createFileRoute('/reset-password')({
   beforeLoad: async () => {
-    const user = await getSessionUser()
+    const user = await withTimeLimit(getSessionUser())
     if (!user) throw redirect({ to: '/forgot-password', search: { error: 'link' }, replace: true })
     // With two-step sign-in on, her code comes first: the password can't change until then.
     if (user.needsCode) throw redirect({ to: '/verify', search: { next: 'reset' }, replace: true })
@@ -21,6 +23,8 @@ function ResetPassword() {
   const [again, setAgain] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // An earlier try got no answer, so her new password may already be saved.
+  const [unsure, setUnsure] = useState(false)
   const [done, setDone] = useState(false)
 
   async function onSubmit(e: FormEvent) {
@@ -32,8 +36,12 @@ function ResetPassword() {
     setBusy(true)
     const db = getBrowserSupabase()
     const { error: err } = await db.auth.updateUser({ password: parsed.data })
-    if (err) {
+    if (err && !(unsure && err.code === 'same_password')) {
       setBusy(false)
+      if (noAnswer(err)) {
+        setUnsure(true)
+        return setError('We couldn’t reach Monelle, so we don’t know if your new password was saved. Check that you’re connected to the internet, then tap Save my new password again.')
+      }
       if (err.code === 'same_password') return setError('That’s the password you already have. Please choose a different one.')
       if (err.code === 'weak_password') return setError('That password is too easy to guess. Please choose a longer one, or add some numbers or symbols.')
       if (err.status === 429) return setError('Too many tries in a short time. Please wait a few minutes and try again.')
@@ -75,7 +83,7 @@ function ResetPassword() {
           </p>
         )}
         <button className={btnCls} disabled={busy}>
-          {busy ? 'One moment…' : 'Save my new password'}
+          {busy ? <LoadingText then="Still trying…">One moment…</LoadingText> : 'Save my new password'}
         </button>
       </form>
     </AuthShell>

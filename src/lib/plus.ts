@@ -14,6 +14,8 @@ export interface PlusStatus {
   /** When it ends, if active. */
   until: string | null
   loaded: boolean
+  /** It couldn't be checked (bad connection). */
+  failed: boolean
 }
 
 export const plusKey = (userId: string) => ['plus', userId] as const
@@ -32,8 +34,8 @@ export function usePlus(): PlusStatus {
     },
   })
   // The example household shows what Plus looks like.
-  if (demo) return { active: true, until: null, loaded: true }
-  return { active: !!q.data, until: q.data ?? null, loaded: q.isSuccess }
+  if (demo) return { active: true, until: null, loaded: true, failed: false }
+  return { active: !!q.data, until: q.data ?? null, loaded: q.data !== undefined, failed: q.isLoadingError }
 }
 
 /** Prices shown on the Monelle Plus section (payment isn't built yet; codes still work). */

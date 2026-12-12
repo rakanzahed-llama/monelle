@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import { LoadFailed, LoadingText } from '~/components/PageLoading'
 import { Icon } from '~/components/Icon'
 import { PlusNote } from '~/components/PlusGate'
 import { useSheets } from '~/components/Sheets'
@@ -64,12 +65,12 @@ function Documents() {
         </Card>
       </>
     )
-  if (!view || !plus.loaded) return <PageLoading error={error} />
+  if (!view || !plus.loaded) return <PageLoading error={error || plus.failed} />
   return (
     <>
       {head}
       <Stack>
-        <DocList docs={docs.data ?? []} loading={docs.isLoading} failed={docs.isError} data={view.data} />
+        <DocList docs={docs.data ?? []} loading={docs.isLoading} failed={docs.isLoadingError} data={view.data} />
         {plus.active ? <Upload data={view.data} /> : <PlusNote feature="Adding documents" />}
         <p className="text-center text-[13px] text-soft">Only you can see them, unless you share them with a trusted helper. Files never go into your chats. Deleting your account deletes them too.</p>
       </Stack>
@@ -228,10 +229,16 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
   return (
     <section data-testid="documents" aria-label="Your documents" className="grid gap-3">
       <h2 className="sr-only">Your documents</h2>
-      {failed && <p className="text-sm text-amber">We couldn’t load your documents. Please refresh.</p>}
+      
       <ul className="m-0 list-none rounded-[26px] bg-card px-[18px] py-1 shadow-card [&>li+li]:border-t [&>li+li]:border-line">
-        {loading ? (
-          <li className="py-3.5 text-soft">Loading…</li>
+        {failed ? (
+          <li className="py-3.5 text-soft">
+            <LoadFailed what="your documents" />
+          </li>
+        ) : loading ? (
+          <li className="py-3.5 text-soft">
+            <LoadingText />
+          </li>
         ) : docs.length ? (
           docs.map((d) => (
             <li key={d.id} className="flex gap-3 py-3">

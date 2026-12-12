@@ -2,9 +2,11 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
 import { Logo } from '~/components/Logo'
+import { LoadingText } from '~/components/PageLoading'
 import { leaveDemo } from '~/lib/demo'
 import { nextPath, type NextPlace } from '~/lib/next'
 import { getBrowserSupabase } from '~/lib/supabase/client'
+import { noAnswer } from '~/lib/time-limit'
 
 export const Email = z.email('Please enter a valid email address.')
 export const Password = z.string().min(10, 'Please use at least 10 characters.').max(72, 'Please use 72 characters or fewer.')
@@ -95,16 +97,23 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
             },
           })
         : await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password })
-    setBusy(false)
     if (err) {
+      setBusy(false)
       // Keep the message general so it doesn't reveal whether an account exists.
       if (err.status === 429) setError('Too many tries in a short time. Please wait a few minutes and try again.')
+      else if (noAnswer(err))
+        setError(
+          mode === 'login'
+            ? 'We couldn’t reach Monelle just now. Check that you’re connected to the internet, then tap Sign in again.'
+            : 'We couldn’t reach Monelle just now. If you get an email from us, open it and tap the link inside. If not, check that you’re connected to the internet, then tap Create account again.',
+        )
       // Supabase only says "not confirmed" once the password is right.
       else if (mode === 'login' && err.code === 'email_not_confirmed') setError('Please confirm your email first. Open the email from Monelle and tap the link inside, then sign in here.')
       else setError(mode === 'login' ? 'That email and password don’t match. Check for a typo, or tap Forgot your password? to choose a new one.' : signupError(err.message))
       return
     }
     if (!data.session) {
+      setBusy(false)
       setNotice(
         `We’ve sent an email to ${parsed.data.email}. Open it and tap the link inside to finish. It can take a minute, so check your spam folder too. ${next ? 'After that, open the invite link again.' : 'You can close this page.'}`,
       )
@@ -113,6 +122,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
     leaveDemo() // her own account replaces the example household
     await router.invalidate()
     await router.navigate({ to: nextPath(next), replace: true })
+    setBusy(false)
   }
 
   async function google() {
@@ -165,7 +175,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
           </p>
         )}
         <button className={btnCls} disabled={busy}>
-          {busy ? 'One moment…' : mode === 'signup' ? 'Create account' : 'Sign in'}
+          {busy ? <LoadingText then="Still trying…">One moment…</LoadingText> : mode === 'signup' ? 'Create account' : 'Sign in'}
         </button>
       </form>
       <div className="my-4 flex items-center gap-3 text-sm text-soft">

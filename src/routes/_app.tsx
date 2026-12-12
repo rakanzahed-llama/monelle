@@ -8,12 +8,13 @@ import { PlusBadge, btn, linkBtn } from '~/components/ui'
 import { getViewer } from '~/lib/auth.functions'
 import { leaveDemo, resetDemo } from '~/lib/demo'
 import { appName, isDiscreetCookie, setDiscreetCookie } from '~/lib/discreet'
+import { withTimeLimit } from '~/lib/time-limit'
 import { debtMinimumOps, useChange, useHousehold, useIsDemo } from '~/lib/household'
 
 /** Everything inside the signed-in app. The user is checked on the server before each page. */
 export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
-    const user = await getViewer()
+    const user = await withTimeLimit(getViewer())
     if (!user) throw redirect({ to: '/login', replace: true })
     if (user.needsCode) throw redirect({ to: '/verify', replace: true })
     if (!user.onboarded) throw redirect({ to: '/onboarding', replace: true })

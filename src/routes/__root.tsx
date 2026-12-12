@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { useEffect, type ReactNode } from 'react'
-import { HeadContent, Outlet, Scripts, createRootRouteWithContext, useRouterState, type ErrorComponentProps } from '@tanstack/react-router'
+import { HeadContent, Outlet, Scripts, createRootRouteWithContext, useRouter, useRouterState, type ErrorComponentProps } from '@tanstack/react-router'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AppLock } from '~/components/AppLock'
 import { QuickExit, quickExitScript } from '~/components/QuickExit'
@@ -8,6 +8,7 @@ import { btn } from '~/components/ui'
 import { lockScript } from '~/lib/app-lock'
 import { installErrorReporting, report } from '~/lib/report-client'
 import { anonymousPage, pageRoute } from '~/lib/speed'
+import { pageStarted, startGuardScript } from '~/lib/start-guard'
 import { APP_ICON, discreetScript } from '~/lib/discreet'
 import type { RouterContext } from '~/router'
 import appCss from '~/styles/app.css?url'
@@ -31,8 +32,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { rel: 'apple-touch-icon', href: '/icons/monelle-180.png' },
       { rel: 'manifest', href: '/manifest.webmanifest' },
     ],
-    // Run before the first paint: quick exit, the app lock cover and discreet mode.
-    scripts: [{ children: quickExitScript }, { children: lockScript }, { children: discreetScript }],
+    // Run before the first paint: quick exit, the app lock cover, discreet mode, and a reload if the page can't start.
+    scripts: [{ children: quickExitScript }, { children: lockScript }, { children: discreetScript }, { children: startGuardScript }],
   }),
   shellComponent: RootDocument,
   component: () => <Outlet />,
@@ -41,6 +42,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 /** Shown if a page fails. The error goes to the private, scrubbed error log. */
 function AppError({ error, reset }: ErrorComponentProps) {
+  const router = useRouter()
   useEffect(() => report(error), [error])
   return (
     <main className="grid min-h-[70vh] place-items-center px-4">
@@ -48,7 +50,7 @@ function AppError({ error, reset }: ErrorComponentProps) {
         <h1 className="text-[30px]">Something went wrong</h1>
         <p className="mt-3 text-soft">That’s on us, not you. Your information is safe. Please try again, or go back to Home.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button type="button" className={btn('solid')} onClick={() => reset()}>
+          <button type="button" className={btn('solid')} onClick={() => void router.invalidate().finally(reset)}>
             Try again
           </button>
           <a href="/home" className={btn('ghost')}>
@@ -63,9 +65,7 @@ function AppError({ error, reset }: ErrorComponentProps) {
 function RootDocument({ children }: { children: ReactNode }) {
   const route = pageRoute(useRouterState({ select: (s) => s.matches.at(-1)?.routeId }))
   // Marks the page as ready to use once the app has loaded (end-to-end tests wait for it).
-  useEffect(() => {
-    document.documentElement.dataset.ready = 'true'
-  }, [])
+  useEffect(() => pageStarted(), [])
   useEffect(() => installErrorReporting(), [])
   // Lets Monelle be installed and show reminders. The worker caches nothing.
   useEffect(() => {

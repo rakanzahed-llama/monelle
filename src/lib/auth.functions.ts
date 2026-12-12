@@ -25,6 +25,8 @@ export const getSessionUser = createServerFn({ method: 'GET' }).handler(async ()
   const needsCode = await needsSecondStep(db, data.claims.aal)
   // Until the code is entered, the database returns none of her data (two-step policy).
   const profile = needsCode ? null : await db.from('profiles').select('onboarded_at').eq('user_id', sub).maybeSingle()
+  // Not being able to check isn't the same as not set up: never send her back through setup for it.
+  if (profile?.error) throw new Error('Could not check her profile')
   return { id: sub, email: typeof email === 'string' ? email : null, onboarded: !!profile?.data?.onboarded_at, demo: false, needsCode }
 })
 

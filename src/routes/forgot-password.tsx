@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { AuthShell, Email, btnCls, inputCls } from '~/components/AuthForm'
+import { LoadingText } from '~/components/PageLoading'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 const Search = z.object({ error: z.enum(['link']).optional().catch(undefined) })
@@ -31,7 +32,7 @@ function ForgotPassword() {
     })
     setBusy(false)
     if (err?.status === 429) return setError('Too many tries in a short time. Please wait a few minutes and try again.')
-    if (err) return setError('We couldn’t send the link just now. Please check your internet connection and try again.')
+    if (err) return setError('We couldn’t send the link just now. Check that you’re connected to the internet, then tap Send me a link again.')
     // Supabase answers the same whether or not the account exists, so this page never reveals it.
     setSent(true)
   }
@@ -69,7 +70,7 @@ function ForgotPassword() {
           </p>
         )}
         <button className={btnCls} disabled={busy}>
-          {busy ? 'One moment…' : 'Send me a link'}
+          {busy ? <LoadingText then="Still trying…">One moment…</LoadingText> : 'Send me a link'}
         </button>
       </form>
       <p className="mt-5 text-center text-[15px] text-soft">

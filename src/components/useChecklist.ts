@@ -53,5 +53,5 @@ export function useChecklist() {
     toggle.mutate({ task, done, before })
   }
 
-  return { done: new Set(query.data ?? []), loaded: query.isSuccess, error: query.isError, toggle: set }
+  return { done: new Set(query.data ?? []), loaded: query.data !== undefined, error: query.isLoadingError, toggle: set }
 }

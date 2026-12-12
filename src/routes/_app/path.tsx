@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { LoadFailed } from '~/components/PageLoading'
 import { BigSumCard } from '~/components/BigSumCard'
 import { useChecklist } from '~/components/useChecklist'
 import { PageLoading, useMoney } from '~/components/useMoney'
@@ -93,7 +94,7 @@ function Path() {
           )}
           {listError && (
             <Alert>
-              <p>We couldn’t load your progress. Please refresh.</p>
+              <LoadFailed what="your progress" />
             </Alert>
           )}
           {/* One group open at a time: the one with her next task. The rest stay folded. */}

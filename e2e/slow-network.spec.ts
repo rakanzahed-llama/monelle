@@ -38,7 +38,8 @@ test('with no signal, signing in says so plainly', async ({ page, context }) => 
   await page.getByLabel('Password').fill('a-long-password-123')
   await page.getByRole('button', { name: 'Sign in' }).click()
   // A clear message on screen, not a spinner that never ends.
-  await expect(page.getByRole('alert')).toBeVisible({ timeout: 15_000 })
+  // It's the connection, so it must not say her password is wrong.
+  await expect(page.getByRole('alert')).toContainText('We couldn’t reach Monelle just now.', { timeout: 15_000 })
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled()
   await context.setOffline(false)
 })

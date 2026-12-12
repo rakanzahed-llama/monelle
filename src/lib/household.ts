@@ -12,6 +12,7 @@ import { useToast } from '~/components/Toast'
 import { getDemoData, setDemoData } from './demo'
 import { minimumDebtPayments } from './finance'
 import { getBrowserSupabase, type Supabase } from './supabase/client'
+import { withTimeLimit } from './time-limit'
 import { TABLE, check, fetchHousehold, householdKey, toHousehold, type HouseholdData, type ListKey, type ListRow, type Row } from './household-data'
 
 export { fetchHousehold, householdKey, toHousehold, type HouseholdData, type ListKey, type Row }
@@ -30,7 +31,7 @@ export function useHousehold() {
   const demo = useIsDemo()
   return useQuery({
     queryKey: householdKey(userId),
-    queryFn: () => (demo ? structuredClone(getDemoData()) : fetchHousehold(getBrowserSupabase(), userId)),
+    queryFn: () => (demo ? structuredClone(getDemoData()) : withTimeLimit(fetchHousehold(getBrowserSupabase(), userId))),
   })
 }
 

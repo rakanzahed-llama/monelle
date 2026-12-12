@@ -1,6 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { turnOffReminders } from '~/lib/push-client'
 import { getBrowserSupabase } from '~/lib/supabase/client'
+import { withTimeLimit } from '~/lib/time-limit'
+
+/** Signing out must never hang on a bad connection: after this, carry on without an answer. */
+const SIGN_OUT_MS = 5_000
 
 /** Remove everything this app keeps in the browser: storage, caches and IndexedDB. */
 export async function wipeBrowserData(): Promise<void> {
@@ -38,12 +42,12 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
   await queryClient.cancelQueries()
   queryClient.clear()
   // Someone else may use this device next: stop her reminders on it.
-  await turnOffReminders(getBrowserSupabase()).catch(() => undefined)
+  await withTimeLimit(turnOffReminders(getBrowserSupabase()), SIGN_OUT_MS).catch(() => undefined)
   // Clear the device first: once the session ends, a page guard may move to sign-in
   // straight away, and nothing of hers should be left at that moment.
   await wipeBrowserData()
   try {
-    await getBrowserSupabase().auth.signOut({ scope: 'local' })
+    await withTimeLimit(getBrowserSupabase().auth.signOut({ scope: 'local' }), SIGN_OUT_MS)
   } catch {
     /* offline: the session cookies are still removed by signOut's local scope */
   }

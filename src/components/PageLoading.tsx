@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Card, btn } from './ui'
+
+/** Asks again for whatever didn't load on this page. */
+export function TryAgain({ className }: { className?: string }) {
+  const qc = useQueryClient()
+  return (
+    <button type="button" className={btn('ghost', 'sm', className)} onClick={() => void qc.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' })}>
+      Try again
+    </button>
+  )
+}
+
+/** "Loading…", then a word about the wait if it's slow. */
+export function LoadingText({ children = 'Loading…', then = 'Still loading. Your connection may be slow.' }: { children?: string; then?: string }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 6_000)
+    return () => clearTimeout(t)
+  }, [])
+  return <span aria-live="polite">{slow ? then : children}</span>
+}
+
+/** Something on the page didn't load: what, and a button to try again. */
+export function LoadFailed({ what }: { what: string }) {
+  return (
+    <div role="alert">
+      <p>We couldn’t load {what}. Check that you’re connected to the internet, then tap Try again.</p>
+      <TryAgain className="mt-3" />
+    </div>
+  )
+}
+
+/** Shown in place of a page until her numbers are here. */
+export function PageLoading({ error }: { error?: boolean }) {
+  return (
+    // Space on top, so the Exit button never covers it.
+    <Card aria-busy={!error} className="mt-12 text-soft md:mt-0">
+      {error ? <LoadFailed what="your numbers" /> : <LoadingText>Loading your numbers…</LoadingText>}
+    </Card>
+  )
+}
