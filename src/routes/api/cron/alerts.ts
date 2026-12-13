@@ -7,8 +7,8 @@ import { serverEnv } from '~/lib/server-env.server'
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
 
 /**
- * Daily at 06:00 UTC (vite.config.ts): emails whoever runs Monelle if there were errors,
- * failed Ask Monelle questions or high AI cost in the last day. Counts only. Needs CRON_SECRET.
+ * Daily at 06:00 UTC (vite.config.ts): emails whoever runs Monelle, only if something
+ * needs them: a real failure, a problem that keeps happening, or high AI cost. Counts only. Needs CRON_SECRET.
  */
 export const Route = createFileRoute('/api/cron/alerts')({
   server: {

@@ -1,3 +1,4 @@
+import { RESTARTED } from './ops-alert'
 import { report } from './report-client'
 
 const KEY = 'mona_restarted'
@@ -38,5 +39,5 @@ export function pageStarted(): void {
   } catch {
     return
   }
-  report(new Error('Page did not start and was reloaded'))
+  report(new Error(RESTARTED))
 }

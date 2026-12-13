@@ -1,10 +1,10 @@
 /**
- * Reads the last day's error reports and Ask Monelle usage, and emails whoever runs Monelle
+ * Reads the last week's error reports and Ask Monelle's cost, and emails whoever runs Monelle
  * through Resend when something needs a look (see ops-alert.ts for what's in it).
  * Server only, with the service role: called by the /api/cron/alerts job, never by a user.
  */
 import { buildAlert, type AlertInput } from './ops-alert'
-import { LOCAL_RELEASE, serverEnv } from './server-env.server'
+import { LOCAL_RELEASE, releaseName, serverEnv } from './server-env.server'
 import { getServiceSupabase } from './supabase/service.server'
 
 const PAGE = 1000
@@ -20,26 +20,34 @@ async function all<T>(query: (from: number, to: number) => PromiseLike<{ data: T
   }
 }
 
+/** `errors` is how many the live site logged in the last 24 hours, whether or not they were worth an email. */
 export type AlertRun = { sent: boolean; configured: boolean; missing?: string[]; errors: number }
 
 export async function runDailyAlert(now = new Date()): Promise<AlertRun> {
   const env = serverEnv()
   const db = getServiceSupabase()
-  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()
+  const ago = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString()
+  const dayAgo = ago(1)
   const monthStart = `${now.toISOString().slice(0, 7)}-01T00:00:00Z`
 
   // Errors from tests and local runs are in the log too, but only the live site's are worth an email.
+  // A week of them, to tell a one-off from something that keeps happening.
   const [errors, aiDay, aiMonth] = await Promise.all([
-    all<{ source: string; route: string | null }>((a, b) => db.from('error_reports').select('source, route').gte('created_at', dayAgo).or(`release.is.null,release.neq.${LOCAL_RELEASE}`).order('id').range(a, b)),
-    all<{ status: string; cost_usd: number }>((a, b) => db.from('ai_usage').select('status, cost_usd').gte('created_at', dayAgo).order('id').range(a, b)),
+    all<{ created_at: string; source: string; route: string | null; message: string; release: string | null }>((a, b) =>
+      db.from('error_reports').select('created_at, source, route, message, release').gte('created_at', ago(7)).or(`release.is.null,release.neq.${LOCAL_RELEASE}`).order('id').range(a, b),
+    ),
+    all<{ cost_usd: number }>((a, b) => db.from('ai_usage').select('cost_usd').gte('created_at', dayAgo).order('id').range(a, b)),
     all<{ cost_usd: number }>((a, b) => db.from('ai_usage').select('cost_usd').gte('created_at', monthStart).order('id').range(a, b)),
   ])
+  const sum = (rows: { cost_usd: number }[]) => rows.reduce((t, r) => t + Number(r.cost_usd), 0)
+  const lastDay = errors.filter((e) => Date.parse(e.created_at) >= Date.parse(dayAgo)).length
 
   const input: AlertInput = {
-    today: now.toISOString().slice(0, 10),
-    errors: errors.map((e) => ({ source: e.source === 'server' ? 'server' : 'client', route: e.route })),
-    aiLastDay: aiDay.map((r) => ({ status: r.status === 'failed' ? 'failed' : r.status === 'done' ? 'done' : 'started', cost: Number(r.cost_usd) })),
-    aiMonthCost: aiMonth.reduce((t, r) => t + Number(r.cost_usd), 0),
+    now,
+    release: releaseName(),
+    errors: errors.map((e) => ({ at: e.created_at, source: e.source === 'server' ? 'server' : 'client', route: e.route, message: e.message, release: e.release })),
+    aiDay: { questions: aiDay.length, cost: sum(aiDay) },
+    aiMonthCost: sum(aiMonth),
     aiDailyLimit: env.ALERT_AI_DAILY_USD,
     aiMonthlyLimit: env.ALERT_AI_MONTHLY_USD,
   }
@@ -48,7 +56,7 @@ export async function runDailyAlert(now = new Date()): Promise<AlertRun> {
   const missing = (['RESEND_API_KEY', 'ALERT_EMAIL_TO', 'ALERT_EMAIL_FROM'] as const).filter((k) => !env[k])
   const configured = missing.length === 0
   if (!configured) console.warn(`Alert email is off: check ${missing.join(', ')} in the host's settings`)
-  if (!email || !configured) return { sent: false, configured, ...(configured ? {} : { missing }), errors: errors.length }
+  if (!email || !configured) return { sent: false, configured, ...(configured ? {} : { missing }), errors: lastDay }
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -60,5 +68,5 @@ export async function runDailyAlert(now = new Date()): Promise<AlertRun> {
     const reason = ((await res.json().catch(() => null)) as { message?: string } | null)?.message ?? ''
     throw new Error(`Resend ${res.status}: ${reason.slice(0, 200)}`)
   }
-  return { sent: true, configured, errors: errors.length }
+  return { sent: true, configured, errors: lastDay }
 }

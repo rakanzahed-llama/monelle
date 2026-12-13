@@ -43,7 +43,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 /** Shown if a page fails. The error goes to the private, scrubbed error log. */
 function AppError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
-  useEffect(() => report(error), [error])
+  useEffect(() => report(error, true), [error])
   return (
     <main className="grid min-h-[70vh] place-items-center px-4">
       <div className="max-w-[420px] text-center">

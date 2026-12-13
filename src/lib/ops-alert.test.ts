@@ -1,37 +1,91 @@
 import { describe, expect, it } from 'vitest'
-import { buildAlert, type AlertInput } from './ops-alert'
+import { CRASHED, RESTARTED, buildAlert, type AlertInput, type LoggedError } from './ops-alert'
+import { TOO_LONG } from './time-limit'
 
-const base: AlertInput = { today: '2026-12-11', errors: [], aiLastDay: [], aiMonthCost: 0, aiDailyLimit: 5, aiMonthlyLimit: 100 }
+const now = new Date('2026-12-13T06:00:00Z')
+const base: AlertInput = { now, release: 'new', errors: [], aiDay: { questions: 0, cost: 0 }, aiMonthCost: 0, aiDailyLimit: 5, aiMonthlyLimit: 100 }
+const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000 - 3_600_000).toISOString()
+const err = (e: Partial<LoggedError> = {}): LoggedError => ({ at: daysAgo(0), source: 'client', route: '/ask', message: 'TypeError: x is undefined', release: 'new', ...e })
+const redraw = (e: Partial<LoggedError> = {}) => err({ message: 'Error: Minified React error #418; visit https://react.dev/errors/418', ...e })
+const push = (e: Partial<LoggedError> = {}) => err({ source: 'server', route: 'push', message: 'Error: Push to web.push.apple.com failed with status 400', ...e })
+const many = (n: number, e: LoggedError) => Array.from({ length: n }, () => e)
+const alert = (errors: LoggedError[], more: Partial<AlertInput> = {}) => buildAlert({ ...base, ...more, errors })
 
-describe('daily alert email', () => {
-  it('sends nothing on a quiet day', () => {
-    expect(buildAlert({ ...base, aiLastDay: [{ status: 'done', cost: 0.02 }], aiMonthCost: 3 })).toBeNull()
+describe('when the alert email is sent', () => {
+  it('not on a quiet day', () => {
+    expect(alert([], { aiDay: { questions: 4, cost: 0.02 }, aiMonthCost: 3 })).toBeNull()
   })
 
-  it('counts errors by page, most first', () => {
-    const a = buildAlert({
-      ...base,
-      errors: [
-        { source: 'server', route: '/api/mona' },
-        { source: 'client', route: '/budget' },
-        { source: 'server', route: '/api/mona' },
-      ],
-    })!
-    expect(a.subject).toBe('Monelle: 3 errors')
-    expect(a.text).toContain('Errors: 3\n  2 × Server · /api/mona\n  1 × Browser · /budget')
+  it('not for small one-off errors', () => {
+    expect(alert([redraw()])).toBeNull()
+    expect(alert([redraw(), err(), err({ message: `Error: ${RESTARTED}` })])).toBeNull()
   })
 
-  it('alerts on failed questions and on AI cost over the limits', () => {
-    const a = buildAlert({ ...base, aiLastDay: [{ status: 'failed', cost: 0 }, { status: 'done', cost: 6 }], aiMonthCost: 120 })!
-    expect(a.subject).toBe('Monelle: 1 failed Ask Monelle, AI cost alert')
-    expect(a.text).toContain('2 questions, 1 failed, $6.00 today, $120.00 this month.')
-    expect(a.text).toContain('over your $5.00 daily alert')
-    expect(a.text).toContain('over your $100.00 monthly alert')
+  it('not when a page could not load on a bad connection, even though she saw an error page', () => {
+    expect(alert([err({ message: `${CRASHED}Error: ${TOO_LONG}` })])).toBeNull()
+    expect(alert([err({ message: `${CRASHED}TypeError: Importing a module script failed.` })])).toBeNull()
   })
 
-  it('never includes anything but counts, pages and totals', () => {
-    const a = buildAlert({ ...base, errors: [{ source: 'client', route: null }] })!
-    expect(a.text).toContain('1 × Browser · unknown page')
-    expect(Object.keys(base)).toEqual(['today', 'errors', 'aiLastDay', 'aiMonthCost', 'aiDailyLimit', 'aiMonthlyLimit'])
+  it('for any failure on the server, and for a page that crashed', () => {
+    expect(alert([push()])!.subject).toBe('Monelle needs a look: phone reminders')
+    const crash = alert([err({ route: '/budget', message: `${CRASHED}TypeError: x is undefined` })])!
+    expect(crash.subject).toBe('Monelle needs a look: My month')
+    expect(crash.text).toContain('My month: the page showed “Something went wrong” once.')
+    expect(crash.text).toContain('Copy this email into Claude Code')
+  })
+
+  it('for a small error 5 times in a day, whichever pages it was on', () => {
+    expect(alert(many(4, redraw()))).toBeNull()
+    expect(alert([...many(4, redraw()), redraw({ route: '/home' })])!.text).toContain('Pages didn’t open cleanly 5 times')
+  })
+
+  it('for a small error on 3 of the last 7 days, but only if it also happened today', () => {
+    expect(alert([redraw(), redraw({ at: daysAgo(2) })])).toBeNull()
+    expect(alert([redraw(), redraw({ at: daysAgo(2) }), redraw({ at: daysAgo(6) })])!.text).toContain('It has happened on 3 of the last 7 days.')
+    expect(alert([redraw(), redraw({ at: daysAgo(2) }), redraw({ at: daysAgo(9) })])).toBeNull()
+    expect(alert([1, 2, 3].map((d) => redraw({ at: daysAgo(d) })))).toBeNull()
+    expect(alert([push({ at: daysAgo(1) })])).toBeNull()
+  })
+
+  it('when small errors of different kinds add up to 10', () => {
+    const different = (n: number) => Array.from({ length: n }, (_, i) => err({ message: `TypeError: problem ${i}` }))
+    expect(alert(different(9))).toBeNull()
+    const a = alert(different(10))!
+    expect(a.text).toContain('10 small errors of different kinds')
+    expect(a.text).not.toContain('You can ignore')
+  })
+
+  it('when AI cost is over the limits', () => {
+    const a = alert([], { aiDay: { questions: 2, cost: 6 }, aiMonthCost: 120 })!
+    expect(a.subject).toBe('Monelle needs a look: AI cost')
+    expect(a.text).toContain('Ask Monelle cost $6.00, for 2 questions. That’s over your $5.00 a day alert.')
+    expect(a.text).toContain('$120.00 so far this month. That’s over your $100.00 a month alert.')
+  })
+})
+
+describe('what the alert email says', () => {
+  it('says it may already be fixed when it all happened before the latest update', () => {
+    const a = alert(many(6, push({ release: 'old' })))!
+    expect(a.subject).toBe('Monelle: may already be fixed (phone reminders)')
+    expect(a.text).toContain('Phone reminders: 6 couldn’t be sent.')
+    expect(a.text).toContain('What to do:\nNothing today.')
+    expect(alert([push({ release: 'old' }), push()])!.subject).toBe('Monelle needs a look: phone reminders')
+  })
+
+  it('mentions small errors only as something to ignore', () => {
+    expect(alert([push(), redraw()])!.text).toContain('There was also 1 small one-off error. You can ignore it.')
+  })
+
+  it('keeps the subject short', () => {
+    const server = ['push', '/api/mona', 'live-bank/fetch', '/api/cron/reminders'].map((route) => push({ route }))
+    expect(alert(server)!.subject).toBe('Monelle needs a look: phone reminders, Ask Monelle and 2 more')
+  })
+
+  it('never repeats an error’s text or an address a browser sent', () => {
+    const secret = 'Ana-owes-rent'
+    const a = alert([...many(5, err({ route: `/${secret}`, message: secret })), err({ source: 'server', route: `/${secret}`, message: secret }), err({ route: `/goals/${secret}`, message: CRASHED + secret })])!
+    expect(a.text).toContain('Another page: something on the page failed 5 times.')
+    expect(a.text).toContain('Goals: the page showed')
+    expect(a.subject + a.text).not.toContain(secret)
   })
 })

@@ -1,17 +1,43 @@
 /**
  * The daily "something needs a look" email for whoever runs Monelle (not for users).
- * Pure: takes counts, returns the email or null when everything is quiet.
- * It only ever contains counts, page addresses and dollar totals for AI usage:
- * never a user id, a message, an amount of hers or anything else about a person.
+ * Pure: takes the error log and AI use, returns the email, or null when nothing needs them.
+ *
+ * It comes only for a real failure, a small problem that keeps happening, or high AI cost. Small
+ * one-off errors stay in the log. It says in plain words what happened and what to do, and only ever
+ * contains counts, Monelle's own page names and dollar totals for AI: never a user id, an error's
+ * text, an address a browser sent us, or anything else about a person.
  */
+import { TOO_LONG } from './time-limit'
+
+/** Put in front of an error when she saw "Something went wrong" instead of the page. */
+export const CRASHED = 'Page crashed: '
+/** The page reloaded itself because it couldn't start (start-guard.ts). */
+export const RESTARTED = 'Page did not start and was reloaded'
+
+/** A small problem is worth an email when it happens this often in a day... */
+export const OFTEN = 5
+/** ...or on this many of the last 7 days. */
+export const DAYS_IN_WEEK = 3
+/** ...or when small errors of any kind add up to this many in a day. */
+export const MANY = 10
+
+export interface LoggedError {
+  at: string
+  source: 'client' | 'server'
+  route: string | null
+  message: string
+  /** The version of Monelle it happened in. */
+  release: string | null
+}
 
 export interface AlertInput {
-  /** The day the job runs (UTC), YYYY-MM-DD. */
-  today: string
-  /** Error reports from the last 24 hours: where they happened. */
-  errors: { source: 'client' | 'server'; route: string | null }[]
-  /** Ask Monelle requests from the last 24 hours. */
-  aiLastDay: { status: 'started' | 'done' | 'failed'; cost: number }[]
+  now: Date
+  /** The version running now. */
+  release: string
+  /** Error reports from the last 7 days. */
+  errors: LoggedError[]
+  /** Ask Monelle questions in the last 24 hours, and what they cost in US dollars. */
+  aiDay: { questions: number; cost: number }
   /** Ask Monelle cost so far this calendar month (UTC), in US dollars. */
   aiMonthCost: number
   /** Send an alert when a day's AI cost is above this. */
@@ -25,38 +51,136 @@ export interface AlertEmail {
   text: string
 }
 
+/** One thing that went wrong: `name` goes in the subject, `say` is the line in the email. */
+interface Kind {
+  key: string
+  name: string
+  say: (n: number) => string
+  small: boolean
+}
+
+const DAY = 24 * 60 * 60 * 1000
 const usd = (n: number) => `$${n.toFixed(2)}`
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`)
+
+const PAGES: Record<string, string> = {
+  '/': 'The welcome page',
+  '/home': 'Home',
+  '/budget': 'My month',
+  '/ask': 'Ask Monelle',
+  '/goals': 'Goals',
+  '/more': 'More',
+  '/afford': 'Can I afford it?',
+  '/week': 'The weekly check-in',
+  '/bank': 'Bank payments',
+  '/money': 'What’s mine',
+  '/big-sum': 'A big sum of money',
+  '/child-support': 'Support payments',
+  '/agreements': 'Agreements',
+  '/plan': 'Plan ahead',
+  '/documents': 'Documents',
+  '/path': 'Your next steps',
+  '/checklist': 'The to-do list',
+  '/learn': 'Learn',
+  '/credit': 'Credit report check',
+  '/profile': 'Profile',
+  '/onboarding': 'Setup',
+  '/login': 'Sign in',
+  '/signup': 'Create your account',
+  '/verify': 'The sign-in code page',
+  '/forgot-password': 'Forgot your password',
+  '/reset-password': 'Choose a new password',
+  '/shared': 'A helper’s shared page',
+}
+
+/** Our own name for a page. The address comes from a browser, so one we don't know is never repeated. */
+function pageName(route: string | null): string {
+  const path = (route ?? '').replace(/(.)\/+$/, '$1')
+  return PAGES[path] ?? PAGES[`/${path.split('/')[1] ?? ''}`] ?? 'Another page'
+}
+
+const serverKind = (key: string, name: string, say: Kind['say']): Kind => ({ key: `server ${key}`, name, say, small: false })
+
+function kindOf(e: LoggedError): Kind {
+  if (e.source === 'server') {
+    const route = e.route ?? ''
+    if (route === 'push') return serverKind('push', 'phone reminders', (n) => `Phone reminders: ${n} couldn’t be sent.`)
+    if (route === '/api/cron/reminders') return serverKind('reminders', 'the daily reminders', (n) => `The daily reminders: something failed ${times(n)} while they were going out.`)
+    if (route === '/api/mona') return serverKind('mona', 'Ask Monelle', (n) => `Ask Monelle: ${n} question${n === 1 ? '' : 's'} couldn’t be answered.`)
+    if (route.startsWith('live-bank/')) return serverKind('bank', 'bank connections', (n) => `Bank connections: something failed ${times(n)}.`)
+    if (route === '/api/cron/alerts') return serverKind('alerts', 'this daily email', (n) => `This daily email: it couldn’t be sent ${times(n)}.`)
+    return serverKind('other', 'the server', (n) => `Monelle’s server: something failed ${times(n)}.`)
+  }
+
+  const page = pageName(e.route)
+  // Her connection dropped, or Monelle was updated while she had it open. Trying again fixes it.
+  if (e.message.includes(TOO_LONG) || /importing a module script failed|dynamically imported module|load failed|failed to fetch|networkerror|AuthRetryableFetchError/i.test(e.message))
+    return { key: 'connection', name: 'pages not loading', say: (n) => `Pages couldn’t load ${times(n)}, because of a bad connection or because Monelle had just been updated.`, small: true }
+  if (e.message.startsWith(CRASHED)) return { key: `crash ${page}`, name: page, say: (n) => `${page}: the page showed “Something went wrong” ${times(n)}.`, small: false }
+  if (e.message.includes(RESTARTED)) return { key: 'restart', name: 'pages not starting', say: (n) => `Pages didn’t start ${times(n)}, and reloaded themselves.`, small: true }
+  // React drew the page again by itself.
+  if (/React error #(418|423|425)\b|hydrat/i.test(e.message)) return { key: 'redraw', name: 'pages redrawing', say: (n) => `Pages didn’t open cleanly ${times(n)}, and redrew themselves.`, small: true }
+  return { key: `other ${page} ${e.message}`, name: page, say: (n) => `${page}: something on the page failed ${times(n)}.`, small: true }
+}
+
+interface Problem {
+  kind: Kind
+  /** How many in the last 24 hours. */
+  today: number
+  /** On how many of the last 7 days. */
+  days: number
+  /** Every one today was in a version of Monelle that has since been replaced. */
+  old: boolean
+}
+
+function problemsToday(a: AlertInput): Problem[] {
+  const groups = new Map<string, { kind: Kind; today: LoggedError[]; days: Set<number> }>()
+  for (const e of a.errors) {
+    const daysAgo = Math.max(0, Math.floor((a.now.getTime() - Date.parse(e.at)) / DAY))
+    if (daysAgo >= 7) continue
+    const kind = kindOf(e)
+    const g = groups.get(kind.key) ?? { kind, today: [], days: new Set<number>() }
+    groups.set(kind.key, g)
+    g.days.add(daysAgo)
+    if (daysAgo === 0) g.today.push(e)
+  }
+  return [...groups.values()]
+    .filter((g) => g.today.length > 0)
+    .map((g) => ({ kind: g.kind, today: g.today.length, days: g.days.size, old: g.today.every((e) => !!e.release && e.release !== a.release) }))
+    .sort((x, y) => Number(x.kind.small) - Number(y.kind.small) || y.today - x.today)
+}
+
+const ASK_CLAUDE = 'Copy this email into Claude Code and ask it to look into it. You don’t need to look anything up yourself.'
 
 export function buildAlert(a: AlertInput): AlertEmail | null {
-  const failed = a.aiLastDay.filter((r) => r.status === 'failed').length
-  const dayCost = a.aiLastDay.reduce((t, r) => t + r.cost, 0)
-  const overDay = dayCost > a.aiDailyLimit
+  const all = problemsToday(a)
+  const needsLook = all.filter((p) => !p.kind.small || p.today >= OFTEN || p.days >= DAYS_IN_WEEK)
+  const rest = all.filter((p) => !needsLook.includes(p)).reduce((t, p) => t + p.today, 0)
+  const pileUp = rest >= MANY
+  const overDay = a.aiDay.cost > a.aiDailyLimit
   const overMonth = a.aiMonthCost > a.aiMonthlyLimit
-  if (!a.errors.length && !failed && !overDay && !overMonth) return null
+  const broken = needsLook.length > 0 || pileUp
+  const costly = overDay || overMonth
+  if (!broken && !costly) return null
 
-  const byRoute = new Map<string, number>()
-  for (const e of a.errors) {
-    const key = `${e.source === 'server' ? 'Server' : 'Browser'} · ${e.route || 'unknown page'}`
-    byRoute.set(key, (byRoute.get(key) ?? 0) + 1)
-  }
-  const routes = [...byRoute].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
+  const lines = ['What happened in the last 24 hours:']
+  for (const p of needsLook) lines.push(`- ${p.kind.say(p.today)}${p.days >= DAYS_IN_WEEK ? ` It has happened on ${p.days} of the last 7 days.` : ''}`)
+  if (pileUp) lines.push(`- ${rest} small errors of different kinds. That’s more than usual.`)
+  if (overDay) lines.push(`- Ask Monelle cost ${usd(a.aiDay.cost)}, for ${a.aiDay.questions} question${a.aiDay.questions === 1 ? '' : 's'}. That’s over your ${usd(a.aiDailyLimit)} a day alert.`)
+  if (overMonth) lines.push(`- Ask Monelle has cost ${usd(a.aiMonthCost)} so far this month. That’s over your ${usd(a.aiMonthlyLimit)} a month alert.`)
 
-  const lines: string[] = [`Monelle, last 24 hours (to ${a.today}).`, '']
-  if (a.errors.length) {
-    lines.push(`Errors: ${a.errors.length}`)
-    for (const [where, n] of routes.slice(0, 15)) lines.push(`  ${n} × ${where}`)
-    if (routes.length > 15) lines.push(`  and ${routes.length - 15} more places`)
-    lines.push('Details: Supabase → Table Editor → error_reports.', '')
-  }
-  lines.push(`Ask Monelle: ${a.aiLastDay.length} question${a.aiLastDay.length === 1 ? '' : 's'}, ${failed} failed, ${usd(dayCost)} today, ${usd(a.aiMonthCost)} this month.`)
-  if (overDay) lines.push(`Today's AI cost is over your ${usd(a.aiDailyLimit)} daily alert.`)
-  if (overMonth) lines.push(`This month's AI cost is over your ${usd(a.aiMonthlyLimit)} monthly alert.`)
-  lines.push('', 'This email only has counts. It never includes anything a user wrote or entered.')
+  // Already replaced by a newer version: most likely this is what the update fixed.
+  const maybeFixed = broken && !pileUp && needsLook.every((p) => p.old)
+  lines.push('', 'What to do:')
+  if (maybeFixed) lines.push(`Nothing today. This happened before Monelle’s latest update, so it may already be fixed. If tomorrow’s email says the same thing, copy it into Claude Code and ask it to look into it.`)
+  else if (broken) lines.push(ASK_CLAUDE)
+  if (costly) lines.push(`${broken ? 'About the cost: if' : 'If'} more people are using Monelle, this can be normal. If you didn’t expect it, copy this email into Claude Code and ask why.`)
 
-  const parts = [
-    a.errors.length ? `${a.errors.length} error${a.errors.length === 1 ? '' : 's'}` : null,
-    failed ? `${failed} failed Ask Monelle` : null,
-    overDay || overMonth ? 'AI cost alert' : null,
-  ].filter(Boolean)
-  return { subject: `Monelle: ${parts.join(', ')}`, text: lines.join('\n') }
+  if (rest && !pileUp) lines.push('', `There ${rest === 1 ? 'was also 1 small one-off error' : `were also ${rest} small one-off errors`}. You can ignore ${rest === 1 ? 'it' : 'them'}.`)
+  lines.push('', `For Claude Code: see error_reports and ai_usage in Supabase, 24 hours up to ${a.now.toISOString().slice(0, 16).replace('T', ' ')} UTC.`)
+  lines.push('This email never includes anything a user wrote or entered.')
+
+  const names = [...new Set([...needsLook.map((p) => p.kind.name), ...(pileUp ? ['more small errors than usual'] : []), ...(costly ? ['AI cost'] : [])])]
+  const what = names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', ')
+  return { subject: maybeFixed && !costly ? `Monelle: may already be fixed (${what})` : `Monelle needs a look: ${what}`, text: lines.join('\n') }
 }

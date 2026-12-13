@@ -143,9 +143,15 @@ On your phone:
 
 So you hear about a problem before a user does.
 
-**A daily email when something needs a look.** Add `RESEND_API_KEY`, `ALERT_EMAIL_TO` and `ALERT_EMAIL_FROM` (step 3), then redeploy. Every morning at 06:00 UTC Monelle checks the last 24 hours. If there were errors, failed Ask Monelle questions, or AI cost over your alert amounts, it emails you. On a quiet day it sends nothing. The email only has counts, page addresses and dollar totals: never anything a user wrote or entered.
+**An email when something needs a look.** Add `RESEND_API_KEY`, `ALERT_EMAIL_TO` and `ALERT_EMAIL_FROM` (step 3), then redeploy. Every morning at 06:00 UTC Monelle checks the last 24 hours. It emails you only for:
 
-To test it: in Vercel, **Settings → Cron Jobs**, find `/api/cron/alerts` and tap **Run**. If there was an error in the last day, the email arrives within a minute.
+- **a real failure**: something failed on the server (reminders, Ask Monelle, a bank connection), or someone saw “Something went wrong”
+- **a small problem that keeps happening**: 5 times in a day, or on 3 of the last 7 days, or 10 small errors of any kind in a day
+- **AI cost** over your alert amounts
+
+The email says what happened and what to do, usually: copy it into Claude Code. If it only happened before the latest update, it says it may already be fixed. Small one-off errors stay in `error_reports` without an email. The email only has counts, page names and dollar totals: never anything a user wrote or entered.
+
+To test it: in Vercel, **Settings → Cron Jobs**, find `/api/cron/alerts` and tap **Run**. If something needs a look, the email arrives within a minute. If nothing does, no email comes: the run’s log shows `"sent":false`, and `"configured":true` means your settings are in place.
 
 **An uptime check.** `https://your-site/api/health` answers `{"ok":true}` when Monelle is running and can reach the database. Sign up for a free uptime monitor (for example UptimeRobot or Better Stack), add a check for that address every 5 minutes, and set it to email you when it fails. It shows nothing about users.
 
@@ -187,7 +193,7 @@ If a secret key was shared by mistake (pasted in a chat, a screenshot, a commit,
 
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are public on purpose (every visitor's browser has them), so they don't need replacing.
 
-After replacing a key, check: `https://your-site/api/health` says `{"ok":true}`, and the next morning's alert email shows no new errors.
+After replacing a key, check: `https://your-site/api/health` says `{"ok":true}`, and no alert email comes the next morning.
 
 ## Before inviting real users
 
