@@ -512,6 +512,9 @@ isOneToOne: false
 "redeem_plus_code":
 { Args: { "p_code": string }; Returns: Json
                            },
+"save_changes":
+{ Args: { "p_ops": Json,"p_proposal"?: string,"p_status"?: string,"p_thread"?: string }; Returns: boolean
+                           },
 "save_chat_turn":
 { Args: { "p_display": Json,"p_messages": Json,"p_proposals": Json,"p_thread": string,"p_title": string }; Returns: undefined
                            },

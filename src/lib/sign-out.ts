@@ -35,6 +35,25 @@ export async function wipeBrowserData(): Promise<void> {
 }
 
 /**
+ * Removes her sign-in from this device without asking anyone, as quick exit does. Supabase
+ * does this too, but when her sign-in needs renewing it waits for an answer first, and on a bad
+ * connection that never comes.
+ */
+export function forgetSignIn(): void {
+  const secure = location.protocol === 'https:' ? '; Secure' : ''
+  for (const c of document.cookie.split(';')) {
+    const name = c.split('=')[0]!.trim()
+    if (name.startsWith('sb-')) document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
+  }
+}
+
+/** Ends this device's sign-in, with or without an answer. Call it right before leaving the page. */
+export async function endSession(): Promise<void> {
+  await withTimeLimit(getBrowserSupabase().auth.signOut({ scope: 'local' }), SIGN_OUT_MS).catch(() => undefined)
+  forgetSignIn()
+}
+
+/**
  * Sign out on this device and clear all cached data, then hard-navigate so
  * nothing survives in memory. Back does not return to the signed-in page.
  */
@@ -46,10 +65,6 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
   // Clear the device first: once the session ends, a page guard may move to sign-in
   // straight away, and nothing of hers should be left at that moment.
   await wipeBrowserData()
-  try {
-    await withTimeLimit(getBrowserSupabase().auth.signOut({ scope: 'local' }), SIGN_OUT_MS)
-  } catch {
-    /* offline: the session cookies are still removed by signOut's local scope */
-  }
+  await endSession()
   window.location.replace('/login')
 }

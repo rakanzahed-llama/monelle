@@ -7,8 +7,12 @@ import { revokeAllLiveBanks } from '~/lib/bank-live.server'
 import { logServerError } from '~/lib/errors.server'
 import { errorCode } from '~/lib/failures'
 
-/** `partly`: some of her documents are gone, but her account is still here. */
-export type DeleteResult = { ok: true } | { ok: false; reason: 'signed_out' | 'failed' | 'partly' }
+/**
+ * `partly`: some of her documents are gone, but her account is still here.
+ * `bank`: a bank couldn't be disconnected, so nothing was deleted: without our key to it, nobody could
+ * stop it later. She can try again, or delete anyway and disconnect it herself.
+ */
+export type DeleteResult = { ok: true } | { ok: false; reason: 'signed_out' | 'failed' | 'partly' } | { ok: false; reason: 'bank'; banks: string[] }
 
 /**
  * "Delete my data": permanently deletes her account. Every table references her
@@ -16,8 +20,8 @@ export type DeleteResult = { ok: true } | { ok: false; reason: 'signed_out' | 'f
  * She must type DELETE to confirm, and it only ever deletes the signed-in user.
  */
 export const deleteMyAccount = createServerFn({ method: 'POST' })
-  .validator(z.object({ confirm: z.literal('DELETE') }))
-  .handler(async (): Promise<DeleteResult> => {
+  .validator(z.object({ confirm: z.literal('DELETE'), evenIfBankStays: z.boolean().optional() }))
+  .handler(async ({ data }): Promise<DeleteResult> => {
     // Only a fully signed-in session (including any second step) can delete the account.
     let userId: string | null
     try {
@@ -33,14 +37,19 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
       return { ok: false as const, reason: files.deleted ? ('partly' as const) : ('failed' as const) }
     }
     const files = { deleted: 0 }
+    // First, stop her banks sharing with us, while we still have the keys.
+    try {
+      const banks = await revokeAllLiveBanks(userId)
+      if (banks.length && !data.evenIfBankStays) return { ok: false, reason: 'bank', banks }
+    } catch (e) {
+      return failed('Her banks could not be looked up', e)
+    }
     try {
       // Files in storage aren't removed by deleting the user, so delete her documents first.
       await deleteAllFiles(userId, files)
     } catch (e) {
       return failed('Her documents were not all deleted', e)
     }
-    // Stop the bank sharing her data with us before her connection rows go.
-    await revokeAllLiveBanks(userId).catch((e) => logServerError('live-bank/disconnect', new Error(`Could not look up connections (${errorCode(e)})`)))
     try {
       const { error } = await getServiceSupabase().auth.admin.deleteUser(userId)
       // Already gone: an earlier try worked, but its answer never reached her.

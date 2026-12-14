@@ -62,17 +62,28 @@ export function liveProvider(id: string): LiveBankProvider | undefined {
   return liveProviders().find((p) => p.id === id)
 }
 
-/** For "Delete my data": revokes every live connection at its provider before her rows are deleted. */
-export async function revokeAllLiveBanks(userId: string): Promise<void> {
+/**
+ * For "Delete my data": revokes every live connection at its provider before her rows are deleted.
+ * Returns the names of the banks whose provider didn't confirm: those may still be sharing her data.
+ */
+export async function revokeAllLiveBanks(userId: string): Promise<string[]> {
   const db = getServiceSupabase()
-  const conns = await db.from('bank_connections').select('id, provider').eq('user_id', userId).neq('provider', 'csv')
+  const conns = await db.from('bank_connections').select('id, provider, institution').eq('user_id', userId).neq('provider', 'csv')
   if (conns.error) throw conns.error
-  if (!conns.data.length) return
+  if (!conns.data.length) return []
   const secrets = await db.from('bank_connection_secrets').select('connection_id, access_token').eq('user_id', userId)
   if (secrets.error) throw secrets.error
+  const still: string[] = []
   for (const s of secrets.data) {
-    const providerId = conns.data.find((c) => c.id === s.connection_id)?.provider
-    const provider = providerId ? liveProvider(providerId) : undefined
-    if (provider) await provider.disconnect(s.access_token).catch((e) => logServerError('live-bank/disconnect', e))
+    const conn = conns.data.find((c) => c.id === s.connection_id)
+    try {
+      const provider = conn && liveProvider(conn.provider)
+      if (!provider) throw new Error('The bank provider is not set up')
+      await provider.disconnect(s.access_token)
+    } catch (e) {
+      await logServerError('live-bank/disconnect', e)
+      still.push(conn?.institution || 'your bank')
+    }
   }
+  return [...new Set(still)]
 }

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { RELOCK_AFTER_MS, disableLock, lockEnabled, unlock } from '~/lib/app-lock'
 import { appName } from '~/lib/discreet'
-import { wipeBrowserData } from '~/lib/sign-out'
-import { getBrowserSupabase } from '~/lib/supabase/client'
+import { endSession, wipeBrowserData } from '~/lib/sign-out'
 import { btn } from './ui'
 
 /**
@@ -50,13 +49,10 @@ export function AppLock() {
     // Without the device lock she can still get in, but only with her password:
     // sign out on this device first (that also removes the lock), then sign in again.
     setBusy(true)
-    try {
-      await getBrowserSupabase().auth.signOut({ scope: 'local' })
-    } catch {
-      /* offline: the local session is still removed below */
-    }
+    // The sign-in goes last and for certain: the lock is gone by then.
     await wipeBrowserData()
     disableLock()
+    await endSession()
     window.location.replace('/login')
   }
 

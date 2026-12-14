@@ -227,7 +227,7 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
       toast.show('Document deleted')
     } catch (e) {
       reportFailure('documents', e)
-      toast.show(`That didn’t delete. ${whatNow(e)}`)
+      toast.show((e as { code?: string }).code === 'half_deleted' ? 'The file is deleted, but its name is still in your list. Please delete it again in a few minutes.' : `That didn’t delete. ${whatNow(e)}`)
     }
     void qc.invalidateQueries({ queryKey: documentsKey(userId) })
   }

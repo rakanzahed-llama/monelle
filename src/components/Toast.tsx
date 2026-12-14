@@ -1,10 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 interface ToastApi {
   show(message: string, undo?: () => void): void
+  /** Takes away what's showing, so its Undo can't be mistaken for something newer. */
+  hide(): void
 }
 
-const Ctx = createContext<ToastApi>({ show: () => {} })
+const Ctx = createContext<ToastApi>({ show: () => {}, hide: () => {} })
 export const useToast = () => useContext(Ctx)
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -15,6 +17,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToast((t) => ({ message, undo, n: (t?.n ?? 0) + 1 }))
   }, [])
 
+  const hide = useCallback(() => setToast(null), [])
+  const api = useMemo(() => ({ show, hide }), [show, hide])
+
   useEffect(() => {
     if (!toast) return
     clearTimeout(timer.current)
@@ -24,7 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [toast])
 
   return (
-    <Ctx.Provider value={{ show }}>
+    <Ctx.Provider value={api}>
       {children}
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 md:bottom-8">
         {toast && (

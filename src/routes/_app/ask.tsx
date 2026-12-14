@@ -14,7 +14,7 @@ import { allowanceLine, questionsLeft } from '~/lib/mona/usage'
 import { getMonaAllowance } from '~/lib/mona.functions'
 import type { Proposal } from '~/lib/mona/tools'
 import { cardOps, cardView } from '~/lib/mona/cards'
-import { whatNow } from '~/lib/failures'
+import { alreadyDecided, whatNow } from '~/lib/failures'
 import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { useToast } from '~/components/Toast'
@@ -492,32 +492,53 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
   const [working, setWorking] = useState(false)
   const [note, setNote] = useState('')
 
+  /** It was decided before (on another device, or just now when no answer came back): show what happened. */
+  async function showDecision() {
+    if (!threadId) return
+    const { data, error } = await getBrowserSupabase().from('chat_threads').select('proposals').eq('id', threadId).maybeSingle()
+    const status = (data?.proposals as Record<string, Proposal> | undefined)?.[p.id]?.status
+    if (error) reportFailure('load', error)
+    if (status && status !== 'pending') onStatus(p.id, status)
+    else setNote('You already answered this card. To see what’s saved now, open the page it’s about.')
+  }
+
+  /** Cancelled, or can't be saved any more. Nothing in her plan changes. The example has no saved conversation. */
+  async function close(status: 'cancelled' | 'failed') {
+    if (!demo && threadId) {
+      const { data: marked, error } = await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: status })
+      if (error) {
+        reportFailure('save', error)
+        return setNote(`Nothing in your plan changed. ${whatNow(error)}`)
+      }
+      if (!marked) return showDecision()
+    }
+    onStatus(p.id, status)
+  }
+
   async function decide(status: 'confirmed' | 'cancelled') {
     setWorking(true)
     setNote('')
-    // Claim the card first, so it can only be decided once. The example has no saved thread.
-    const { data: claimed, error } =
-      demo || !threadId ? { data: true, error: null } : await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: status })
+    const plan = status === 'cancelled' ? null : household ? cardOps(household, p, todayIso()) : undefined
+    if (plan === undefined) setNote('Your numbers are still loading. Please try again in a moment.')
+    else if (plan === null || typeof plan === 'string') await close(plan === null ? 'cancelled' : 'failed')
+    else {
+      // The change and the card are saved together, so "Confirmed" always means saved.
+      change(plan.ops, {
+        message: plan.message,
+        card: !demo && threadId ? { threadId, proposalId: p.id } : undefined,
+        onSaved: () => {
+          setWorking(false)
+          onStatus(p.id, 'confirmed')
+        },
+        onError: (e) => {
+          setWorking(false)
+          if (alreadyDecided(e)) void showDecision()
+        },
+        onUndone: () => onStatus(p.id, 'undone'),
+      })
+      return
+    }
     setWorking(false)
-    if (error) {
-      reportFailure('save', error)
-      return setNote(`Nothing changed. ${whatNow(error)}`)
-    }
-    if (!claimed) return setNote('This card was already decided.')
-    onStatus(p.id, status)
-    if (status === 'cancelled') return
-    const fail = () => {
-      onStatus(p.id, 'failed')
-      // Awaited inside, because a Supabase query only runs once it's awaited.
-      if (!demo && threadId) void (async () => await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'failed' }))()
-    }
-    const plan = household ? cardOps(household, p, todayIso()) : 'missing'
-    if (typeof plan === 'string') return fail()
-    const undone = () => {
-      onStatus(p.id, 'undone')
-      if (!demo && threadId) void (async () => await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: 'undone' }))()
-    }
-    if (plan.ops.length) change(plan.ops, { message: plan.message, onError: fail, onUndo: undone })
   }
 
   const decided = p.status !== 'pending'

@@ -11,11 +11,12 @@ export interface RouterContext {
 
 export function getRouter() {
   // networkMode 'always': with no signal, say so and offer Try again, instead of waiting quietly for a connection.
+  // For changes too, or she'd leave thinking it had saved.
   const queryClient = new QueryClient({
     // Every screen that can't load, and every change that can't save, goes in the private error log.
     queryCache: new QueryCache({ onError: (e) => reportFailure('load', e) }),
     mutationCache: new MutationCache({ onError: (e) => reportFailure('save', e) }),
-    defaultOptions: { queries: { staleTime: 30_000, retry: retryOnce, networkMode: 'always', refetchOnReconnect: true } },
+    defaultOptions: { queries: { staleTime: 30_000, retry: retryOnce, networkMode: 'always', refetchOnReconnect: true }, mutations: { networkMode: 'always' } },
   })
   return createRouter({
     routeTree,

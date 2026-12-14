@@ -56,6 +56,8 @@ function Bank() {
   const { openForm } = useSheets()
   const [tab, setTab] = useState<Tab>('review')
   const [unreadable, setUnreadable] = useState<string[] | null>(null)
+  /** Lines of the last file that had no date or amount we could read. */
+  const [missed, setMissed] = useState(0)
   const fileRef = useRef<HTMLInputElement>(null)
   if (!view) return <PageLoading error={error} />
   const { data, today } = view
@@ -70,6 +72,7 @@ function Bank() {
       setUnreadable(r.found)
       return
     }
+    setMissed(r.unreadable)
     addRows(r.rows, null, d, r.outsideMonth)
   }
 
@@ -243,6 +246,17 @@ function Bank() {
             </button>
           ))}
         </div>
+
+        {missed > 0 && (
+          <div role="alert" className="rounded-[22px] bg-peach px-4 py-3.5 text-[15px] text-amber">
+            <p>
+              <b>{missed === 1 ? '1 line in your file isn’t here.' : `${missed} lines in your file aren’t here.`}</b> We couldn’t read a date or an amount on {missed === 1 ? 'it' : 'them'}. Look at your bank statement. If you bought something that’s missing here, tap I spent something to add it.
+            </p>
+            <button type="button" className={btn('plain', 'sm', 'mt-2.5')} onClick={() => setMissed(0)}>
+              OK
+            </button>
+          </div>
+        )}
 
         {tab === 'review' && (sugIn > 0 || sugSkip > 0) && (
           <div className="grid gap-1.5">

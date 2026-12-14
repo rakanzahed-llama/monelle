@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useIsDemo, useUserId } from './household'
+import { isConnection } from './failures'
 import { reportFailure } from './report-failure'
 import type { Row } from './household-data'
 import { getBrowserSupabase, type Supabase } from './supabase/client'
@@ -76,17 +77,28 @@ export async function addDocument(db: Supabase, userId: string, file: File, meta
   const id = crypto.randomUUID()
   const path = `${userId}/${id}.${DOCUMENT_TYPES[file.type]}`
   const up = await db.storage.from('documents').upload(path, file, { contentType: file.type, upsert: false, cacheControl: 'private, max-age=0' })
-  if (up.error) throw up.error
+  if (up.error) {
+    // No answer doesn't mean it isn't there.
+    await removeFile(db, path)
+    throw up.error
+  }
   const { data, error } = await db
     .from('documents')
     .insert({ id, ...meta, storage_path: path, mime_type: file.type, size_bytes: file.size })
     .select('*')
     .single()
   if (error) {
-    await db.storage.from('documents').remove([path])
+    await removeFile(db, path)
     throw error
   }
   return data
+}
+
+/** Takes back a file whose details weren't saved. If that fails too, it goes in the error log, so it's never left behind unnoticed. */
+async function removeFile(db: Supabase, path: string): Promise<void> {
+  const remove = async () => (await db.storage.from('documents').remove([path])).error
+  const error = (await remove()) && (await remove())
+  if (error) reportFailure('documents', isConnection(error) ? error : { code: 'file_left_behind' })
 }
 
 /** A short-lived private link (one minute) to open the file. */
@@ -96,11 +108,15 @@ export async function documentUrl(db: Supabase, path: string, download = false):
   return data.signedUrl
 }
 
+/**
+ * Deletes the file first, then its line in the list: if only one works, what she wanted gone is gone.
+ * Throws `half_deleted` if the line is still there; deleting it again finishes the job.
+ */
 export async function deleteDocument(db: Supabase, doc: Pick<Doc, 'id' | 'storage_path'>): Promise<void> {
   const rm = await db.storage.from('documents').remove([doc.storage_path])
   if (rm.error) throw rm.error
-  const { error } = await db.from('documents').delete().eq('id', doc.id)
-  if (error) throw error
+  const forget = async () => (await db.from('documents').delete().eq('id', doc.id)).error
+  if ((await forget()) && (await forget())) throw Object.assign(new Error('The file is gone but its details are not'), { code: 'half_deleted' })
 }
 
 export function fileSize(bytes: number): string {

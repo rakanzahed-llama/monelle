@@ -5,16 +5,17 @@
  *
  * Money figures are never computed here: `toHousehold` hands rows to finance.ts.
  */
-import { useCallback } from 'react'
+import { useCallback, useReducer } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { whatNow } from './failures'
+import { alreadyDecided, saveProblem } from './failures'
 import { useRouteContext } from '@tanstack/react-router'
 import { useToast } from '~/components/Toast'
 import { getDemoData, setDemoData } from './demo'
 import { minimumDebtPayments } from './finance'
-import { getBrowserSupabase, type Supabase } from './supabase/client'
+import { saveOps, type CardRef } from './save-ops'
+import { getBrowserSupabase } from './supabase/client'
 import { withTimeLimit } from './time-limit'
-import { TABLE, check, fetchHousehold, householdKey, toHousehold, type HouseholdData, type ListKey, type ListRow, type Row } from './household-data'
+import { fetchHousehold, householdKey, toHousehold, type HouseholdData, type ListKey, type ListRow, type Row } from './household-data'
 
 export { fetchHousehold, householdKey, toHousehold, type HouseholdData, type ListKey, type Row }
 
@@ -156,31 +157,6 @@ export function invertOps(before: HouseholdData, ops: readonly Op[]): Op[] {
   return undo
 }
 
-async function runOp(db: Supabase, op: Op, userId: string): Promise<void> {
-  if (op.kind === 'profile') {
-    check(await db.from('profiles').update(op.patch).eq('user_id', userId))
-    return
-  }
-  const table = TABLE[op.list]
-  if (op.kind === 'insert') {
-    check(await db.from(table).insert(op.row as never))
-  } else if (op.kind === 'update') {
-    check(await db.from(table).update(op.patch as never).eq('id', op.id))
-  } else if (op.kind === 'put') {
-    if (op.rows.length) check(await db.from(table).upsert(op.rows as never))
-  } else if (op.kind === 'remove') {
-    if (op.ids.length) check(await db.from(table).delete().in('id', op.ids))
-  } else {
-    const res = await db.from(table).delete().eq('id', op.id)
-    // A category with spending from earlier months can't be deleted; hide it instead.
-    if (res.error?.code === '23503' && op.list === 'categories') {
-      check(await db.from('budget_categories').update({ archived: true }).eq('id', op.id))
-      return
-    }
-    check(res)
-  }
-}
-
 /**
  * Keeps "Minimum debt payments" equal to the minimums on her own debts (onboarding step 8),
  * after a change to her debts. Returns the extra ops, worked out from the state after `ops`.
@@ -200,15 +176,31 @@ export function debtMinimumOps(after: HouseholdData): Op[] {
 }
 
 export interface ChangeOptions {
-  /** Shown straight away. */
+  /** Shown once it has saved. The screen itself changes straight away. */
   message?: string
   /** Offer Undo on the toast (default true when there's a message). */
   undoable?: boolean
+  /** The Ask Monelle card it came from, marked in the same save. */
+  card?: Pick<CardRef, 'threadId' | 'proposalId'>
+  /** Called once it has saved. */
+  onSaved?: () => void
   /** Called if the change couldn't be saved (after it has been rolled back). */
-  onError?: () => void
-  /** Called when she taps Undo on the toast. */
-  onUndo?: () => void
+  onError?: (error: unknown) => void
+  /** Called once Undo has saved. */
+  onUndone?: () => void
 }
+
+interface Change {
+  ops: Op[]
+  options?: ChangeOptions
+  /** True when this is Undo for an earlier change. */
+  undo?: boolean
+  /** Her data just before it, to go back to if it can't be saved. */
+  before: HouseholdData | undefined
+}
+
+/** When to say that a save is slow. Saves are never stopped, because they may still go through. */
+const SLOW_SAVE_MS = [5_000, 30_000]
 
 /** One mutation for every change on the core pages. */
 export function useChange() {
@@ -217,53 +209,71 @@ export function useChange() {
   const qc = useQueryClient()
   const toast = useToast()
   const key = householdKey(userId)
+  /** Changes still being saved, counting the one that's just finishing. */
+  const pendingChanges = () => qc.isMutating({ mutationKey: ['change', userId] })
 
   const m = useMutation({
     // Changes save one at a time, in order, so a quick Undo can't overtake the change it undoes.
     scope: { id: `household-${userId}` },
-    mutationFn: async ({ ops }: { ops: Op[]; options?: ChangeOptions }) => {
+    mutationKey: ['change', userId],
+    mutationFn: async ({ ops, options, undo }: Change) => {
       if (demo) {
         setDemoData(applyOps(getDemoData(), ops, userId))
         return
       }
-      const db = getBrowserSupabase()
-      for (const op of ops) await runOp(db, op, userId)
-    },
-    onMutate: async ({ ops, options }) => {
-      await qc.cancelQueries({ queryKey: key })
-      const before = qc.getQueryData<HouseholdData>(key)
-      if (before) qc.setQueryData(key, applyOps(before, ops, userId))
-      if (options?.message) {
-        const undo = before && options.undoable !== false ? invertOps(before, ops) : null
-        toast.show(
-          options.message,
-          undo?.length
-            ? () => {
-                m.mutate({ ops: undo })
-                options.onUndo?.()
-              }
-            : undefined,
-        )
+      // Never "Saved" before it has: if it's slow, say it's still going.
+      const slow = SLOW_SAVE_MS.map((ms) => setTimeout(() => toast.show('Still saving. Please keep Monelle open.'), ms))
+      try {
+        await saveOps(getBrowserSupabase(), ops, userId, options?.card && { ...options.card, status: undo ? 'undone' : 'confirmed' })
+      } finally {
+        slow.forEach(clearTimeout)
       }
-      return { before }
     },
-    onError: (e, vars, ctx) => {
-      if (ctx?.before) qc.setQueryData(key, ctx.before)
-      toast.show(`That didn’t save. ${whatNow(e)}`)
-      vars.options?.onError?.()
+    onSuccess: (_, { ops, options, undo, before }) => {
+      if (undo) return options?.onUndone?.()
+      options?.onSaved?.()
+      if (!options?.message) return
+      // She has changed something else since: Undo would look as if it's for that.
+      const back = before && options.undoable !== false && pendingChanges() <= 1 ? invertOps(before, ops) : []
+      toast.show(options.message, back.length ? () => start({ ops: back, options, undo: true }) : undefined)
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+    onError: (e, { options, undo, before }) => {
+      if (before) qc.setQueryData(key, before)
+      if (!alreadyDecided(e)) toast.show(saveProblem(e, undo ? 'undo' : 'save'))
+      if (!undo) options?.onError?.(e)
+    },
+    onSettled: () => {
+      // Only after the last one: numbers read while another change is on its way would briefly show the old answer.
+      if (pendingChanges() <= 1) return qc.invalidateQueries({ queryKey: key })
+    },
   })
 
   const { mutate } = m
+  const { hide } = toast
+  const [, redraw] = useReducer((n: number) => n + 1, 0)
+  /** The screen changes the moment she taps (a switch must not flick back), then it saves. */
+  const start = useCallback(
+    (c: Omit<Change, 'before'>) => {
+      const queryKey = householdKey(userId)
+      void qc.cancelQueries({ queryKey })
+      const before = qc.getQueryData<HouseholdData>(queryKey)
+      if (before) qc.setQueryData(queryKey, applyOps(before, c.ops, userId))
+      // React Query tells the screen a moment later; this draws it now.
+      redraw()
+      // The last change's Undo goes now. This one's comes once it has saved.
+      hide()
+      mutate({ ...c, before })
+    },
+    [qc, userId, mutate, hide],
+  )
   /** Apply ops. Changes to debts also keep the minimum-payments bill in step. */
   const change = useCallback(
     (ops: Op[], options?: ChangeOptions) => {
       const before = qc.getQueryData<HouseholdData>(householdKey(userId))
       const all = before && ops.some((o) => o.kind !== 'profile' && o.list === 'debts') ? [...ops, ...debtMinimumOps(applyOps(before, ops, userId))] : ops
-      mutate({ ops: all, options })
+      start({ ops: all, options })
     },
-    [qc, userId, mutate],
+    [qc, userId, start],
   )
   return { pending: m.isPending, change }
 }

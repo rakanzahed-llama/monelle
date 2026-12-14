@@ -1,6 +1,6 @@
 /** Ticked tasks for the Action checklist and the credit report checklist (both in checklist_progress). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { whatNow } from '~/lib/failures'
+import { saveProblem } from '~/lib/failures'
 import { useToast } from '~/components/Toast'
 import { CHECKLIST_KEYS } from '~/lib/content'
 import { CREDIT_KEYS } from '~/lib/credit'
@@ -41,7 +41,7 @@ export function useChecklist() {
     },
     onError: (e, vars) => {
       if (vars.before) qc.setQueryData(key, vars.before)
-      toast.show(`That didn’t save. ${whatNow(e)}`)
+      toast.show(saveProblem(e))
     },
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
   })

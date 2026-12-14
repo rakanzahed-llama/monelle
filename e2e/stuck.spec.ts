@@ -68,6 +68,34 @@ test.describe('when requests get stuck', () => {
     await expect(page).toHaveURL(/\/login/, { timeout: 20_000 })
   })
 
+  test('signing out really signs her out, even when her sign-in is old and nothing answers', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the Sign out button is in the sidebar on computers')
+    test.setTimeout(90_000)
+    await signIn(page)
+    await expect(page.getByTestId('home-greeting')).toBeVisible({ timeout: 25_000 })
+    await page.route('**/auth/v1/**', () => undefined)
+    // As if she last used Monelle hours ago: her sign-in needs renewing first, and that never gets an answer.
+    const aged = await page.evaluate(() => {
+      const parts = document.cookie.split('; ').map((c) => [c.slice(0, c.indexOf('=')), c.slice(c.indexOf('=') + 1)] as const).filter(([n]) => /^sb-.*-auth-token(\.\d+)?$/.test(n)).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+      const raw = parts.map(([, v]) => decodeURIComponent(v)).join('').replace(/^base64-/, '')
+      const bytes = Uint8Array.from(atob(raw.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+      const s = JSON.parse(new TextDecoder().decode(bytes)) as { expires_at: number }
+      s.expires_at = Math.floor(Date.now() / 1000) - 7200
+      const out = 'base64-' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(s)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+      for (const [n] of parts) document.cookie = `${n}=; Path=/; Max-Age=0`
+      const base = parts[0]![0].replace(/\.\d+$/, '')
+      for (let i = 0; i * 3180 < out.length; i++) document.cookie = `${base}.${i}=${out.slice(i * 3180, (i + 1) * 3180)}; Path=/; SameSite=Lax`
+      return parts.length
+    })
+    expect(aged).toBeGreaterThan(0)
+    await page.getByRole('button', { name: 'Sign out' }).first().click()
+    await expect(page).toHaveURL(/\/login/, { timeout: 25_000 })
+    expect((await page.context().cookies()).filter((c) => c.name.startsWith('sb-') && c.value)).toEqual([])
+    await page.unroute('**/auth/v1/**')
+    await page.goto('/home')
+    await expect(page).toHaveURL(/\/login/, { timeout: 20_000 })
+  })
+
   test('one stuck request is asked for again by itself', async ({ page }) => {
     test.setTimeout(60_000)
     let asked = 0

@@ -7,6 +7,8 @@ import { Card, Disclaimer, Pill, Sheet, btn } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
 import { withTimeLimit } from '~/lib/time-limit'
 import { todayIso } from '~/lib/dates'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { sectionLabel } from '~/lib/helpers'
 import { fetchShared, listShares } from '~/lib/shared-data'
 import { getBrowserSupabase } from '~/lib/supabase/client'
@@ -28,6 +30,8 @@ function SharedOwner() {
   const { viewer } = Route.useRouteContext()
   const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
   const today = todayIso()
   const q = useQuery({
     queryKey: ['shared', viewer.id, ownerId, today],
@@ -42,11 +46,25 @@ function SharedOwner() {
   // Lets her see when her helper last looked.
   useEffect(() => {
     // Supabase queries only run once awaited (or .then is called), so it's awaited here.
-    if (q.data) void (async () => await getBrowserSupabase().rpc('helper_seen', { p_owner: ownerId }))()
+    if (!q.data) return
+    void (async () => {
+      const seen = async () => (await getBrowserSupabase().rpc('helper_seen', { p_owner: ownerId })).error
+      // One more try: the owner relies on this date to know who has been looking.
+      const error = (await seen()) && (await seen())
+      if (error) reportFailure('helpers', error)
+    })()
   }, [q.data, ownerId])
 
   async function leave() {
-    if (q.data) await getBrowserSupabase().from('helpers').delete().eq('id', q.data.share.id).eq('helper_user_id', viewer.id)
+    if (!q.data) return
+    setBusy(true)
+    setProblem('')
+    const { error } = await getBrowserSupabase().from('helpers').delete().eq('id', q.data.share.id).eq('helper_user_id', viewer.id)
+    setBusy(false)
+    if (error) {
+      reportFailure('helpers', error)
+      return setProblem(`That didn’t work, so this is still shared with you. ${whatNow(error, 'Stop seeing this')}`)
+    }
     void navigate({ to: '/shared' })
   }
 
@@ -84,11 +102,14 @@ function SharedOwner() {
           <Sheet open={leaving} onClose={() => setLeaving(false)} label="Stop seeing this">
             <h2>Stop seeing what {q.data.share.ownerName} shared?</h2>
             <p className="mt-2 text-soft">You’d need a new invite to see it again.</p>
+            <p className="mt-2 text-[13px] text-amber" role="alert">
+              {problem}
+            </p>
             <div className="mt-5 flex justify-between gap-3">
               <button type="button" className={btn('plain')} onClick={() => setLeaving(false)}>
                 Cancel
               </button>
-              <button type="button" className={btn()} onClick={() => void leave()}>
+              <button type="button" className={btn()} onClick={() => void leave()} disabled={busy}>
                 Stop seeing this
               </button>
             </div>

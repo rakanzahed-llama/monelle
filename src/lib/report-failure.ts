@@ -1,4 +1,4 @@
-import { failureError, type Failure } from './failures'
+import { alreadyDecided, failureError, isGone, type Failure } from './failures'
 import { report } from './report-client'
 
 /**
@@ -7,6 +7,8 @@ import { report } from './report-client'
  * `signedOut`: for the pages people use before signing in.
  */
 export function reportFailure(what: Failure, error: unknown, { signedOut = false } = {}): void {
+  // Deleted on another device, or a card decided twice: nothing is broken.
+  if (isGone(error) || alreadyDecided(error)) return
   if (typeof window === 'undefined' || (error as { name?: unknown } | null)?.name === 'CancelledError') return
   const entry = failureError(what, error)
   void (async () => {

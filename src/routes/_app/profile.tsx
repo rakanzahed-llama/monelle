@@ -20,7 +20,7 @@ import { formatMoney as fmt } from '~/lib/format'
 import { useChange, useIsDemo, type HouseholdData } from '~/lib/household'
 import { SITUATIONS } from '~/lib/onboarding'
 import { turnOffReminders } from '~/lib/push-client'
-import { signOut, wipeBrowserData } from '~/lib/sign-out'
+import { signOut, endSession, wipeBrowserData } from '~/lib/sign-out'
 import { allRows } from '~/lib/all-rows'
 import { whatNow } from '~/lib/failures'
 import { reportFailure } from '~/lib/report-failure'
@@ -322,16 +322,19 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  /** Banks that couldn't be disconnected. Nothing has been deleted yet. */
+  const [banks, setBanks] = useState<string[]>([])
 
-  async function confirm() {
+  async function confirm(evenIfBankStays = false) {
     if (typed.trim() !== 'DELETE') return setError('Type DELETE in capitals to confirm.')
     setBusy(true)
     setError('')
     try {
-      const r = await deleteMyAccount({ data: { confirm: 'DELETE' } })
+      const r = await deleteMyAccount({ data: { confirm: 'DELETE', evenIfBankStays } })
       if (!r.ok) {
         setBusy(false)
-        return setError(DELETE_FAILED[r.reason])
+        setBanks(r.reason === 'bank' ? r.banks : [])
+        return r.reason === 'bank' ? undefined : setError(DELETE_FAILED[r.reason])
       }
     } catch (e) {
       setBusy(false)
@@ -343,10 +346,8 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
     await turnOffReminders(null).catch(() => undefined)
     await qc.cancelQueries()
     qc.clear()
-    await getBrowserSupabase()
-      .auth.signOut({ scope: 'local' })
-      .catch(() => undefined)
     await wipeBrowserData()
+    await endSession()
     window.location.replace('/')
   }
 
@@ -363,6 +364,17 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
       <p className="text-[13px] text-amber" role="alert">
         {error}
       </p>
+      {banks.length > 0 && (
+        <div role="alert" className="mt-2 rounded-[18px] bg-peach px-4 py-3.5 text-[15px] text-amber">
+          <p>
+            <b>Nothing has been deleted yet.</b> We couldn’t disconnect {banks.join(' and ')}. The problem is on our side, not yours. Please tap Delete everything again in a few minutes.
+          </p>
+          <p className="mt-2">Don’t want to wait? You can delete now and stop the sharing yourself. Go to my.plaid.com, the website of the company that connects your bank, sign in, and stop sharing with Monelle there.</p>
+          <button type="button" className={btn('plain', 'sm', 'mt-2.5 text-rose')} onClick={() => void confirm(true)} disabled={busy || typed.trim() !== 'DELETE'}>
+            Delete now anyway
+          </button>
+        </div>
+      )}
       <div className="mt-4 flex justify-between gap-3">
         <button type="button" className={btn('plain')} onClick={onCancel} disabled={busy}>
           Cancel

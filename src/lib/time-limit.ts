@@ -11,6 +11,9 @@ export const PAGE_MS = 25_000
 /** For sign-up, codes and password changes, which are sent only once. */
 export const SEND_MS = 15_000
 
+/** True when the phone or computer knows it has no connection at all, so nothing can be sent. */
+export const noSignal = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
 export const TOO_LONG = 'This took too long to load'
 
 /** True when we already waited and tried again, so trying again by ourselves would only keep her waiting. */

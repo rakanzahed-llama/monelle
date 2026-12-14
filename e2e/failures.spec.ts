@@ -16,6 +16,9 @@ const refused = { status: 400, contentType: 'application/json', headers: { 'acce
 // In the iPhone browser, requests that pass through the service worker can't be changed by a test.
 test.use({ serviceWorkers: 'block' })
 
+// In the iPhone browser, requests that pass through the service worker can't be held back by a test.
+test.use({ serviceWorkers: 'block' })
+
 test.describe('when something fails', () => {
   let userId = ''
   const email = `mona-e2e-${randomBytes(4).toString('hex')}@example.com`
@@ -52,8 +55,17 @@ test.describe('when something fails', () => {
     await expect(bills(page)).toBeChecked()
     await page.route('**/rest/v1/profiles*', (route) => (route.request().method() === 'PATCH' ? route.abort('internetdisconnected') : route.continue()))
     await bills(page).click()
-    await expect(page.getByText('That didn’t save. Check that you’re connected to the internet, then try again.')).toBeVisible()
+    // The request went out and no answer came, so it might have saved.
+    await expect(page.getByText('We don’t know yet if that was saved. Check that you’re connected to the internet, then look here before you try again.')).toBeVisible()
     await page.unroute('**/rest/v1/profiles*')
+    await expect(bills(page)).toBeChecked()
+
+    // No signal at all: it certainly didn't save, and it never says it did.
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }))
+    await bills(page).click()
+    await expect(page.getByText('That didn’t save. Check that you’re connected to the internet, then try again.')).toBeVisible()
+    await expect(bills(page)).toBeChecked()
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: true, configurable: true }))
 
     await page.route('**/rest/v1/profiles*', (route) => (route.request().method() === 'PATCH' ? route.fulfill(refused) : route.continue()))
     await bills(page).click()
@@ -109,6 +121,68 @@ test.describe('when something fails', () => {
     await expect(page.getByText('We don’t know yet if everything was deleted. Check that you’re connected to the internet, then tap Delete everything again.')).toBeVisible()
     await shot(page, '4-delete', info.project.name)
     expect((await admin.auth.admin.getUserById(userId)).data.user?.id).toBe(userId)
+  })
+
+  test('a slow save never says it’s saved before it is', async ({ page }) => {
+    await signIn(page)
+    await open(page, '/money')
+    const noDebts = page.getByRole('switch', { name: /I don’t have any debts/ })
+    let answer = () => {}
+    const held = new Promise<void>((ok) => (answer = ok))
+    await page.route('**/rest/v1/profiles*', async (route) => {
+      if (route.request().method() === 'PATCH') await held
+      await route.continue()
+    })
+    await noDebts.check()
+    await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+    await expect(page.getByText('Still saving. Please keep Monelle open.')).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText('Noted: no debts')).toHaveCount(0)
+    answer()
+    await expect(page.getByText('Noted: no debts')).toBeVisible()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(noDebts).not.toBeChecked()
+    await page.unroute('**/rest/v1/profiles*')
+    // While the next change saves, the last one's Undo isn't there to be tapped by mistake.
+    await noDebts.check()
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+    await page.route('**/rest/v1/profiles*', async (route) => {
+      if (route.request().method() === 'PATCH') await page.waitForTimeout(2_000)
+      await route.continue()
+    })
+    await noDebts.uncheck()
+    expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+    await expect.poll(async () => (await admin.from('profiles').select('no_debts').eq('user_id', userId).single()).data?.no_debts).toBe(false)
+  })
+
+  test('nothing is deleted while a bank may still be sharing', async ({ page }, info) => {
+    // A bank whose company isn't set up here, so it can't be disconnected.
+    const bank = await admin.from('bank_connections').insert({ user_id: userId, provider: 'lean', institution: 'First Bank' }).select('id').single()
+    if (bank.error) throw bank.error
+    const key = await admin.from('bank_connection_secrets').insert({ connection_id: bank.data.id, user_id: userId, access_token: 'not-a-real-key' })
+    if (key.error) throw key.error
+    await signIn(page)
+    await open(page, '/profile')
+    await page.getByRole('button', { name: 'Delete my data' }).click()
+    await page.getByLabel('Type DELETE to confirm').fill('DELETE')
+    await page.getByRole('button', { name: 'Delete everything' }).click()
+    await expect(page.getByText('We couldn’t disconnect First Bank.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Delete now anyway' })).toBeEnabled()
+    await shot(page, '9-bank', info.project.name)
+    expect((await admin.auth.admin.getUserById(userId)).data.user?.id).toBe(userId)
+    await admin.from('bank_connections').delete().eq('id', bank.data.id)
+  })
+
+  test('lines in a bank file that couldn’t be read are counted out loud', async ({ page }, info) => {
+    await signIn(page)
+    await open(page, '/bank')
+    const today = new Date().toLocaleDateString('en-CA')
+    await page.getByLabel('Choose the file').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(`Date,Description,Amount\n${today},Corner Shop,-9\nsoon,Mystery Shop,-12\n${today},No Amount,n/a`) })
+    await expect(page.getByText('2 lines in your file aren’t here.')).toBeVisible()
+    await expect(page.getByText('Corner Shop')).toBeVisible()
+    await shot(page, '10-file', info.project.name)
+    await page.getByRole('button', { name: 'OK', exact: true }).click()
+    await expect(page.getByText('2 lines in your file aren’t here.')).toHaveCount(0)
   })
 
   test('who can see her information never looks empty when it can’t load', async ({ page }, info) => {
