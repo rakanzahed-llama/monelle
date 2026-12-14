@@ -113,6 +113,9 @@ describe('things a person asked for that failed', () => {
 
   it('says it plainly when data was not deleted, a bank was not disconnected or reminders are off', () => {
     const server = (route: string, message = 'Error: x') => alert([err({ source: 'server', route, message })])!
+    expect(server('old-reports').text).toContain('after 90 days')
+    expect(server('ask-cost').text).toContain('the cost of 1 answer couldn’t be recorded')
+    expect(server('ask-step').text).toContain('missing something')
     expect(server('delete').text).toContain('some of it may still be here')
     expect(server('live-bank/disconnect').text).toContain('may still be sharing')
     expect(server('/api/cron/reminders', `Error: ${REMINDERS_OFF}`).text).toContain('a setting is missing in Vercel')

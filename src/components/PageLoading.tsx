@@ -23,15 +23,15 @@ export function LoadingText({ children = 'Loading…', then = 'Still loading. Yo
   return <span aria-live="polite">{slow ? then : children}</span>
 }
 
-/** Something on the page didn't load: what, and a button to try again. */
-export function LoadFailed({ what }: { what: string }) {
+/** Something on the page didn't load: what, and a button to try again. `unsure`: it's about who can see her information, so don't call it safe. */
+export function LoadFailed({ what, unsure = false }: { what: string; unsure?: boolean }) {
   const qc = useQueryClient()
   const errors = qc.getQueryCache().findAll({ type: 'active', predicate: (q) => q.state.status === 'error' }).map((q) => q.state.error)
   // Only blame her connection when nothing answered.
   const ours = errors.find((e) => !isConnection(e))
   return (
     <div role="alert">
-      <p>We couldn’t load {what}. {ours ? 'The problem is on our side, not yours. Your information is safe. Wait a few minutes, then tap Try again.' : 'Check that you’re connected to the internet, then tap Try again.'}</p>
+      <p>We couldn’t load {what}. {ours ? `The problem is on our side, not yours. ${unsure ? '' : 'Your information is safe. '}Wait a few minutes, then tap Try again.` : 'Check that you’re connected to the internet, then tap Try again.'}</p>
       <TryAgain className="mt-3" />
     </div>
   )

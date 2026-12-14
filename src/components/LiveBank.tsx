@@ -3,7 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ImportedRow } from '~/lib/bank'
 import { disconnectLiveBank, fetchLiveBank, finishLiveBank, liveBankStatus, startLiveBank, type LiveConnection } from '~/lib/bank-live.functions'
+import { whatNow } from '~/lib/failures'
 import { usePlus } from '~/lib/plus'
+import { reportFailure } from '~/lib/report-failure'
+import { LoadFailed } from './PageLoading'
 import { useToast } from './Toast'
 import { Card, Muted, Pill, PlusBadge, Row, btn } from './ui'
 
@@ -26,11 +29,14 @@ function loadPlaid(): Promise<NonNullable<Window['Plaid']>> {
     const s = document.createElement('script')
     s.src = PLAID_SCRIPT
     s.async = true
-    s.onload = () => (window.Plaid ? resolve(window.Plaid) : reject(new Error('Plaid did not load')))
-    s.onerror = () => reject(new Error('Plaid did not load'))
+    s.onload = () => (window.Plaid ? resolve(window.Plaid) : reject(new PlaidBlocked()))
+    s.onerror = () => reject(new PlaidBlocked())
     document.head.appendChild(s)
   })
 }
+
+/** The bank's sign-in screen comes from Plaid. It didn't arrive: a bad connection, or something blocking it. */
+class PlaidBlocked extends Error {}
 
 const FAILED: Record<string, string> = {
   not_plus: 'Connecting a bank is part of Monelle Plus.',
@@ -38,7 +44,7 @@ const FAILED: Record<string, string> = {
   not_ready: 'Your bank is still sending your payments. Try again in a minute.',
   already: 'That bank is already connected.',
   signed_out: 'Please sign in again.',
-  failed: 'Something went wrong talking to your bank. Please try again.',
+  failed: 'That didn’t work. The problem is between us and your bank, not you. Please try again in a few minutes.',
 }
 
 /** "Checking ••0000, Savings ••1111 and 12 more": a bank can share many accounts. */
@@ -70,8 +76,9 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
       if (!r.ok) return toast.show(FAILED[r.reason] ?? FAILED.failed!)
       onRows(r.rows, c.id)
       void refresh()
-    } catch {
-      toast.show(FAILED.failed!)
+    } catch (e) {
+      reportFailure('bank', e)
+      toast.show(`We couldn’t get your new payments. ${whatNow(e, 'Get new payments')}`)
     } finally {
       setBusy(null)
     }
@@ -98,8 +105,10 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
               toast.show('Your bank is connected.')
               await refresh()
               await getNew({ id: done.connectionId })
-            } catch {
-              toast.show(FAILED.failed!)
+            } catch (e) {
+              reportFailure('bank', e)
+              void refresh() // it may have been connected before the answer was lost
+              toast.show(`We don’t know yet if your bank was connected. ${whatNow(e, 'Connect your bank')}`)
             } finally {
               setBusy(null)
             }
@@ -111,9 +120,11 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
         },
       })
       handler.open()
-    } catch {
+    } catch (e) {
       setBusy(null)
-      toast.show('Couldn’t open the bank sign-in. Check your internet connection and try again.')
+      const blocked = e instanceof PlaidBlocked
+      if (!blocked) reportFailure('bank', e)
+      toast.show(`The bank sign-in didn’t open. ${blocked ? 'Check that you’re connected to the internet. If you use an ad blocker, turn it off for Monelle. Then tap Connect your bank again.' : whatNow(e, 'Connect your bank')}`)
     }
   }
 
@@ -122,12 +133,25 @@ export function LiveBank({ onRows }: { onRows: (rows: ImportedRow[], connectionI
     setBusy(c.id)
     try {
       const r = await disconnectLiveBank({ data: { connectionId: c.id } })
-      toast.show(r.ok ? `${c.institution} is disconnected.` : FAILED.failed!)
+      toast.show(r.ok ? `${c.institution} is disconnected.` : r.reason === 'signed_out' ? FAILED.signed_out! : `${c.institution} is still connected. ${whatNow(null, 'Disconnect')}`)
       await refresh()
+    } catch (e) {
+      reportFailure('bank', e)
+      toast.show(`We don’t know yet if ${c.institution} was disconnected. ${whatNow(e, 'Disconnect')}`)
     } finally {
       setBusy(null)
     }
   }
+
+  if (status.isLoadingError)
+    return (
+      <Card data-testid="live-bank">
+        <h2>Connect your bank</h2>
+        <div className="mt-1.5 text-soft">
+          <LoadFailed what="your connected banks" />
+        </div>
+      </Card>
+    )
 
   if (!provider) {
     return (

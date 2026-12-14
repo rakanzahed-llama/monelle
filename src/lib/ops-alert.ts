@@ -114,7 +114,8 @@ const FAILED: Record<Failure, Kind> = {
   files: real('files', 'PDFs and downloads', (n) => `PDFs and downloads: a file couldn’t be made ${times(n)}.`),
   helpers: real('helpers', 'trusted helpers', (n) => `Trusted helpers: inviting, changing or removing a helper failed ${times(n)}.`),
   plus: real('plus', 'Plus codes', (n) => `Plus codes: a code couldn’t be used ${times(n)}.`),
-  reminders: real('turning on reminders', 'turning on reminders', (n) => `Turning on or testing reminders failed ${times(n)}.`),
+  reminders: real('reminder settings', 'reminder settings', (n) => `Turning reminders on or off, or testing them, failed ${times(n)}.`),
+  bank: real('bank', 'bank connections', (n) => `Bank connections: something failed ${times(n)}.`),
   'two-step': real('two-step', 'two-step sign-in', (n) => `Two-step sign-in: turning it on or off failed ${times(n)}.`),
   'sign-in': real('sign-in', 'signing in', (n) => `Signing in, making an account or a password email failed ${times(n)}.`),
   ask: real('ask', 'Ask Monelle', (n) => `Ask Monelle: ${n} question${n === 1 ? '' : 's'} couldn’t be answered.`),
@@ -127,10 +128,13 @@ function serverKind(route: string, message: string): Kind {
   if (route === '/api/cron/reminders') return real('reminders', 'the daily reminders', (n) => `The daily reminders: something failed ${times(n)} while they were going out.`)
   if (route === '/api/mona') return FAILED.ask
   if (route === 'ask-document') return real('ask-document', 'asking about a document', (n) => `Ask Monelle: a document couldn’t be read ${times(n)}.`)
+  if (route === 'ask-step') return real('ask-step', 'Ask Monelle', (n) => `Ask Monelle: a step inside an answer failed ${times(n)}, so the answer may have been missing something.`)
+  if (route === 'ask-cost') return real('ask-cost', 'Ask Monelle’s cost', (n) => `Ask Monelle: the cost of ${n} answer${n === 1 ? '' : 's'} couldn’t be recorded, so the real cost is a little higher than we count.`)
+  if (route === 'old-reports') return real('old-reports', 'old error reports', () => 'Old error reports couldn’t be deleted. Our privacy page says they go after 90 days.')
   if (route === 'live-bank/disconnect') return real('bank disconnect', 'disconnecting a bank', (n) => `Disconnecting a bank failed ${times(n)}. The bank may still be sharing someone’s information.`)
-  if (route.startsWith('live-bank/')) return real('bank', 'bank connections', (n) => `Bank connections: something failed ${times(n)}.`)
+  if (route.startsWith('live-bank/')) return FAILED.bank
   if (route === '/api/cron/alerts') return real('alerts', 'this daily email', (n) => `This daily email: it couldn’t be sent ${times(n)}.`)
-  if (route === 'delete' || route === 'setup' || route === 'reminders') return FAILED[route]
+  if (route === 'delete' || route === 'setup' || route === 'reminders' || route === 'sign-in') return FAILED[route]
   return real('other', 'the server', (n) => `Monelle’s server: something failed ${times(n)}.`)
 }
 
@@ -178,7 +182,27 @@ function problemsToday(a: AlertInput): Problem[] {
     .sort((x, y) => Number(x.kind.small) - Number(y.kind.small) || y.today - x.today)
 }
 
+/** The daily check that the log can be written to. It's deleted straight away, and never counts as an error. */
+export const LOG_CHECK = 'Daily check that the error log works'
+
 const ASK_CLAUDE = 'Copy this email into Claude Code and ask it to look into it. You don’t need to look anything up yourself.'
+
+/** When the error log itself can't be read or written: we don't know what else went wrong, so say so. */
+export function logBrokenAlert(code: string): AlertEmail {
+  return {
+    subject: 'Monelle needs a look: the error log',
+    text: [
+      'What happened:',
+      '- The daily check of the error log failed. Until it works again, you won’t hear about other problems.',
+      '',
+      'What to do:',
+      'First open monelle.app and sign in. If that doesn’t work either, the database is probably down: look at status.supabase.com.',
+      ASK_CLAUDE,
+      '',
+      `For Claude Code: error_reports or ai_usage in Supabase could not be read or written (${code}).`,
+    ].join('\n'),
+  }
+}
 
 export function buildAlert(a: AlertInput): AlertEmail | null {
   const all = problemsToday(a)

@@ -52,10 +52,21 @@ export async function turnOnReminders(db: Supabase): Promise<'on' | 'denied' | '
   return { error }
 }
 
-/** Stops reminders on this device and forgets it. */
-export async function turnOffReminders(db: Supabase | null): Promise<void> {
-  const sub = await currentSubscription().catch(() => null)
-  if (!sub) return
-  if (db) await db.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
-  await sub.unsubscribe().catch(() => undefined)
+/**
+ * Stops reminders on this device and forgets it. Either half is enough to stop them: this device
+ * unsubscribing, or us forgetting it. Returns what went wrong only if neither worked, so they may still come.
+ */
+export async function turnOffReminders(db: Supabase | null): Promise<{ error: unknown } | null> {
+  let sub: PushSubscription | null
+  try {
+    sub = await currentSubscription()
+  } catch (error) {
+    reportFailure('reminders', error)
+    return { error }
+  }
+  if (!sub) return null
+  const forgot = db ? (await db.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)).error : new Error('Not asked')
+  if (db && forgot) reportFailure('reminders', forgot)
+  const stopped = await sub.unsubscribe().catch(() => false)
+  return stopped || !forgot ? null : { error: forgot }
 }

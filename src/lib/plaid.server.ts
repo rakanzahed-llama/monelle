@@ -126,6 +126,11 @@ export const plaidProvider: LiveBankProvider = {
   },
 
   async disconnect(accessToken: string) {
-    await plaid('/item/remove', { access_token: accessToken })
+    try {
+      await plaid('/item/remove', { access_token: accessToken })
+    } catch (e) {
+      // Already disconnected: an earlier try worked, or she stopped it at her bank.
+      if (!(e instanceof PlaidError && (e.code === 'ITEM_NOT_FOUND' || e.code === 'INVALID_ACCESS_TOKEN'))) throw e
+    }
   },
 }

@@ -111,6 +111,38 @@ test.describe('when something fails', () => {
     expect((await admin.auth.admin.getUserById(userId)).data.user?.id).toBe(userId)
   })
 
+  test('who can see her information never looks empty when it can’t load', async ({ page }, info) => {
+    await signIn(page)
+    await page.route('**/rest/v1/helpers*', (route) => route.fulfill(refused))
+    await open(page, '/profile')
+    const card = page.getByTestId('helpers')
+    await expect(card.getByRole('alert')).toContainText(`We couldn’t load who can see your information. ${OUR_SIDE} Wait a few minutes`)
+    await expect(card.getByRole('button', { name: 'Invite a helper' })).toBeDisabled()
+    await card.scrollIntoViewIfNeeded()
+    await shot(page, '6-helpers', info.project.name)
+    await page.unroute('**/rest/v1/helpers*')
+    await card.getByRole('button', { name: 'Try again' }).click()
+    await expect(card.getByRole('button', { name: 'Invite a helper' })).toBeEnabled()
+  })
+
+  test('the lawyer summary is still made, and says her documents are missing', async ({ page }, info) => {
+    await signIn(page)
+    await page.route('**/rest/v1/documents*', (route) => route.fulfill(refused))
+    await open(page, '/profile')
+    await page.getByRole('button', { name: 'Summary for my lawyer (PDF)' }).click()
+    await expect(page.getByText('Your summary is ready, but the list of your documents isn’t in it.')).toBeVisible()
+    await shot(page, '7-summary', info.project.name)
+  })
+
+  test('a sign-in link that doesn’t work says why', async ({ page }, info) => {
+    await page.goto('/auth/callback?code=not-a-real-code')
+    await expect(page).toHaveURL(/\/login\?error=opened$/)
+    await expect(page.getByRole('alert')).toContainText('This happens if you open it on a different phone or computer.')
+    await shot(page, '8-link', info.project.name)
+    await page.goto('/auth/callback?error=access_denied&error_code=otp_expired')
+    await expect(page.getByRole('alert')).toContainText('That link is too old, or it was already used.')
+  })
+
   test('signing in fails because of us, not because of her password', async ({ page }, info) => {
     const since = new Date().toISOString()
     await page.route('**/auth/v1/token*', (route) => route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"code":500,"error_code":"unexpected_failure","msg":"Database error"}' }))

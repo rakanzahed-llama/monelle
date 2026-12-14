@@ -267,7 +267,8 @@ export interface DocumentListing {
 const KIND_LABEL: Record<string, string> = { agreement: 'Agreement', court_order: 'Court order', receipt: 'Receipt', statement: 'Statement', letter: 'Letter', other: 'Other' }
 
 /** Names her documents (Monelle Plus), so a lawyer knows what she has. The files aren't included. */
-function documentsSection(docs: readonly DocumentListing[]): ReportSection {
+function documentsSection(docs: readonly DocumentListing[] | null): ReportSection {
+  if (!docs) return { heading: 'Documents on file', blocks: [p('The list of documents she keeps in Monelle could not be added to this copy. Please ask her about them.')] }
   return {
     heading: 'Documents on file',
     blocks: [
@@ -280,7 +281,8 @@ function documentsSection(docs: readonly DocumentListing[]): ReportSection {
   }
 }
 
-export function lawyerSummary(d: HouseholdData, today: IsoDate, docs: readonly DocumentListing[] = []): Report {
+/** `docs` is null when they couldn't be loaded: the summary says so, rather than leaving them out quietly. */
+export function lawyerSummary(d: HouseholdData, today: IsoDate, docs: readonly DocumentListing[] | null = []): Report {
   return {
     title: 'Financial summary',
     name: displayName(d),
@@ -293,7 +295,7 @@ export function lawyerSummary(d: HouseholdData, today: IsoDate, docs: readonly D
       ...(getsSupport(d) || hasFormerPartner(d) ? [{ heading: 'Support payments', blocks: supportBlocks(d, today) }] : []),
       ...(d.childCosts.length || (hasChildren(d) && hasFormerPartner(d)) ? [childCostsSection(d)] : []),
       ...(d.arrangements.length || hasFormerPartner(d) ? [arrangementsSection(d, today)] : []),
-      ...(docs.length ? [documentsSection(docs)] : []),
+      ...(!docs || docs.length ? [documentsSection(docs)] : []),
     ],
     footer: REPORT_FOOTER,
   }

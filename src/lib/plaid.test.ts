@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { toRows } from './plaid.server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { plaidProvider, toRows } from './plaid.server'
 
 const accounts = [
   { account_id: 'a1', name: 'Plaid Checking', mask: '0000' },
@@ -29,5 +29,27 @@ describe('Plaid transactions as statement rows', () => {
 
   it('rounds amounts to cents', () => {
     expect(toRows([tx({ amount: 10.004 })], accounts)[0]!.amount).toBe(10)
+  })
+})
+
+describe('disconnecting a bank', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+  const answers = (status: number, body: unknown) => {
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'x'.repeat(30))
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status }))
+  }
+
+  it('is done when Plaid says so, or it was already disconnected', async () => {
+    answers(200, {})
+    await expect(plaidProvider.disconnect('t')).resolves.toBeUndefined()
+    answers(400, { error_code: 'ITEM_NOT_FOUND' })
+    await expect(plaidProvider.disconnect('t')).resolves.toBeUndefined()
+  })
+  it('is never done when Plaid didn’t confirm it', async () => {
+    answers(500, { error_code: 'INTERNAL_SERVER_ERROR' })
+    await expect(plaidProvider.disconnect('t')).rejects.toThrow('INTERNAL_SERVER_ERROR')
   })
 })

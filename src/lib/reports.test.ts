@@ -62,6 +62,11 @@ describe('documents on file', () => {
       ['Swim receipt', 'Receipt', '2 Nov 2026'],
     ])
   })
+
+  it('says so when they couldn’t be loaded, rather than leaving them out', () => {
+    const s = lawyerSummary(demo(), TODAY, null).sections.find((x) => x.heading === 'Documents on file')
+    expect(JSON.stringify(s)).toContain('could not be added to this copy')
+  })
 })
 
 describe('PDF files', () => {

@@ -5,7 +5,7 @@
 import { TOO_LONG } from './time-limit'
 
 /** What can fail. The alert email has a plain sentence for each (ops-alert.ts). */
-export const FAILURES = ['delete', 'setup', 'save', 'load', 'documents', 'files', 'helpers', 'plus', 'reminders', 'two-step', 'sign-in', 'ask'] as const
+export const FAILURES = ['delete', 'setup', 'save', 'load', 'documents', 'files', 'helpers', 'plus', 'reminders', 'bank', 'two-step', 'sign-in', 'ask'] as const
 export type Failure = (typeof FAILURES)[number]
 
 type Loose = { code?: unknown; status?: unknown; statusCode?: unknown; name?: unknown; message?: unknown } | null | undefined

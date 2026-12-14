@@ -83,7 +83,7 @@ async function answer(request: Request): Promise<Response> {
   if (body.threadId) {
     const t = await db.from('chat_threads').select('id, messages, display, proposals').eq('id', body.threadId).maybeSingle()
     if (t.error) return notStarted('conversation not loaded', t.error)
-      if (!t.data) return json(404, { error: 'That conversation wasn’t found. Start a new one.' })
+    if (!t.data) return json(404, { error: 'That conversation wasn’t found. Start a new one.' })
     thread = {
       id: t.data.id,
       messages: t.data.messages as unknown as Anthropic.Beta.BetaMessageParam[],
@@ -177,6 +177,8 @@ async function answer(request: Request): Promise<Response> {
               }
               results.push({ type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(out.result) })
             } catch (e) {
+              // Our own fault, not a detail Monelle can correct. The tool's name is ours; the error's text could hold her words.
+              if (!(e instanceof ToolInputError)) await logServerError('ask-step', new Error(`${tu.name} failed (${errorCode(e)})`), userId)
               const message = e instanceof ToolInputError ? e.message : 'The tool failed.'
               results.push({ type: 'tool_result', tool_use_id: tu.id, is_error: true, content: message })
             }
@@ -202,7 +204,7 @@ async function answer(request: Request): Promise<Response> {
           send({ t: 'error', text: friendlyError(err) })
         }
       } finally {
-        await getServiceSupabase()
+        const cost = await getServiceSupabase()
           .from('ai_usage')
           .update({
             status: ok ? 'done' : 'failed',
@@ -214,6 +216,7 @@ async function answer(request: Request): Promise<Response> {
             cost_usd: costUsd(usage),
           })
           .eq('id', usageRow.data.id)
+        if (cost.error) await logServerError('ask-cost', new Error(`Not recorded (${cost.error.code})`), userId)
         try {
           controller.close()
         } catch {

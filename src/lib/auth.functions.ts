@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { getCookie } from '@tanstack/react-start/server'
 import { DEMO_COOKIE } from '~/lib/demo'
 import { DEMO_USER_ID } from '~/lib/fixtures/demo'
-import { needsSecondStep } from '~/lib/mfa.server'
+import { needsSecondStep, sessionClaims } from '~/lib/mfa.server'
 import { getServerSupabase } from '~/lib/supabase/supabase.server'
 
 export interface SessionUser {
@@ -19,10 +19,10 @@ export interface SessionUser {
 /** The signed-in user for this request, verified on the server, or null. */
 export const getSessionUser = createServerFn({ method: 'GET' }).handler(async (): Promise<SessionUser | null> => {
   const db = getServerSupabase()
-  const { data, error } = await db.auth.getClaims()
-  if (error || !data) return null
-  const { sub, email } = data.claims
-  const needsCode = await needsSecondStep(db, data.claims.aal)
+  const claims = await sessionClaims(db)
+  if (!claims) return null
+  const { sub, email } = claims
+  const needsCode = await needsSecondStep(db, claims.aal)
   // Until the code is entered, the database returns none of her data (two-step policy).
   const profile = needsCode ? null : await db.from('profiles').select('onboarded_at').eq('user_id', sub).maybeSingle()
   // Not being able to check isn't the same as not set up: never send her back through setup for it.

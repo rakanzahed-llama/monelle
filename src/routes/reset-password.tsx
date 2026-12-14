@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { AuthShell, Password, btnCls, inputCls } from '~/components/AuthForm'
+import { AuthShell, Password, btnCls, ghostCls, inputCls } from '~/components/AuthForm'
 import { PasswordField } from '~/components/PasswordField'
 import { LoadingText } from '~/components/PageLoading'
 import { getSessionUser } from '~/lib/auth.functions'
@@ -29,6 +29,19 @@ function ResetPassword() {
   // An earlier try got no answer, so her new password may already be saved.
   const [unsure, setUnsure] = useState(false)
   const [done, setDone] = useState(false)
+  // Her password changed, but signing out her other phones and computers didn't work.
+  const [stillIn, setStillIn] = useState<{ error: unknown } | null>(null)
+
+  /** Anyone else signed in with the old password (on another phone or computer) is signed out. */
+  async function signOutOthers() {
+    let failed: unknown = null
+    for (let i = 0; i < 2; i++) {
+      failed = (await getBrowserSupabase().auth.signOut({ scope: 'others' }).catch((error: unknown) => ({ error }))).error
+      if (!failed) break
+    }
+    if (failed) reportFailure('sign-in', failed)
+    setStillIn(failed ? { error: failed } : null)
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -55,10 +68,33 @@ function ResetPassword() {
       if (err.status === 429) return setError('Too many tries in a short time. Please wait a few minutes and try again.')
       return setError('We couldn’t change your password. Please ask for a new link and try again.')
     }
-    // Anyone else signed in with the old password (on another phone or computer) is signed out.
-    await db.auth.signOut({ scope: 'others' }).catch(() => undefined)
+    await signOutOthers()
     setBusy(false)
     setDone(true)
+  }
+
+  if (done && stillIn) {
+    return (
+      <AuthShell title="Your password is changed" sub="Use your new password next time you sign in.">
+        <p role="alert" className="mb-4 rounded-[18px] bg-peach px-4 py-3 text-amber">
+          We couldn’t sign you out on your other phones and computers. Someone using one of them may still be able to see your Monelle. {whatNow(stillIn.error, 'Sign out my other devices')}
+        </p>
+        <button
+          type="button"
+          className={btnCls}
+          disabled={busy}
+          onClick={() => {
+            setBusy(true)
+            void signOutOthers().then(() => setBusy(false))
+          }}
+        >
+          {busy ? 'One moment…' : 'Sign out my other devices'}
+        </button>
+        <button type="button" className={`${ghostCls} mt-2.5`} onClick={() => window.location.replace('/home')}>
+          Go to Monelle
+        </button>
+      </AuthShell>
+    )
   }
 
   if (done) {

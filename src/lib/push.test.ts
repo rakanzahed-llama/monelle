@@ -7,8 +7,8 @@ vi.mock('./supabase/service.server', () => ({
   getServiceSupabase: () => ({
     from: () => ({
       delete: () => ({ lt: async () => ({ error: null }) }),
-      select: () => ({ or: () => ({ limit: async () => ({ data: db.devices, error: null }) }) }),
-      update: () => ({ eq: () => ({ eq: async () => void db.updated++ }) }),
+      select: () => ({ or: () => ({ order: () => ({ range: async () => ({ data: db.devices, error: null }) }) }) }),
+      update: () => ({ eq: () => ({ eq: async () => (db.updated++, { error: null }) }) }),
     }),
   }),
 }))

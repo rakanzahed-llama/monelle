@@ -7,7 +7,7 @@ import { isBroken, whatNow } from '~/lib/failures'
 import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
-const Search = z.object({ error: z.enum(['link']).optional().catch(undefined) })
+const Search = z.object({ error: z.enum(['link', 'ours']).optional().catch(undefined) })
 
 /** Asks for a link to choose a new password. The link opens /auth/callback?next=reset, then /reset-password. */
 export const Route = createFileRoute('/forgot-password')({
@@ -60,6 +60,11 @@ function ForgotPassword() {
 
   return (
     <AuthShell title="Forgot your password" sub="Enter the email you use for Monelle. We’ll send you a link to choose a new password." back="/login">
+      {linkError === 'ours' && (
+        <p role="alert" className="mb-4 rounded-[18px] bg-peach px-4 py-3 text-amber">
+          We couldn’t open that link. The problem is on our side, not yours. Wait a few minutes, then ask for a new link below.
+        </p>
+      )}
       {linkError === 'link' && (
         <p role="alert" className="mb-3.5 rounded-[12px] bg-rose-bg px-3.5 py-2.5 text-sm text-rose">
           That link didn’t work. It may be more than 1 hour old, already used, or opened on a different phone or computer. Ask for a new one below.

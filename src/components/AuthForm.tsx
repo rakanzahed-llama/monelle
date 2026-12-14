@@ -19,7 +19,7 @@ export const inputCls =
   'min-h-[52px] w-full rounded-[18px] border-0 bg-card px-4 py-2.5 text-[17px] shadow-card focus-visible:outline-2 focus-visible:outline-sage'
 export const btnCls =
   'inline-flex min-h-14 w-full items-center justify-center rounded-full bg-sage px-5 py-2.5 text-[17px] font-semibold text-on-sage disabled:opacity-45'
-const ghostCls =
+export const ghostCls =
   'inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-card px-5 py-2.5 text-[17px] font-semibold text-ink shadow-card disabled:opacity-45'
 
 /** A labelled input. A hint sits under the label, linked to the input with `hintId`. */

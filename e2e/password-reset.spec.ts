@@ -67,6 +67,8 @@ test.describe('choosing a new password', () => {
     userId = data.user.id
   })
 
+  test.use({ serviceWorkers: 'block' })
+
   test.afterAll(async () => {
     if (userId) await admin.auth.admin.deleteUser(userId).catch(() => undefined)
   })
@@ -108,5 +110,30 @@ test.describe('choosing a new password', () => {
     expect((await fresh().auth.signInWithPassword({ email, password: newPassword })).error).toBeNull()
     // The other device's session was ended: it can no longer refresh.
     expect((await fresh().auth.refreshSession({ refresh_token: otherSession!.refresh_token })).error).not.toBeNull()
+  })
+
+  test('says so when other devices couldn’t be signed out', async ({ page }, info) => {
+    const me = `mona-e2e-${randomBytes(4).toString('hex')}@example.com`
+    const made = await admin.auth.admin.createUser({ email: me, password: oldPassword, email_confirm: true, user_metadata: { first_name: 'Ana' } })
+    if (made.error) throw made.error
+    try {
+      await go(page, '/login')
+      await page.getByLabel('Email').fill(me)
+      await page.getByLabel(/^Password/).fill(oldPassword)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page).not.toHaveURL(/\/login$/)
+      await go(page, '/reset-password')
+      await page.route('**/auth/v1/logout**', (route) => route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"code":500,"msg":"x"}' }))
+      await page.getByLabel(/^New password/).fill(newPassword)
+      await page.getByLabel('Type it again').fill(newPassword)
+      await page.getByRole('button', { name: 'Save my new password' }).click()
+      await expect(page.getByRole('alert')).toContainText('We couldn’t sign you out on your other phones and computers.')
+      if (process.env.MONA_SHOTS) await page.screenshot({ path: `${process.env.MONA_SHOTS}/${info.project.name}-truth-1-password.png` })
+      await page.unroute('**/auth/v1/logout**')
+      await page.getByRole('button', { name: 'Sign out my other devices' }).click()
+      await expect(page.getByText('We signed you out on your other phones and computers.')).toBeVisible()
+    } finally {
+      await admin.auth.admin.deleteUser(made.data.user.id)
+    }
   })
 })

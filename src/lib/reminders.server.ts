@@ -1,5 +1,7 @@
 import { fetchHousehold } from './household-data'
+import { allRows } from './all-rows'
 import { logServerError } from './errors.server'
+import { errorCode } from './failures'
 import { REMINDERS_OFF } from './ops-alert'
 import { sendReminder, type StoredSubscription } from './push.server'
 import { pickReminder, prefsFrom } from './reminders'
@@ -32,13 +34,18 @@ export async function runDailyReminders(today: string): Promise<ReminderRun> {
   const db = getServiceSupabase()
   const run: ReminderRun = { users: 0, sent: 0, removed: 0, failed: 0, skipped: 0 }
 
-  await db
+  const old = await db
     .from('error_reports')
     .delete()
     .lt('created_at', new Date(Date.now() - ERROR_REPORT_DAYS * 86_400_000).toISOString())
+  // Our privacy page says they go after 90 days, so we need to know if they didn't.
+  if (old.error) await logServerError('old-reports', new Error(`Not deleted (${old.error.code})`))
 
-  const { data: subs, error } = await db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth, last_sent_on').or(`last_sent_on.is.null,last_sent_on.lt.${today}`).limit(5000)
-  if (error) throw new Error(`Could not load subscriptions: ${error.code}`)
+  const subs = await allRows((a, b) =>
+    db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth, last_sent_on').or(`last_sent_on.is.null,last_sent_on.lt.${today}`).order('id').range(a, b),
+  ).catch((e: unknown) => {
+    throw new Error(`Could not load subscriptions: ${errorCode(e)}`)
+  })
 
   const byUser = new Map<string, (StoredSubscription & { user_id: string })[]>()
   for (const s of subs) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s])
@@ -60,7 +67,8 @@ export async function runDailyReminders(today: string): Promise<ReminderRun> {
         const outcome = await sendReminder(device, kind, d.profile.discreet_mode)
         if (outcome === 'sent') {
           run.sent++
-          await db.from('push_subscriptions').update({ last_sent_on: today }).eq('id', device.id).eq('user_id', userId)
+          const noted = await db.from('push_subscriptions').update({ last_sent_on: today }).eq('id', device.id).eq('user_id', userId)
+          if (noted.error) await logServerError('/api/cron/reminders', new Error(`Sent, but not noted (${noted.error.code})`), userId)
         } else if (outcome === 'gone') {
           run.removed++
           await db.from('push_subscriptions').delete().eq('id', device.id).eq('user_id', userId)

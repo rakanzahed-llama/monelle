@@ -35,15 +35,17 @@ export const liveBankStatus = createServerFn({ method: 'GET' }).handler(async ()
   const providers = liveProviders().map((p) => ({ id: p.id, label: p.label, countries: [...p.countries] }))
   const userId = await verifiedUserId(getServerSupabase())
   if (!userId) return { providers, connections: [] }
-  const { data } = await getServiceSupabase()
+  const { data, error } = await getServiceSupabase()
     .from('bank_connections')
     .select('id, provider, institution, account_names, last_synced_at')
     .eq('user_id', userId)
     .neq('provider', 'csv')
     .order('created_at')
+  // Never look as if she has no bank connected when we couldn't check.
+  if (error) throw new Error(`Could not load her banks (${error.code})`)
   return {
     providers,
-    connections: (data ?? []).map((c) => ({ id: c.id, provider: c.provider, institution: c.institution, accountNames: c.account_names, lastSyncedAt: c.last_synced_at })),
+    connections: data.map((c) => ({ id: c.id, provider: c.provider, institution: c.institution, accountNames: c.account_names, lastSyncedAt: c.last_synced_at })),
   }
 })
 
@@ -111,8 +113,10 @@ export const finishLiveBank = createServerFn({ method: 'POST' })
 async function secretFor(userId: string, connectionId: string) {
   const db = getServiceSupabase()
   const conn = await db.from('bank_connections').select('id, provider').eq('id', connectionId).eq('user_id', userId).maybeSingle()
+  if (conn.error) throw new Error(`Could not load the bank connection (${conn.error.code})`)
   if (!conn.data) return null
   const secret = await db.from('bank_connection_secrets').select('access_token').eq('connection_id', connectionId).eq('user_id', userId).maybeSingle()
+  if (secret.error) throw new Error(`Could not load the bank connection (${secret.error.code})`)
   return { provider: conn.data.provider, accessToken: secret.data?.access_token ?? null }
 }
 
@@ -138,19 +142,28 @@ export const fetchLiveBank = createServerFn({ method: 'POST' })
   })
 
 /**
- * Disconnects a bank: revokes access at the provider and deletes the connection and its
- * token. Works without Plus, so she can always stop sharing. Items already in her inbox stay.
+ * Disconnects a bank: revokes access at the provider, then deletes the connection and its
+ * token. If the provider doesn't confirm, both are kept, so she isn't told it stopped when it
+ * didn't and can try again. Works without Plus, so she can always stop sharing. Items already in her inbox stay.
  */
 export const disconnectLiveBank = createServerFn({ method: 'POST' })
   .validator(z.object({ connectionId: z.string().uuid() }))
-  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+  .handler(async ({ data }): Promise<{ ok: true } | Fail> => {
     const userId = await verifiedUserId(getServerSupabase())
-    if (!userId) return { ok: false }
-    const found = await secretFor(userId, data.connectionId)
-    if (!found) return { ok: false }
-    const provider = liveProvider(found.provider)
-    if (provider && found.accessToken) await provider.disconnect(found.accessToken).catch((e) => logServerError('live-bank/disconnect', e, userId))
-    const { error } = await getServiceSupabase().from('bank_connections').delete().eq('id', data.connectionId).eq('user_id', userId)
-    if (error) await logServerError('live-bank/disconnect', new Error(`bank_connections delete: ${error.code}`), userId)
-    return { ok: !error }
+    if (!userId) return { ok: false, reason: 'signed_out' }
+    try {
+      const found = await secretFor(userId, data.connectionId)
+      if (!found) return { ok: true } // already gone
+      if (found.accessToken) {
+        const provider = liveProvider(found.provider)
+        if (!provider) throw new Error('The bank provider is not set up')
+        await provider.disconnect(found.accessToken)
+      }
+      const { error } = await getServiceSupabase().from('bank_connections').delete().eq('id', data.connectionId).eq('user_id', userId)
+      if (error) throw new Error(`bank_connections delete: ${error.code}`)
+      return { ok: true }
+    } catch (e) {
+      await logServerError('live-bank/disconnect', e, userId)
+      return { ok: false, reason: 'failed' }
+    }
   })

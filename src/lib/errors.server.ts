@@ -27,7 +27,7 @@ export async function logError(r: ErrorReport, userId: string | null): Promise<v
       : db.from('error_reports').select('id', { count: 'exact', head: true }).is('user_id', null).gte('created_at', since)
     const { count } = await recent
     if ((count ?? 0) >= (userId ? PER_USER_PER_HOUR : ANONYMOUS_PER_HOUR)) return
-    await db.from('error_reports').insert({
+    const { error } = await db.from('error_reports').insert({
       user_id: userId,
       source: r.source,
       message: scrub(r.message || 'Unknown error', 500),
@@ -36,6 +36,8 @@ export async function logError(r: ErrorReport, userId: string | null): Promise<v
       release: releaseName(),
       user_agent: r.userAgent ? r.userAgent.slice(0, 300) : null,
     })
+    // The daily alert checks the log can be written to, so this doesn't go unnoticed.
+    if (error) console.error('Could not save an error report', error.code)
   } catch {
     console.error('Could not save an error report')
   }

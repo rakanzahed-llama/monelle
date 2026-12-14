@@ -8,6 +8,7 @@ import { btn } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
 import { withTimeLimit } from '~/lib/time-limit'
 import { INVITE_TOKEN_KEY, tokenFromHash } from '~/lib/helpers'
+import { LoadFailed } from '~/components/PageLoading'
 import { whatNow } from '~/lib/failures'
 import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
@@ -65,7 +66,11 @@ function HelperInvite() {
   const level = useQuery({
     queryKey: ['helper-aal', viewer?.id],
     enabled: !!viewer,
-    queryFn: async () => (await getBrowserSupabase().auth.mfa.getAuthenticatorAssuranceLevel()).data,
+    queryFn: async () => {
+      const { data, error } = await getBrowserSupabase().auth.mfa.getAuthenticatorAssuranceLevel()
+      if (error) throw error
+      return data
+    },
   })
 
   async function accept() {
@@ -131,7 +136,11 @@ function HelperInvite() {
   const aal2 = level.data?.currentLevel === 'aal2'
   return (
     <AuthShell title="You’ve been invited" sub={intro}>
-      {!level.isSuccess ? (
+      {level.isLoadingError ? (
+        <div className="text-sm text-soft">
+          <LoadFailed what="your two-step sign-in" />
+        </div>
+      ) : !level.isSuccess ? (
         <p className="text-sm text-soft">One moment…</p>
       ) : aal2 ? (
         <>

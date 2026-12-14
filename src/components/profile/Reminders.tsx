@@ -55,9 +55,9 @@ export function Reminders({ data }: { data: HouseholdData }) {
       setOn(r === 'on')
       toast.show(r === 'on' ? 'Reminders are on for this device' : r === 'denied' ? 'Notifications are blocked. You can allow them in your browser or phone settings.' : r === 'blocked' ? 'This phone or browser didn’t allow it. Check that notifications are allowed for Monelle in your phone’s settings, then tap Turn on reminders again.' : `Reminders weren’t turned on. ${whatNow(r.error, 'Turn on reminders')}`)
     } else {
-      await turnOffReminders(getBrowserSupabase())
-      setOn(false)
-      toast.show('Reminders are off for this device')
+      const failed = await turnOffReminders(getBrowserSupabase())
+      setOn(!!failed)
+      toast.show(failed ? `Reminders are still on for this device. ${whatNow(failed.error, 'Turn off on this device')}` : 'Reminders are off for this device')
     }
     setBusy(false)
   }

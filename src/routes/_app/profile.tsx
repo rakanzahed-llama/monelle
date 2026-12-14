@@ -21,6 +21,7 @@ import { useChange, useIsDemo, type HouseholdData } from '~/lib/household'
 import { SITUATIONS } from '~/lib/onboarding'
 import { turnOffReminders } from '~/lib/push-client'
 import { signOut, wipeBrowserData } from '~/lib/sign-out'
+import { allRows } from '~/lib/all-rows'
 import { whatNow } from '~/lib/failures'
 import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
@@ -45,32 +46,27 @@ async function everything(demo: boolean, d: HouseholdData) {
     return { profile, income, categories, accounts, debts, transactions, goals, goalContributions: contributions, childCosts, receipts, arrangements, arrangementPayments, bigSums, bankItems, bankRules, checklist: [...getDemoChecklist()] }
   }
   const db = getBrowserSupabase()
-  const all = async <T,>(p: PromiseLike<{ data: T[] | null; error: unknown }>) => {
-    const r = await p
-    if (r.error) throw r.error
-    return r.data ?? []
-  }
   // Every query names her: helpers can also read rows others shared with them.
   const me = d.profile.user_id
   const [income, categories, accounts, debts, transactions, goals, goalContributions, childCosts, receipts, arrangements, arrangementPayments, bankItems, bankRules, checklist, conversations, documents, bigSums] = await Promise.all([
-    all(db.from('income_sources').select('*').eq('user_id', me)),
-    all(db.from('budget_categories').select('*').eq('user_id', me)),
-    all(db.from('financial_accounts').select('*').eq('user_id', me)),
-    all(db.from('debts').select('*').eq('user_id', me)),
-    all(db.from('transactions').select('*').eq('user_id', me).order('spent_on')),
-    all(db.from('savings_goals').select('*').eq('user_id', me)),
-    all(db.from('goal_contributions').select('*').eq('user_id', me).order('contributed_on')),
-    all(db.from('shared_child_costs').select('*').eq('user_id', me)),
-    all(db.from('support_receipts').select('*').eq('user_id', me).order('month')),
-    all(db.from('arrangements').select('*').eq('user_id', me)),
-    all(db.from('arrangement_payments').select('*').eq('user_id', me).order('month')),
-    all(db.from('bank_items').select('*').eq('user_id', me).order('posted_on')),
-    all(db.from('bank_rules').select('*').eq('user_id', me)),
-    all(db.from('checklist_progress').select('task_key, completed_at').eq('user_id', me)),
-    all(db.from('chat_threads').select('title, display, updated_at').eq('user_id', me).order('updated_at')),
+    allRows((a, b) => db.from('income_sources').select('*').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('budget_categories').select('*').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('financial_accounts').select('*').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('debts').select('*').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('transactions').select('*').eq('user_id', me).order('spent_on').order('id').range(a, b)),
+    allRows((a, b) => db.from('savings_goals').select('*').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('goal_contributions').select('*').eq('user_id', me).order('contributed_on').order('id').range(a, b)),
+    allRows((a, b) => db.from('shared_child_costs').select('*').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('support_receipts').select('*').eq('user_id', me).order('month').order('id').range(a, b)),
+    allRows((a, b) => db.from('arrangements').select('*').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('arrangement_payments').select('*').eq('user_id', me).order('month').order('id').range(a, b)),
+    allRows((a, b) => db.from('bank_items').select('*').eq('user_id', me).order('posted_on').order('id').range(a, b)),
+    allRows((a, b) => db.from('bank_rules').select('*').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('checklist_progress').select('task_key, completed_at').eq('user_id', me).order('task_key').range(a, b)),
+    allRows((a, b) => db.from('chat_threads').select('title, display, updated_at').eq('user_id', me).order('updated_at').order('id').range(a, b)),
     // Her documents' details. The files themselves are downloaded from Documents.
-    all(db.from('documents').select('title, kind, document_date, mime_type, size_bytes, note, created_at').eq('user_id', me)),
-    all(db.from('big_sums').select('*').eq('user_id', me).order('received_on')),
+    allRows((a, b) => db.from('documents').select('title, kind, document_date, mime_type, size_bytes, note, created_at').eq('user_id', me).order('id').range(a, b)),
+    allRows((a, b) => db.from('big_sums').select('*').eq('user_id', me).order('received_on').order('id').range(a, b)),
   ])
   return { profile: d.profile, income, categories, accounts, debts, transactions, goals, goalContributions, childCosts, receipts, arrangements, arrangementPayments, bigSums, bankItems, bankRules, checklist, conversations, documents }
 }

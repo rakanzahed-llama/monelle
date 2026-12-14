@@ -19,7 +19,13 @@ export const deleteMyAccount = createServerFn({ method: 'POST' })
   .validator(z.object({ confirm: z.literal('DELETE') }))
   .handler(async (): Promise<DeleteResult> => {
     // Only a fully signed-in session (including any second step) can delete the account.
-    const userId = await verifiedUserId(getServerSupabase())
+    let userId: string | null
+    try {
+      userId = await verifiedUserId(getServerSupabase())
+    } catch (e) {
+      await logServerError('delete', e)
+      return { ok: false, reason: 'failed' }
+    }
     if (!userId) return { ok: false, reason: 'signed_out' }
     // Logged without her user id: entries with it go when her account does, and this one must outlive that.
     const failed = async (step: string, e: unknown) => {

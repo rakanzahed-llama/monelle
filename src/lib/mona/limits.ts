@@ -41,6 +41,8 @@ export async function overLimit(db: Db, userId: string, limits: Limits, now = ne
 
 /** Monelle Plus is active for her right now (read with the service role, so it can't be faked). */
 export async function isPlusUser(db: Db, userId: string, now = new Date()): Promise<boolean> {
-  const { data } = await db.from('plus_redemptions').select('plus_until').eq('user_id', userId).gt('plus_until', now.toISOString()).limit(1)
-  return !!data?.length
+  const { data, error } = await db.from('plus_redemptions').select('plus_until').eq('user_id', userId).gt('plus_until', now.toISOString()).limit(1)
+  // Never hold a Plus member to the free limits because we couldn't check.
+  if (error) throw new Error(`Plus lookup failed (${error.code})`)
+  return data.length > 0
 }

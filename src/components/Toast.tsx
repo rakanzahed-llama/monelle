@@ -28,7 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 md:bottom-8">
         {toast && (
-          <div key={toast.n} className="pointer-events-auto flex max-w-[92vw] items-center gap-3 rounded-full bg-ink px-4 py-2.5 text-sm text-bg">
+          <div key={toast.n} className="pointer-events-auto flex max-w-[92vw] items-center gap-3 rounded-[22px] bg-ink px-4 py-2.5 text-sm text-bg">
             <span>{toast.message}</span>
             {toast.undo && (
               <button

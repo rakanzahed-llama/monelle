@@ -149,7 +149,7 @@ So you hear about a problem before a user does.
 - **a small problem that keeps happening**: 5 times in a day, or on 3 of the last 7 days, or 10 small errors of any kind in a day
 - **AI cost** over your alert amounts
 
-The email says what happened and what to do, usually: copy it into Claude Code. If it only happened before the latest update, it says it may already be fixed. Small one-off errors, and bad connections on their side, stay in `error_reports` without an email. It can’t tell you when Monelle or its database is completely down, or when this email’s own settings are missing: that’s what the uptime check below is for, and why it’s worth tapping **Run** (see below) after you change a setting. The email only has counts, page names and dollar totals: never anything a user wrote or entered.
+The email says what happened and what to do, usually: copy it into Claude Code. If it only happened before the latest update, it says it may already be fixed. Small one-off errors, and bad connections on their side, stay in `error_reports` without an email. It also checks that errors can still be saved, and emails you if they can’t. It can’t tell you when Monelle itself is completely down, or when this email’s own settings are missing: that’s what the uptime check below is for, and why it’s worth tapping **Run** (see below) after you change a setting. The email only has counts, page names and dollar totals: never anything a user wrote or entered.
 
 To test it: in Vercel, **Settings → Cron Jobs**, find `/api/cron/alerts` and tap **Run**. If something needs a look, the email arrives within a minute. If nothing does, no email comes: the run’s log shows `"sent":false`, and `"configured":true` means your settings are in place.
 

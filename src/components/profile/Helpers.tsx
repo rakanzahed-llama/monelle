@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { hasFormerPartner } from '~/lib/kids'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
+import { LoadFailed, LoadingText } from '~/components/PageLoading'
 import { useToast } from '~/components/Toast'
 import { Card, Field, Muted, Pill, Sheet, btn, inputCls, smallLink } from '~/components/ui'
 import { SECTION_KEYS, sectionsFor, inviteLink, sectionLabel } from '~/lib/helpers'
@@ -74,6 +75,17 @@ export function Helpers() {
       <Muted className="mt-1.5">
         Let someone you trust, like a counselor, lawyer or friend, see the parts of Monelle you choose. They can only look, never change anything, and they need two-step sign-in. You can remove them at any time.
       </Muted>
+      {/* Never look empty when we don't know: she needs to know who can see her information. */}
+      {list.isPending && (
+        <p className="mt-3 text-soft">
+          <LoadingText />
+        </p>
+      )}
+      {list.isLoadingError && (
+        <div className="mt-3 text-soft">
+          <LoadFailed what="who can see your information" unsure />
+        </div>
+      )}
       <ul className="m-0 mt-2 list-none p-0">
         {helpers.map((h) => (
           <li key={h.id} className="border-t border-line py-3 first:border-t-0">
@@ -96,7 +108,7 @@ export function Helpers() {
           </li>
         ))}
       </ul>
-      <button type="button" className={btn(helpers.length ? 'ghost' : 'solid', 'sm', 'mt-3')} onClick={() => setInviting(true)} disabled={helpers.length >= 5}>
+      <button type="button" className={btn(helpers.length ? 'ghost' : 'solid', 'sm', 'mt-3')} onClick={() => setInviting(true)} disabled={!list.data || helpers.length >= 5}>
         Invite a helper
       </button>
 

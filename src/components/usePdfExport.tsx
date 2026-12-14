@@ -22,12 +22,21 @@ export function usePdfExport() {
     setBusy(kind)
     try {
       const { renderPdf } = await import('~/lib/pdf')
-      // Her documents' names go in the summary; if they can't be loaded, the summary still works.
-      const docs = kind === 'summary' && !demo ? await listDocuments(getBrowserSupabase(), userId).catch(() => []) : []
+      // Her documents' names go in the summary. If they can't be loaded it's still made, and both it and we say so.
+      let noDocs: { error: unknown } | null = null
+      const docs =
+        kind === 'summary' && !demo
+          ? await listDocuments(getBrowserSupabase(), userId).catch((error: unknown) => {
+              reportFailure('documents', error)
+              noDocs = { error }
+              return null
+            })
+          : []
       const report = kind === 'summary' ? lawyerSummary(data, today, docs) : supportHistoryReport(data, today)
       const bytes = await renderPdf(report)
       const result = await shareOrSave(reportFileName(kind, today), bytes as Uint8Array<ArrayBuffer>, 'application/pdf')
-      if (result === 'saved') toast.show(kind === 'summary' ? 'Summary saved as a PDF' : 'Support history saved as a PDF')
+      if (noDocs) toast.show(`Your summary is ready, but the list of your documents isn’t in it. ${whatNow((noDocs as { error: unknown }).error, 'Summary for my lawyer')}`)
+      else if (result === 'saved') toast.show(kind === 'summary' ? 'Summary saved as a PDF' : 'Support history saved as a PDF')
     } catch (e) {
       reportFailure('files', e)
       toast.show(`Couldn’t make the PDF. ${whatNow(e)}`)
