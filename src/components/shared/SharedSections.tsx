@@ -5,6 +5,7 @@ import { arrangementChecks, childCostLedger, monthSpending, position, supportSum
 import { formatMoney as fmt } from '~/lib/format'
 import { shortDate } from '~/lib/dates'
 import { kindLabel, openDocument } from '~/lib/documents'
+import { whatNow } from '~/lib/failures'
 import { toArrangementPayments, toArrangements, toChildCosts, toHousehold, toSupportRecords, toSupportSources } from '~/lib/household-data'
 import { SUPPORT_STATUS_LABEL } from '~/lib/reports'
 import type { Share, SharedData } from '~/lib/shared-data'
@@ -232,7 +233,7 @@ function Documents({ data }: { data: SharedData }) {
               <button
                 type="button"
                 className={smallLink}
-                onClick={() => void openDocument(getBrowserSupabase(), d.storage_path).then((ok) => ok || toast.show('Couldn’t open it right now.'))}
+                onClick={() => void openDocument(getBrowserSupabase(), d.storage_path).then((r) => r && toast.show(`That didn’t open. ${whatNow(r.error, 'View')}`))}
               >
                 View
               </button>

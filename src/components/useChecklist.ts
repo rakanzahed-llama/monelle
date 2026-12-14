@@ -1,5 +1,6 @@
 /** Ticked tasks for the Action checklist and the credit report checklist (both in checklist_progress). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { whatNow } from '~/lib/failures'
 import { useToast } from '~/components/Toast'
 import { CHECKLIST_KEYS } from '~/lib/content'
 import { CREDIT_KEYS } from '~/lib/credit'
@@ -38,9 +39,9 @@ export function useChecklist() {
       const res = done ? await db.from('checklist_progress').upsert({ task_key: task }, { onConflict: 'user_id,task_key', ignoreDuplicates: true }) : await db.from('checklist_progress').delete().eq('task_key', task)
       if (res.error) throw res.error
     },
-    onError: (_e, vars) => {
+    onError: (e, vars) => {
       if (vars.before) qc.setQueryData(key, vars.before)
-      toast.show('That didn’t save. Please try again.')
+      toast.show(`That didn’t save. ${whatNow(e)}`)
     },
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
   })

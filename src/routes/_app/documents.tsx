@@ -9,6 +9,8 @@ import { useToast } from '~/components/Toast'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Card, Disclaimer, Field, Head, Muted, Pill, PlusBadge, Sheet, Stack, btn, inputCls, smallLink } from '~/components/ui'
 import { shortDate, todayIso } from '~/lib/dates'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { hasChildren, hasFormerPartner } from '~/lib/kids'
 import { DOCUMENT_KINDS, DocumentMeta, addDocument, deleteDocument, documentsKey, openDocument, fileProblem, fileSize, kindLabel, useDocuments, type Doc } from '~/lib/documents'
 import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
@@ -119,8 +121,9 @@ function Upload({ data }: { data: HouseholdData }) {
       setDate('')
       setAbout('')
       if (fileRef.current) fileRef.current.value = ''
-    } catch {
-      setError('That didn’t upload. Please check your connection and try again.')
+    } catch (e) {
+      reportFailure('documents', e)
+      setError(`That didn’t upload. ${whatNow(e)}`)
     }
     setBusy(false)
   }
@@ -187,7 +190,8 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
   const aboutText = (d: Doc) => options.find(([v]) => v && v === aboutValue(d))?.[1]
 
   async function open(d: Doc, download = false) {
-    if (!(await openDocument(getBrowserSupabase(), d.storage_path, download))) toast.show('Couldn’t open it right now. Please try again.')
+    const failed = await openDocument(getBrowserSupabase(), d.storage_path, download)
+    if (failed) toast.show(`That didn’t open. ${whatNow(failed.error)}`)
   }
 
   function edit(d: Doc) {
@@ -208,7 +212,8 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
           .update(meta.data)
           .eq('id', d.id)
           .then(({ error }) => {
-            toast.show(error ? 'That didn’t save. Please try again.' : 'Saved')
+            if (error) reportFailure('documents', error)
+            toast.show(error ? `That didn’t save. ${whatNow(error)}` : 'Saved')
             void qc.invalidateQueries({ queryKey: documentsKey(userId) })
           })
       },
@@ -220,8 +225,9 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
     try {
       await deleteDocument(getBrowserSupabase(), d)
       toast.show('Document deleted')
-    } catch {
-      toast.show('That didn’t delete. Please try again.')
+    } catch (e) {
+      reportFailure('documents', e)
+      toast.show(`That didn’t delete. ${whatNow(e)}`)
     }
     void qc.invalidateQueries({ queryKey: documentsKey(userId) })
   }

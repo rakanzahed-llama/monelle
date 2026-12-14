@@ -6,6 +6,8 @@ import { useToast } from '~/components/Toast'
 import { Card, Field, Muted, Pill, Sheet, btn, inputCls, smallLink } from '~/components/ui'
 import { SECTION_KEYS, sectionsFor, inviteLink, sectionLabel } from '~/lib/helpers'
 import { useHousehold, useIsDemo, useUserId } from '~/lib/household'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 const Invite = z.object({
@@ -45,13 +47,15 @@ export function Helpers() {
   async function remove(id: string) {
     setRemoving(null)
     const { error } = await getBrowserSupabase().from('helpers').delete().eq('id', id).eq('user_id', userId)
-    toast.show(error ? 'That didn’t work. Please try again.' : 'Removed. They can no longer see anything.')
+    if (error) reportFailure('helpers', error)
+    toast.show(error ? `They weren’t removed, so they can still see what you share. ${whatNow(error)}` : 'Removed. They can no longer see anything.')
     void qc.invalidateQueries({ queryKey: key })
   }
 
   async function saveSections(id: string, sections: string[]) {
     const { error } = await getBrowserSupabase().from('helpers').update({ sections }).eq('id', id).eq('user_id', userId)
-    toast.show(error ? 'That didn’t save. Please try again.' : 'Saved')
+    if (error) reportFailure('helpers', error)
+    toast.show(error ? `That didn’t save, so they can still see what they could before. ${whatNow(error)}` : 'Saved')
     setEditing(null)
     void qc.invalidateQueries({ queryKey: key })
   }
@@ -188,7 +192,11 @@ function InviteForm({ onCreated, onCancel }: { onCreated: (link: string) => void
     const { data, error: err } = await getBrowserSupabase().rpc('create_helper_invite', { p_label: parsed.data.label, p_sections: parsed.data.sections })
     setBusy(false)
     const r = Created.safeParse(data)
-    if (err || !r.success) return setError('That didn’t work. Please try again.')
+    if (err || !r.success) {
+      const why = err ?? r.error
+      reportFailure('helpers', why)
+      return setError(`The link wasn’t made. ${whatNow(why, 'Create invite link')}`)
+    }
     if (!r.data.ok) return setError(r.data.reason === 'too_many' ? 'You can have up to 5 helpers. Remove one first.' : 'That didn’t work. Please try again.')
     onCreated(inviteLink(window.location.origin, r.data.token))
   }

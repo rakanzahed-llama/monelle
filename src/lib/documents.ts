@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useIsDemo, useUserId } from './household'
+import { reportFailure } from './report-failure'
 import type { Row } from './household-data'
 import { getBrowserSupabase, type Supabase } from './supabase/client'
 
@@ -108,18 +109,19 @@ export function fileSize(bytes: number): string {
 
 /**
  * Opens (or downloads) a file through a one-minute private link. The new tab is opened
- * straight away, during her tap, so phones don't block it. Returns false if it failed.
+ * straight away, during her tap, so phones don't block it. Returns what went wrong, or null.
  */
-export async function openDocument(db: Supabase, path: string, download = false): Promise<boolean> {
+export async function openDocument(db: Supabase, path: string, download = false): Promise<{ error: unknown } | null> {
   const tab = download ? null : window.open('about:blank', '_blank')
   if (tab) tab.opener = null
   try {
     const url = await documentUrl(db, path, download)
     if (tab) tab.location.href = url
     else window.location.href = url
-    return true
-  } catch {
+    return null
+  } catch (error) {
     tab?.close()
-    return false
+    reportFailure('documents', error)
+    return { error }
   }
 }

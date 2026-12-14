@@ -4,6 +4,8 @@ import { AuthShell, Password, btnCls, inputCls } from '~/components/AuthForm'
 import { PasswordField } from '~/components/PasswordField'
 import { LoadingText } from '~/components/PageLoading'
 import { getSessionUser } from '~/lib/auth.functions'
+import { isBroken, whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { noAnswer, withTimeLimit } from '~/lib/time-limit'
 
@@ -39,6 +41,11 @@ function ResetPassword() {
     const { error: err } = await db.auth.updateUser({ password: parsed.data })
     if (err && !(unsure && err.code === 'same_password')) {
       setBusy(false)
+      if (isBroken(err)) {
+        reportFailure('sign-in', err, { signedOut: true })
+        setUnsure(true)
+        return setError(`We couldn’t change your password. ${whatNow(null, 'Save my new password')}`)
+      }
       if (noAnswer(err)) {
         setUnsure(true)
         return setError('We couldn’t reach Monelle, so we don’t know if your new password was saved. Check that you’re connected to the internet, then tap Save my new password again.')

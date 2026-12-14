@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { logServerError } from '~/lib/errors.server'
-import { runDailyReminders } from '~/lib/reminders.server'
+import { noteRemindersOff, runDailyReminders } from '~/lib/reminders.server'
 import { pushConfigured } from '~/lib/push.server'
 import { serverEnv } from '~/lib/server-env.server'
 import { cronAuthorised as authorised } from '~/lib/cron-auth.server'
@@ -19,7 +19,10 @@ export const Route = createFileRoute('/api/cron/reminders')({
         const env = serverEnv()
         if (!env.CRON_SECRET) return json(503, { error: 'CRON_SECRET is not set' })
         if (!authorised(request.headers.get('authorization'), env.CRON_SECRET)) return json(401, { error: 'Unauthorized' })
-        if (!pushConfigured()) return json(503, { error: 'Push keys are not set' })
+        if (!pushConfigured()) {
+          await noteRemindersOff()
+          return json(503, { error: 'Push keys are not set' })
+        }
         try {
           const today = new Date().toISOString().slice(0, 10)
           return json(200, { today, ...(await runDailyReminders(today)) })

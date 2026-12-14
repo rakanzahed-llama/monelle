@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { useToast } from '~/components/Toast'
 import { Card, Field, Muted, Pill, Row, btn, inputCls } from '~/components/ui'
 import { appName, isDiscreetCookie } from '~/lib/discreet'
+import { isBroken, isConnection, whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 /** "ABCD EFGH IJKL …": easier to read and copy by hand. Authenticator apps ignore the spaces. */
@@ -58,7 +60,10 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
     const issuer = appName(isDiscreetCookie(document.cookie))
     const { data, error: err } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}`, issuer })
     setBusy(false)
-    if (err || !data) return setError('Two-step sign-in couldn’t be set up right now. Please try again.')
+    if (err || !data) {
+      reportFailure('two-step', err)
+      return setError(`Two-step sign-in wasn’t set up. ${whatNow(err)}`)
+    }
     setSavedKey(false)
     setCopied(false)
     setSetup({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri, phone: window.matchMedia('(pointer: coarse)').matches })
@@ -83,6 +88,10 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
     setBusy(true)
     const { error: err } = await getBrowserSupabase().auth.mfa.challengeAndVerify({ factorId: setup.factorId, code: parsed.data })
     setBusy(false)
+    if (err && (isBroken(err) || isConnection(err))) {
+      reportFailure('two-step', err)
+      return setError(`We couldn’t check your code. ${whatNow(err)}`)
+    }
     if (err) return setError('That code didn’t work. Check the time on your phone is right, and try the newest code.')
     setSetup(null)
     setCode('')
@@ -97,6 +106,10 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
     const { error: err } = await getBrowserSupabase().auth.mfa.unenroll({ factorId: verified.id })
     setBusy(false)
     setConfirmOff(false)
+    if (err && (isBroken(err) || isConnection(err))) {
+      reportFailure('two-step', err)
+      return toast.show(`Two-step sign-in is still on. ${whatNow(err)}`)
+    }
     if (err) return toast.show('That didn’t work. Please sign in again and try once more.')
     await qc.invalidateQueries({ queryKey: key })
     toast.show('Two-step sign-in is off')

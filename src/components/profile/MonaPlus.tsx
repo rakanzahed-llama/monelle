@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { Icon } from '~/components/Icon'
 import { Card, Field, Panel, Pill, Row, btn, inputCls } from '~/components/ui'
 import { useIsDemo, useUserId } from '~/lib/household'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { PLUS_FEATURES, PLUS_PRICES, plusKey, usePlus } from '~/lib/plus'
 
@@ -58,8 +60,9 @@ export function MonaPlus() {
         setDone(`Monelle Plus is on until ${longDate(r.plus_until)}.`)
         await qc.invalidateQueries({ queryKey: key })
       } else setError(REASON[r.reason] ?? REASON.invalid!)
-    } catch {
-      setError('That didn’t work. Please check your connection and try again.')
+    } catch (e) {
+      reportFailure('plus', e)
+      setError(`That didn’t work. ${whatNow(e)}`)
     }
     setBusy(false)
   }

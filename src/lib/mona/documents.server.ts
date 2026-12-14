@@ -1,6 +1,8 @@
-import type Anthropic from '@anthropic-ai/sdk'
+import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { kindLabel } from '../documents'
+import { logServerError } from '../errors.server'
+import { errorCode } from '../failures'
 import type { Supabase } from '../supabase/client'
 import { MODEL, emptyUsage, usageFrom, type TokenUsage } from './usage'
 
@@ -40,6 +42,7 @@ export async function runDocumentTool(name: string, input: unknown, ctx: DocTool
   const doc = await ctx.db.from('documents').select('title, storage_path, mime_type').eq('id', parsed.data.document_id).eq('user_id', ctx.userId).maybeSingle()
   if (doc.error || !doc.data) return { result: { error: 'That document wasn’t found. Use list_documents for the ids.' }, ...none }
   const file = await ctx.db.storage.from('documents').download(doc.data.storage_path)
+  if (file.error) await logServerError('ask-document', new Error(`file not opened (${errorCode(file.error)})`), ctx.userId)
   if (file.error || !file.data) return { result: { error: 'Couldn’t open that document right now.' }, ...none }
 
   const data = Buffer.from(await file.data.arrayBuffer()).toString('base64')
@@ -59,8 +62,13 @@ export async function runDocumentTool(name: string, input: unknown, ctx: DocTool
     )
     const answer = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim()
     return { result: { document: doc.data.title, answer: answer || 'The document didn’t give an answer to that.' }, usage: usageFrom(msg.usage) }
-  } catch {
-    // Too long, unreadable or the service was busy: say so rather than guessing.
+  } catch (e) {
+    // Refused as unreadable is about the file. Anything else, unless she tapped Stop, is on our side.
+    if (!ctx.signal?.aborted && !(e instanceof Anthropic.BadRequestError)) {
+      await logServerError('ask-document', new Error(`not read (${errorCode(e)})`), ctx.userId)
+      return { result: { error: 'Couldn’t read that document right now because of a problem on Monelle’s side. She can try again in a few minutes.' }, ...none }
+    }
+    // Too long, unreadable : say so rather than guessing.
     return { result: { error: 'Couldn’t read that document. It may be too long (over 100 pages) or a scan that’s hard to read.' }, ...none }
   }
 }

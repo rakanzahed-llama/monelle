@@ -21,6 +21,8 @@ import { useChange, useIsDemo, type HouseholdData } from '~/lib/household'
 import { SITUATIONS } from '~/lib/onboarding'
 import { turnOffReminders } from '~/lib/push-client'
 import { signOut, wipeBrowserData } from '~/lib/sign-out'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 export const Route = createFileRoute('/_app/profile')({
@@ -141,8 +143,9 @@ function Profile() {
       const all = await everything(demo, data)
       downloadFile(`my-spending-${today}.csv`, transactionsCsv(all.transactions as HouseholdData['transactions'], all.categories as HouseholdData['categories']), 'text/csv;charset=utf-8')
       toast.show('Spending file saved. Look in your Downloads.')
-    } catch {
-      toast.show('Couldn’t make the file right now. Please try again.')
+    } catch (e) {
+      reportFailure('files', e)
+      toast.show(`Couldn’t make the file. ${whatNow(e)}`)
     }
     setBusy(false)
   }
@@ -153,8 +156,9 @@ function Profile() {
       const all = await everything(demo, data)
       downloadFile(`my-data-for-another-app-${today}.json`, JSON.stringify({ exported: today, ...all }, null, 2), 'application/json')
       toast.show('File saved. Look in your Downloads.')
-    } catch {
-      toast.show('Couldn’t make the file right now. Please try again.')
+    } catch (e) {
+      reportFailure('files', e)
+      toast.show(`Couldn’t make the file. ${whatNow(e)}`)
     }
     setBusy(false)
   }
@@ -311,6 +315,12 @@ function Profile() {
   )
 }
 
+const DELETE_FAILED = {
+  signed_out: 'You’ve been signed out, so nothing was deleted. Please sign in again, then come back here.',
+  failed: 'Your account wasn’t deleted. The problem is on our side, not yours. Please tap Delete everything again in a few minutes.',
+  partly: 'Some of your documents were deleted, but your account is still here. The problem is on our side, not yours. Please tap Delete everything again in a few minutes to finish.',
+} as const
+
 function DeleteAccount({ onCancel }: { onCancel: () => void }) {
   const qc = useQueryClient()
   const [typed, setTyped] = useState('')
@@ -325,11 +335,13 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
       const r = await deleteMyAccount({ data: { confirm: 'DELETE' } })
       if (!r.ok) {
         setBusy(false)
-        return setError('That didn’t work. Nothing was deleted. Please try again, or sign in again first.')
+        return setError(DELETE_FAILED[r.reason])
       }
-    } catch {
+    } catch (e) {
       setBusy(false)
-      return setError('That didn’t work. Nothing was deleted. Please check your connection and try again.')
+      reportFailure('delete', e)
+      // No clear answer, so never promise either way. Asking twice does no harm.
+      return setError(`We don’t know yet if everything was deleted. ${whatNow(e, 'Delete everything')}`)
     }
     // Gone on the server. Now clear everything this device kept, and leave.
     await turnOffReminders(null).catch(() => undefined)

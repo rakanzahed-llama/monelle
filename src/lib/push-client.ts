@@ -1,5 +1,6 @@
 /** Turning push reminders on and off in this browser. */
 import { publicEnv } from './env'
+import { reportFailure } from './report-failure'
 import type { Supabase } from './supabase/client'
 
 export type PushSupport = 'ok' | 'install-first' | 'unsupported' | 'not-configured'
@@ -30,20 +31,25 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return (await reg?.pushManager.getSubscription()) ?? null
 }
 
-/** Asks permission, subscribes this device and saves it. Returns why if it couldn't. */
-export async function turnOnReminders(db: Supabase): Promise<'on' | 'denied' | 'failed'> {
+/** Asks permission, subscribes this device and saves it. Returns why if it couldn't: 'blocked' is this phone or browser refusing, anything else is what went wrong. */
+export async function turnOnReminders(db: Supabase): Promise<'on' | 'denied' | 'blocked' | { error: unknown }> {
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') return 'denied'
+  let sub: PushSubscription
   try {
     const reg = await navigator.serviceWorker.register('/sw.js')
     await navigator.serviceWorker.ready
-    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicEnv.VITE_VAPID_PUBLIC_KEY!) }))
-    const json = sub.toJSON()
-    const { error } = await db.from('push_subscriptions').upsert({ endpoint: sub.endpoint, p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' }, { onConflict: 'user_id,endpoint' })
-    return error ? 'failed' : 'on'
+    sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicEnv.VITE_VAPID_PUBLIC_KEY!) }))
   } catch {
-    return 'failed'
+    return 'blocked'
   }
+  const json = sub.toJSON()
+  const { error } = await db.from('push_subscriptions').upsert({ endpoint: sub.endpoint, p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' }, { onConflict: 'user_id,endpoint' })
+  if (!error) return 'on'
+  // Not saved, so nothing would ever arrive: don't let this device look as if reminders are on.
+  await sub.unsubscribe().catch(() => undefined)
+  reportFailure('reminders', error)
+  return { error }
 }
 
 /** Stops reminders on this device and forgets it. */

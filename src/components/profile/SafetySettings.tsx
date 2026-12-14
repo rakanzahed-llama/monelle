@@ -6,6 +6,8 @@ import { Card, btn, switchCls } from '~/components/ui'
 import { disableLock, enableLock, lockEnabled, lockSupported } from '~/lib/app-lock'
 import { NEUTRAL_NAME, appName, setDiscreetCookie } from '~/lib/discreet'
 import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 export function Toggle({ id, icon, label, sub, on, disabled, onChange }: { id: string; icon: IconName; label: string; sub: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
@@ -69,7 +71,8 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
     const { error } = await getBrowserSupabase().from('profiles').update({ discreet_mode: on }).eq('user_id', userId)
     if (error) {
       setBusy(false)
-      return toast.show('That didn’t save. Please try again.')
+      reportFailure('save', error)
+      return toast.show(`That didn’t save. ${whatNow(error)}`)
     }
     setDiscreetCookie(on)
     const homeScreen = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true

@@ -15,7 +15,7 @@ export function report(e: unknown, crashed = false): void {
   const message = `${crashed ? CRASHED : ''}${err.name}: ${err.message}`
   if (sent.has(message) || sent.size >= MAX_PER_PAGE) return
   sent.add(message)
-  void reportError({ data: { message: message.slice(0, 2000), stack: err.stack?.slice(0, 8000) ?? null, route: location.pathname } }).catch(() => undefined)
+  void reportError({ data: { message: message.slice(0, 2000), stack: err.stack?.slice(0, 8000) || null, route: location.pathname } }).catch(() => undefined)
 }
 
 /** Catches errors nothing else handled. Returns a function that removes the listeners. */

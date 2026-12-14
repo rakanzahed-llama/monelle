@@ -32,8 +32,8 @@ export async function fetchShared(db: Supabase, share: Share, today: IsoDate): P
   const has = (s: string) => share.sections.includes(s)
   const owner = share.ownerId
   const month = monthStart(today)
-  const ok = <T,>(r: { data: T[] | null; error: { message: string } | null }): T[] => {
-    if (r.error) throw new Error(r.error.message)
+  const ok = <T,>(r: { data: T[] | null; error: { message: string; code?: string } | null }): T[] => {
+    if (r.error) throw Object.assign(new Error(r.error.message), { code: r.error.code })
     return r.data ?? []
   }
   const [income, receipts, categories, goals, transactions, accounts, debts, arrangements, arrangementPayments, childCosts, documents, contributions] = await Promise.all([

@@ -11,6 +11,7 @@
 import type { ImportedRow } from './bank'
 import type { IsoDate } from './finance'
 import { plaidProvider } from './plaid.server'
+import { logServerError } from './errors.server'
 import { getServiceSupabase } from './supabase/service.server'
 
 export { ProviderNotReady } from './plaid.server'
@@ -65,11 +66,13 @@ export function liveProvider(id: string): LiveBankProvider | undefined {
 export async function revokeAllLiveBanks(userId: string): Promise<void> {
   const db = getServiceSupabase()
   const conns = await db.from('bank_connections').select('id, provider').eq('user_id', userId).neq('provider', 'csv')
-  if (!conns.data?.length) return
+  if (conns.error) throw conns.error
+  if (!conns.data.length) return
   const secrets = await db.from('bank_connection_secrets').select('connection_id, access_token').eq('user_id', userId)
-  for (const s of secrets.data ?? []) {
+  if (secrets.error) throw secrets.error
+  for (const s of secrets.data) {
     const providerId = conns.data.find((c) => c.id === s.connection_id)?.provider
     const provider = providerId ? liveProvider(providerId) : undefined
-    if (provider) await provider.disconnect(s.access_token).catch(() => undefined)
+    if (provider) await provider.disconnect(s.access_token).catch((e) => logServerError('live-bank/disconnect', e))
   }
 }

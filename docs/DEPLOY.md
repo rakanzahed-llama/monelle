@@ -145,11 +145,11 @@ So you hear about a problem before a user does.
 
 **An email when something needs a look.** Add `RESEND_API_KEY`, `ALERT_EMAIL_TO` and `ALERT_EMAIL_FROM` (step 3), then redeploy. Every morning at 06:00 UTC Monelle checks the last 24 hours. It emails you only for:
 
-- **a real failure**: something failed on the server (reminders, Ask Monelle, a bank connection), or someone saw “Something went wrong”
+- **a real failure**: something someone asked for didn’t work because of us (saving, loading their numbers, setup, documents, Ask Monelle, signing in, **Delete my data**), reminders or a bank connection failed, or someone saw “Something went wrong”
 - **a small problem that keeps happening**: 5 times in a day, or on 3 of the last 7 days, or 10 small errors of any kind in a day
 - **AI cost** over your alert amounts
 
-The email says what happened and what to do, usually: copy it into Claude Code. If it only happened before the latest update, it says it may already be fixed. Small one-off errors stay in `error_reports` without an email. The email only has counts, page names and dollar totals: never anything a user wrote or entered.
+The email says what happened and what to do, usually: copy it into Claude Code. If it only happened before the latest update, it says it may already be fixed. Small one-off errors, and bad connections on their side, stay in `error_reports` without an email. It can’t tell you when Monelle or its database is completely down, or when this email’s own settings are missing: that’s what the uptime check below is for, and why it’s worth tapping **Run** (see below) after you change a setting. The email only has counts, page names and dollar totals: never anything a user wrote or entered.
 
 To test it: in Vercel, **Settings → Cron Jobs**, find `/api/cron/alerts` and tap **Run**. If something needs a look, the email arrives within a minute. If nothing does, no email comes: the run’s log shows `"sent":false`, and `"configured":true` means your settings are in place.
 

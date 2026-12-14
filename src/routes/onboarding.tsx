@@ -10,6 +10,8 @@ import { previewPlan, Answers, type AnswersInput, type BillKey, type OnboardingP
 import { BILL_EVERY, readEvery, DAY_OPTIONS, isDate, readDay } from '~/lib/days'
 import { monthlyFromBill } from '~/lib/finance'
 import { NoIncomeSteps, coverText } from '~/components/NoIncome'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { finishOnboarding } from '~/lib/onboarding.functions'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { signOut } from '~/lib/sign-out'
@@ -240,9 +242,10 @@ function Onboarding() {
         await router.navigate({ to: '/home', replace: true })
         return
       }
-      setErr(r.reason === 'signed_out' ? 'You’ve been signed out. Please sign in again.' : 'That didn’t save. Please try again.')
-    } catch {
-      setErr('That didn’t save. Please check your connection and try again.')
+      setErr(r.reason === 'signed_out' ? 'You’ve been signed out. Please sign in again.' : `That didn’t save. ${whatNow(null, 'Go to my home')}`)
+    } catch (e) {
+      reportFailure('setup', e)
+      setErr(`That didn’t save. ${whatNow(e, 'Go to my home')}`)
     }
     setBusy(false)
   }

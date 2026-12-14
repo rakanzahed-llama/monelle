@@ -6,6 +6,8 @@ import { PasswordField } from '~/components/PasswordField'
 import { LoadingText } from '~/components/PageLoading'
 import { leaveDemo } from '~/lib/demo'
 import { nextPath, type NextPlace } from '~/lib/next'
+import { isBroken, whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { noAnswer } from '~/lib/time-limit'
 
@@ -102,7 +104,10 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
       setBusy(false)
       // Keep the message general so it doesn't reveal whether an account exists.
       if (err.status === 429) setError('Too many tries in a short time. Please wait a few minutes and try again.')
-      else if (noAnswer(err))
+      else if (isBroken(err)) {
+        reportFailure('sign-in', err, { signedOut: true })
+        setError(`${mode === 'login' ? 'We couldn’t sign you in.' : 'We couldn’t create your account.'} ${whatNow(null, mode === 'login' ? 'Sign in' : 'Create account')}`)
+      } else if (noAnswer(err))
         setError(
           mode === 'login'
             ? 'We couldn’t reach Monelle just now. Check that you’re connected to the internet, then tap Sign in again.'

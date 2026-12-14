@@ -5,6 +5,8 @@ import { Card, Muted, Row, Pill, btn } from '~/components/ui'
 import { useChange, useIsDemo, type HouseholdData } from '~/lib/household'
 import { currentSubscription, pushSupport, turnOffReminders, turnOnReminders, type PushSupport } from '~/lib/push-client'
 import { sendTestReminder } from '~/lib/push.functions'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 const KINDS = [
@@ -14,6 +16,13 @@ const KINDS = [
   ['notify_review', 'Payments from your bank are waiting for you to check (Mondays)'],
   ['notify_checkin', 'Your Sunday check-in is ready'],
 ] as const
+
+const TEST_RESULT = {
+  sent: 'Test reminder sent',
+  none: 'This device has stopped getting reminders. Tap Turn off on this device, then Turn on reminders.',
+  failed: 'The test didn’t send. The problem is on our side, not your phone. You don’t need to change anything.',
+  signed_out: 'You’ve been signed out. Please sign in again, then tap Send a test.',
+} as const
 
 /** Phone reminders: at most one a day, never with amounts or details. */
 export function Reminders({ data }: { data: HouseholdData }) {
@@ -44,7 +53,7 @@ export function Reminders({ data }: { data: HouseholdData }) {
     if (next) {
       const r = await turnOnReminders(getBrowserSupabase())
       setOn(r === 'on')
-      toast.show(r === 'on' ? 'Reminders are on for this device' : r === 'denied' ? 'Notifications are blocked. You can allow them in your browser or phone settings.' : 'Reminders couldn’t be turned on. Please try again.')
+      toast.show(r === 'on' ? 'Reminders are on for this device' : r === 'denied' ? 'Notifications are blocked. You can allow them in your browser or phone settings.' : r === 'blocked' ? 'This phone or browser didn’t allow it. Check that notifications are allowed for Monelle in your phone’s settings, then tap Turn on reminders again.' : `Reminders weren’t turned on. ${whatNow(r.error, 'Turn on reminders')}`)
     } else {
       await turnOffReminders(getBrowserSupabase())
       setOn(false)
@@ -55,9 +64,12 @@ export function Reminders({ data }: { data: HouseholdData }) {
 
   async function test() {
     setBusy(true)
-    const r = await sendTestReminder().catch(() => null)
+    const r = await sendTestReminder().catch((error: unknown) => {
+      reportFailure('reminders', error)
+      return { error }
+    })
     setBusy(false)
-    toast.show(r?.sent ? 'Test reminder sent' : r && !r.configured ? 'Reminders aren’t set up on the server yet. Please try again later.' : 'The test didn’t send. Please try again in a moment.')
+    toast.show('error' in r ? `The test didn’t send. ${whatNow(r.error, 'Send a test')}` : TEST_RESULT[r.result])
   }
 
   const note =
@@ -66,7 +78,7 @@ export function Reminders({ data }: { data: HouseholdData }) {
       : support === 'unsupported'
         ? 'This browser can’t show reminders. Try Chrome, Edge, Firefox or Safari, or add Monelle to your home screen.'
         : support === 'not-configured'
-          ? 'Reminders aren’t set up on this server yet.'
+          ? 'You can’t turn on reminders right now. The problem is on our side, not your phone.'
           : null
 
   return (

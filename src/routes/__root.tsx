@@ -6,6 +6,7 @@ import { AppLock } from '~/components/AppLock'
 import { QuickExit, quickExitScript } from '~/components/QuickExit'
 import { btn } from '~/components/ui'
 import { lockScript } from '~/lib/app-lock'
+import { isConnection } from '~/lib/failures'
 import { installErrorReporting, report } from '~/lib/report-client'
 import { anonymousPage, pageRoute } from '~/lib/speed'
 import { pageStarted, startGuardScript } from '~/lib/start-guard'
@@ -43,12 +44,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 /** Shown if a page fails. The error goes to the private, scrubbed error log. */
 function AppError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
+  const offline = isConnection(error)
   useEffect(() => report(error, true), [error])
   return (
     <main className="grid min-h-[70vh] place-items-center px-4">
       <div className="max-w-[420px] text-center">
-        <h1 className="text-[30px]">Something went wrong</h1>
-        <p className="mt-3 text-soft">That’s on us, not you. Your information is safe. Please try again, or go back to Home.</p>
+        <h1 className="text-[30px]">{offline ? 'We couldn’t reach Monelle' : 'Something went wrong'}</h1>
+        <p className="mt-3 text-soft">{offline ? 'Check that you’re connected to the internet, then tap Try again. Your information is safe.' : 'That’s on us, not you. Your information is safe. Tap Try again, or go back to Home.'}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button type="button" className={btn('solid')} onClick={() => void router.invalidate().finally(reset)}>
             Try again

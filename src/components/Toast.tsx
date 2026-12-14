@@ -18,7 +18,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!toast) return
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setToast(null), 5000)
+    // Longer messages stay a little longer, so there's time to read them.
+    timer.current = setTimeout(() => setToast(null), Math.max(5000, toast.message.length * 80))
     return () => clearTimeout(timer.current)
   }, [toast])
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CRASHED, RESTARTED, buildAlert, type AlertInput, type LoggedError } from './ops-alert'
+import { FAILURES, failureError } from './failures'
+import { CRASHED, REMINDERS_OFF, RESTARTED, buildAlert, type AlertInput, type LoggedError } from './ops-alert'
 import { TOO_LONG } from './time-limit'
 
 const now = new Date('2026-12-13T06:00:00Z')
@@ -87,5 +88,33 @@ describe('what the alert email says', () => {
     expect(a.text).toContain('Another page: something on the page failed 5 times.')
     expect(a.text).toContain('Goals: the page showed')
     expect(a.subject + a.text).not.toContain(secret)
+  })
+})
+
+describe('things a person asked for that failed', () => {
+  const failed = (what: (typeof FAILURES)[number], error: unknown) => err({ message: String(failureError(what, error)) })
+
+  it('emails for every kind, the first time', () => {
+    for (const what of FAILURES) {
+      const a = alert([failed(what, { code: '23514' })])
+      expect(a?.subject, what).toMatch(/^Monelle needs a look: /)
+      expect(a!.text, what).toMatch(/- .+ (once|couldn’t be answered)/)
+    }
+    expect(alert([failed('save', { code: '23514' })])!.text).toContain('Saving: a change someone made didn’t save once.')
+  })
+
+  it('but not for a bad connection', () => {
+    expect(alert([failed('save', new TypeError('Failed to fetch')), failed('load', new Error(TOO_LONG))])).toBeNull()
+  })
+
+  it('counts the browser and the server together', () => {
+    expect(alert([failed('ask', { status: 504 }), err({ source: 'server', route: '/api/mona', message: 'Error: Anthropic 500' })])!.text).toContain('Ask Monelle: 2 questions couldn’t be answered.')
+  })
+
+  it('says it plainly when data was not deleted, a bank was not disconnected or reminders are off', () => {
+    const server = (route: string, message = 'Error: x') => alert([err({ source: 'server', route, message })])!
+    expect(server('delete').text).toContain('some of it may still be here')
+    expect(server('live-bank/disconnect').text).toContain('may still be sharing')
+    expect(server('/api/cron/reminders', `Error: ${REMINDERS_OFF}`).text).toContain('a setting is missing in Vercel')
   })
 })

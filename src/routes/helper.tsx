@@ -8,6 +8,8 @@ import { btn } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
 import { withTimeLimit } from '~/lib/time-limit'
 import { INVITE_TOKEN_KEY, tokenFromHash } from '~/lib/helpers'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 /**
@@ -73,7 +75,11 @@ function HelperInvite() {
     const { data, error: err } = await getBrowserSupabase().rpc('accept_helper_invite', { p_token: token })
     setBusy(false)
     const r = Accepted.safeParse(data)
-    if (err || !r.success) return setError('That didn’t work. Please try again.')
+    if (err || !r.success) {
+      const why = err ?? r.error
+      reportFailure('helpers', why)
+      return setError(`That didn’t work. ${whatNow(why)}`)
+    }
     if (!r.data.ok) {
       if (r.data.reason === 'already') void navigate({ to: '/shared' })
       return setError(REASON[r.data.reason] ?? REASON.invalid!)

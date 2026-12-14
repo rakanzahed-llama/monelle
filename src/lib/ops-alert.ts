@@ -7,12 +7,15 @@
  * contains counts, Monelle's own page names and dollar totals for AI: never a user id, an error's
  * text, an address a browser sent us, or anything else about a person.
  */
-import { TOO_LONG } from './time-limit'
+import { isConnection, readFailure, type Failure } from './failures'
 
 /** Put in front of an error when she saw "Something went wrong" instead of the page. */
 export const CRASHED = 'Page crashed: '
 /** The page reloaded itself because it couldn't start (start-guard.ts). */
 export const RESTARTED = 'Page did not start and was reloaded'
+
+/** Logged when someone has reminders on but the server's settings for sending them are missing. */
+export const REMINDERS_OFF = 'Reminder settings are missing'
 
 /** A small problem is worth an email when it happens this often in a day... */
 export const OFTEN = 5
@@ -99,23 +102,48 @@ function pageName(route: string | null): string {
   return PAGES[path] ?? PAGES[`/${path.split('/')[1] ?? ''}`] ?? 'Another page'
 }
 
-const serverKind = (key: string, name: string, say: Kind['say']): Kind => ({ key: `server ${key}`, name, say, small: false })
+const real = (key: string, name: string, say: Kind['say']): Kind => ({ key: `real ${key}`, name, say, small: false })
+
+/** Something a person asked for that failed on our side, whether the browser or the server noticed. */
+const FAILED: Record<Failure, Kind> = {
+  delete: real('delete', 'Delete my data', (n) => `Delete my data: it didn’t finish ${times(n)}. Someone asked us to delete everything, and some of it may still be here.`),
+  setup: real('setup', 'setup', (n) => `Setup: someone’s answers couldn’t be saved ${times(n)}, so they couldn’t start.`),
+  save: real('save', 'saving', (n) => `Saving: a change someone made didn’t save ${times(n)}.`),
+  load: real('load', 'pages not loading', (n) => `Pages: someone’s information couldn’t be loaded ${times(n)}.`),
+  documents: real('documents', 'Documents', (n) => `Documents: adding, opening or deleting a file failed ${times(n)}.`),
+  files: real('files', 'PDFs and downloads', (n) => `PDFs and downloads: a file couldn’t be made ${times(n)}.`),
+  helpers: real('helpers', 'trusted helpers', (n) => `Trusted helpers: inviting, changing or removing a helper failed ${times(n)}.`),
+  plus: real('plus', 'Plus codes', (n) => `Plus codes: a code couldn’t be used ${times(n)}.`),
+  reminders: real('turning on reminders', 'turning on reminders', (n) => `Turning on or testing reminders failed ${times(n)}.`),
+  'two-step': real('two-step', 'two-step sign-in', (n) => `Two-step sign-in: turning it on or off failed ${times(n)}.`),
+  'sign-in': real('sign-in', 'signing in', (n) => `Signing in, making an account or a password email failed ${times(n)}.`),
+  ask: real('ask', 'Ask Monelle', (n) => `Ask Monelle: ${n} question${n === 1 ? '' : 's'} couldn’t be answered.`),
+}
+
+/** Errors logged by the server. A new `logServerError` place needs a plain name here. */
+function serverKind(route: string, message: string): Kind {
+  if (route === 'push') return real('push', 'phone reminders', (n) => `Phone reminders: ${n} couldn’t be sent.`)
+  if (route === '/api/cron/reminders' && message.includes(REMINDERS_OFF)) return real('reminders off', 'phone reminders', () => 'Phone reminders: none are going out, because a setting is missing in Vercel.')
+  if (route === '/api/cron/reminders') return real('reminders', 'the daily reminders', (n) => `The daily reminders: something failed ${times(n)} while they were going out.`)
+  if (route === '/api/mona') return FAILED.ask
+  if (route === 'ask-document') return real('ask-document', 'asking about a document', (n) => `Ask Monelle: a document couldn’t be read ${times(n)}.`)
+  if (route === 'live-bank/disconnect') return real('bank disconnect', 'disconnecting a bank', (n) => `Disconnecting a bank failed ${times(n)}. The bank may still be sharing someone’s information.`)
+  if (route.startsWith('live-bank/')) return real('bank', 'bank connections', (n) => `Bank connections: something failed ${times(n)}.`)
+  if (route === '/api/cron/alerts') return real('alerts', 'this daily email', (n) => `This daily email: it couldn’t be sent ${times(n)}.`)
+  if (route === 'delete' || route === 'setup' || route === 'reminders') return FAILED[route]
+  return real('other', 'the server', (n) => `Monelle’s server: something failed ${times(n)}.`)
+}
+
+/** Her connection dropped, or Monelle was updated while she had it open. Trying again fixes it. */
+const CONNECTION: Kind = { key: 'connection', name: 'reaching Monelle', say: (n) => `Monelle couldn’t be reached ${times(n)}, because of a bad connection or because it had just been updated.`, small: true }
 
 function kindOf(e: LoggedError): Kind {
-  if (e.source === 'server') {
-    const route = e.route ?? ''
-    if (route === 'push') return serverKind('push', 'phone reminders', (n) => `Phone reminders: ${n} couldn’t be sent.`)
-    if (route === '/api/cron/reminders') return serverKind('reminders', 'the daily reminders', (n) => `The daily reminders: something failed ${times(n)} while they were going out.`)
-    if (route === '/api/mona') return serverKind('mona', 'Ask Monelle', (n) => `Ask Monelle: ${n} question${n === 1 ? '' : 's'} couldn’t be answered.`)
-    if (route.startsWith('live-bank/')) return serverKind('bank', 'bank connections', (n) => `Bank connections: something failed ${times(n)}.`)
-    if (route === '/api/cron/alerts') return serverKind('alerts', 'this daily email', (n) => `This daily email: it couldn’t be sent ${times(n)}.`)
-    return serverKind('other', 'the server', (n) => `Monelle’s server: something failed ${times(n)}.`)
-  }
+  if (e.source === 'server') return serverKind(e.route ?? '', e.message)
 
+  const failure = readFailure(e.message)
+  if (failure) return failure.connection ? CONNECTION : FAILED[failure.what]
   const page = pageName(e.route)
-  // Her connection dropped, or Monelle was updated while she had it open. Trying again fixes it.
-  if (e.message.includes(TOO_LONG) || /importing a module script failed|dynamically imported module|load failed|failed to fetch|networkerror|AuthRetryableFetchError/i.test(e.message))
-    return { key: 'connection', name: 'pages not loading', say: (n) => `Pages couldn’t load ${times(n)}, because of a bad connection or because Monelle had just been updated.`, small: true }
+  if (isConnection({ message: e.message })) return CONNECTION
   if (e.message.startsWith(CRASHED)) return { key: `crash ${page}`, name: page, say: (n) => `${page}: the page showed “Something went wrong” ${times(n)}.`, small: false }
   if (e.message.includes(RESTARTED)) return { key: 'restart', name: 'pages not starting', say: (n) => `Pages didn’t start ${times(n)}, and reloaded themselves.`, small: true }
   // React drew the page again by itself.

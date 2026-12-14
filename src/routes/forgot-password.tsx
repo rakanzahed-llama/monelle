@@ -3,6 +3,8 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { AuthShell, Email, btnCls, inputCls } from '~/components/AuthForm'
 import { LoadingText } from '~/components/PageLoading'
+import { isBroken, whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 
 const Search = z.object({ error: z.enum(['link']).optional().catch(undefined) })
@@ -32,6 +34,10 @@ function ForgotPassword() {
     })
     setBusy(false)
     if (err?.status === 429) return setError('Too many tries in a short time. Please wait a few minutes and try again.')
+    if (isBroken(err)) {
+      reportFailure('sign-in', err, { signedOut: true })
+      return setError(`We couldn’t send the link. ${whatNow(null, 'Send me a link')}`)
+    }
     if (err) return setError('We couldn’t send the link just now. Check that you’re connected to the internet, then tap Send me a link again.')
     // Supabase answers the same whether or not the account exists, so this page never reveals it.
     setSent(true)

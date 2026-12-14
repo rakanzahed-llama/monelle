@@ -91,14 +91,14 @@ export const finishLiveBank = createServerFn({ method: 'POST' })
         .single()
       if (conn.error) {
         // The same bank login twice: give back the new token and keep the first connection.
-        await provider.disconnect(linked.accessToken).catch(() => undefined)
+        await provider.disconnect(linked.accessToken).catch((e) => logServerError('live-bank/disconnect', e, who.userId))
         if (conn.error.code === '23505') return { ok: false, reason: 'already' }
         throw new Error(`bank_connections insert: ${conn.error.code}`)
       }
       const secret = await db.from('bank_connection_secrets').insert({ connection_id: conn.data.id, user_id: who.userId, access_token: linked.accessToken })
       if (secret.error) {
         await db.from('bank_connections').delete().eq('id', conn.data.id).eq('user_id', who.userId)
-        await provider.disconnect(linked.accessToken).catch(() => undefined)
+        await provider.disconnect(linked.accessToken).catch((e) => logServerError('live-bank/disconnect', e, who.userId))
         throw new Error(`bank_connection_secrets insert: ${secret.error.code}`)
       }
       return { ok: true, connectionId: conn.data.id }
@@ -151,5 +151,6 @@ export const disconnectLiveBank = createServerFn({ method: 'POST' })
     const provider = liveProvider(found.provider)
     if (provider && found.accessToken) await provider.disconnect(found.accessToken).catch((e) => logServerError('live-bank/disconnect', e, userId))
     const { error } = await getServiceSupabase().from('bank_connections').delete().eq('id', data.connectionId).eq('user_id', userId)
+    if (error) await logServerError('live-bank/disconnect', new Error(`bank_connections delete: ${error.code}`), userId)
     return { ok: !error }
   })

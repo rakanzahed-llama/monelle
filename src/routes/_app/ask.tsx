@@ -14,6 +14,8 @@ import { allowanceLine, questionsLeft } from '~/lib/mona/usage'
 import { getMonaAllowance } from '~/lib/mona.functions'
 import type { Proposal } from '~/lib/mona/tools'
 import { cardOps, cardView } from '~/lib/mona/cards'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { useToast } from '~/components/Toast'
 
@@ -158,11 +160,14 @@ function AskMona() {
       })
       if (!res.ok || !res.body) {
         const err = (await res.json().catch(() => null)) as { error?: string } | null
-        update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: err?.error ?? 'Something went wrong on my side. Please try again.' }] }))
+        // With no reason given, the server didn't get as far as noting it.
+        if (!err?.error) reportFailure('ask', { status: res.status })
+        update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: err?.error ?? `I couldn’t answer that. ${whatNow(null)}` }] }))
         return
       }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
       let pending = ''
+      let finished = false
       for (;;) {
         const { value, done } = await reader.read()
         if (done) break
@@ -172,6 +177,7 @@ function AskMona() {
         for (const line of lines) {
           if (!line.trim()) continue
           const e = JSON.parse(line) as StreamEvent
+          if (e.t === 'done' || e.t === 'error') finished = true
           if (e.t === 'thread') update((x) => ({ ...x, id: e.id }))
           else if (e.t === 'text') {
             buffer += e.d
@@ -186,10 +192,17 @@ function AskMona() {
         }
       }
       flushText()
-    } catch {
+      if (!finished) {
+        reportFailure('ask', { code: 'cut_off' })
+        update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: 'My answer got cut off. The problem is on our side, not yours. Please ask me again.' }] }))
+      }
+    } catch (e) {
       flushText()
       if (ctrl.signal.aborted) update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: 'Stopped.' }] }))
-      else update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: 'I couldn’t reach Monelle just now. Please check your connection and try again.' }] }))
+      else {
+        reportFailure('ask', e)
+        update((x) => ({ ...x, display: [...x.display, { kind: 'notice', text: `I couldn’t answer that. ${whatNow(e)}` }] }))
+      }
     } finally {
       abort.current = null
       setBusy(false)
@@ -215,14 +228,18 @@ function AskMona() {
     qc.setQueryData(['mona-thread', userId], EMPTY)
   }
 
-  /** Reopens a past conversation so she can read it or carry on. */
-  async function openThread(id: string): Promise<boolean> {
+  /** Reopens a past conversation so she can read it or carry on. Returns why if it couldn't. */
+  async function openThread(id: string): Promise<string | null> {
     const { data, error } = await getBrowserSupabase().from('chat_threads').select('id, display, proposals').eq('id', id).eq('user_id', userId).maybeSingle()
-    if (error || !data) return false
+    if (error) {
+      reportFailure('load', error)
+      return `That conversation didn’t open. ${whatNow(error)}`
+    }
+    if (!data) return 'That conversation isn’t there any more.'
     const next: Thread = { id: data.id, display: data.display as unknown as DisplayItem[], proposals: data.proposals as unknown as Record<string, Proposal> }
     setThread(next)
     qc.setQueryData(['mona-thread', userId], next)
-    return true
+    return null
   }
 
   function submit(e: FormEvent) {
@@ -273,9 +290,9 @@ function AskMona() {
         <History
           currentId={t?.id ?? null}
           onOpen={async (id) => {
-            const ok = await openThread(id)
-            if (ok) setHistoryOpen(false)
-            return ok
+            const problem = await openThread(id)
+            if (!problem) setHistoryOpen(false)
+            return problem
           }}
           onDeleted={(id) => {
             if (t?.id === id) startOver()
@@ -310,7 +327,8 @@ function AskMona() {
             ))}
           </div>
         )}
-        <div ref={endRef} />
+        {/* The margin keeps the last message above the typing box, which floats over the page. */}
+        <div ref={endRef} className="scroll-mb-[210px] md:scroll-mb-[130px]" />
       </div>
 
       <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-[5] mt-3 bg-bg pt-3 pb-4 md:bottom-0">
@@ -365,7 +383,7 @@ function AskMona() {
 }
 
 /** Her saved conversations, newest first. Open one to carry on, or delete it. */
-function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string | null; onOpen: (id: string) => Promise<boolean>; onDeleted: (id: string) => void; onClose: () => void }) {
+function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string | null; onOpen: (id: string) => Promise<string | null>; onDeleted: (id: string) => void; onClose: () => void }) {
   const userId = useUserId()
   const qc = useQueryClient()
   const toast = useToast()
@@ -384,7 +402,10 @@ function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string 
   async function remove(id: string) {
     const { error } = await getBrowserSupabase().from('chat_threads').delete().eq('id', id)
     setConfirming(null)
-    if (error) return toast.show('Couldn’t delete that conversation. Please try again.')
+    if (error) {
+      reportFailure('save', error)
+      return toast.show(`That conversation wasn’t deleted. ${whatNow(error)}`)
+    }
     qc.setQueryData(['mona-threads', userId], (xs: typeof list.data) => xs?.filter((x) => x.id !== id))
     onDeleted(id)
     toast.show('Conversation deleted')
@@ -427,9 +448,9 @@ function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string 
                   disabled={opening !== null}
                   onClick={async () => {
                     setOpening(c.id)
-                    const ok = await onOpen(c.id)
+                    const problem = await onOpen(c.id)
                     setOpening(null)
-                    if (!ok) toast.show('Couldn’t open that conversation. Please try again.')
+                    if (problem) toast.show(problem)
                   }}
                   className="min-h-12 min-w-0 flex-1 rounded-[10px] px-1 text-left"
                 >
@@ -478,7 +499,10 @@ function ConfirmCard({ proposal: p, threadId, demo, onStatus }: { proposal: Prop
     const { data: claimed, error } =
       demo || !threadId ? { data: true, error: null } : await getBrowserSupabase().rpc('set_proposal_status', { p_thread: threadId, p_proposal: p.id, p_status: status })
     setWorking(false)
-    if (error) return setNote('That didn’t go through. Please try again.')
+    if (error) {
+      reportFailure('save', error)
+      return setNote(`Nothing changed. ${whatNow(error)}`)
+    }
     if (!claimed) return setNote('This card was already decided.')
     onStatus(p.id, status)
     if (status === 'cancelled') return

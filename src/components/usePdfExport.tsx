@@ -4,6 +4,8 @@ import { shareOrSave } from '~/lib/export'
 import type { IsoDate } from '~/lib/finance'
 import { useIsDemo, useUserId, type HouseholdData } from '~/lib/household'
 import { listDocuments } from '~/lib/documents'
+import { whatNow } from '~/lib/failures'
+import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
 import { lawyerSummary, reportFileName, supportHistoryReport, type Report } from '~/lib/reports'
 
@@ -26,8 +28,9 @@ export function usePdfExport() {
       const bytes = await renderPdf(report)
       const result = await shareOrSave(reportFileName(kind, today), bytes as Uint8Array<ArrayBuffer>, 'application/pdf')
       if (result === 'saved') toast.show(kind === 'summary' ? 'Summary saved as a PDF' : 'Support history saved as a PDF')
-    } catch {
-      toast.show('Couldn’t make the PDF right now. Please try again.')
+    } catch (e) {
+      reportFailure('files', e)
+      toast.show(`Couldn’t make the PDF. ${whatNow(e)}`)
     }
     setBusy(null)
   }
@@ -39,8 +42,9 @@ export function usePdfExport() {
       const bytes = await renderPdf(report)
       const result = await shareOrSave(fileName, bytes as Uint8Array<ArrayBuffer>, 'application/pdf')
       if (result === 'saved') toast.show(savedMessage)
-    } catch {
-      toast.show('Couldn’t make the PDF right now. Please try again.')
+    } catch (e) {
+      reportFailure('files', e)
+      toast.show(`Couldn’t make the PDF. ${whatNow(e)}`)
     }
     setBusy(null)
   }

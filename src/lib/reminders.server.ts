@@ -1,5 +1,6 @@
 import { fetchHousehold } from './household-data'
 import { logServerError } from './errors.server'
+import { REMINDERS_OFF } from './ops-alert'
 import { sendReminder, type StoredSubscription } from './push.server'
 import { pickReminder, prefsFrom } from './reminders'
 import { isHosted } from './server-env.server'
@@ -15,6 +16,12 @@ export interface ReminderRun {
 }
 
 const ERROR_REPORT_DAYS = 90
+
+/** The settings for reminders are missing on the server. Worth telling us only if someone has reminders on. */
+export async function noteRemindersOff(): Promise<void> {
+  const { count, error } = await getServiceSupabase().from('push_subscriptions').select('id', { count: 'exact', head: true })
+  if (error || count) await logServerError('/api/cron/reminders', new Error(REMINDERS_OFF))
+}
 
 /**
  * The daily job: for each person with reminders on, pick at most one reminder and

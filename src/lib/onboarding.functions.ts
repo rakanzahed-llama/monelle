@@ -1,4 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
+import { logServerError } from '~/lib/errors.server'
+import { errorCode } from '~/lib/failures'
 import { Answers, onboardingRows } from '~/lib/onboarding'
 import { getServerSupabase } from '~/lib/supabase/supabase.server'
 
@@ -18,6 +20,6 @@ export const finishOnboarding = createServerFn({ method: 'POST' })
     const { error } = await db.rpc('complete_onboarding', onboardingRows(data))
     if (!error) return { ok: true }
     if (error.code === 'P0001') return { ok: false, reason: 'already_done' }
-    console.error('complete_onboarding failed', error.code)
+    await logServerError('setup', new Error(`complete_onboarding failed (${errorCode(error)})`), claims.data.claims.sub)
     return { ok: false, reason: 'failed' }
   })

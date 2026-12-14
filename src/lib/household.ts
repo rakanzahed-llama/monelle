@@ -7,6 +7,7 @@
  */
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { whatNow } from './failures'
 import { useRouteContext } from '@tanstack/react-router'
 import { useToast } from '~/components/Toast'
 import { getDemoData, setDemoData } from './demo'
@@ -246,9 +247,9 @@ export function useChange() {
       }
       return { before }
     },
-    onError: (_e, vars, ctx) => {
+    onError: (e, vars, ctx) => {
       if (ctx?.before) qc.setQueryData(key, ctx.before)
-      toast.show('That didn’t save. Please try again.')
+      toast.show(`That didn’t save. ${whatNow(e)}`)
       vars.options?.onError?.()
     },
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
