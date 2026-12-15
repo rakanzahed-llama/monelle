@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LIMIT_MESSAGE, allowanceLine, monthStartUtc, questionsLeft } from './usage'
+import { LIMIT_MESSAGE, allowanceLine, dayStartUtc, monthStartUtc, questionsLeft } from './usage'
 
 describe('Ask Monelle monthly limit', () => {
   it('counts from the 1st of this calendar month (UTC)', () => {
@@ -24,5 +24,15 @@ describe('Ask Monelle monthly limit', () => {
   it('explains the limit kindly, with no exclamation marks', () => {
     expect(LIMIT_MESSAGE.per_month).toContain('start again on the 1st')
     for (const m of Object.values(LIMIT_MESSAGE)) expect(m).not.toContain('!')
+  })
+
+  it('the stop for everyone counts from midnight UTC, and never blames her or offers Plus', () => {
+    expect(dayStartUtc(new Date('2026-12-03T15:20:00Z'))).toBe('2026-12-03T00:00:00.000Z')
+    expect(dayStartUtc(new Date('2026-12-31T23:59:59Z'))).toBe('2026-12-31T00:00:00.000Z')
+    for (const m of [LIMIT_MESSAGE.app_day, LIMIT_MESSAGE.app_month]) {
+      expect(m).toContain('isn’t because of anything you did')
+      expect(m).toContain('Everything else in Monelle works')
+      expect(m).not.toMatch(/Plus/)
+    }
   })
 })

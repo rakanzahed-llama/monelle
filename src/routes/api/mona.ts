@@ -8,7 +8,7 @@ import { monaRequest } from '~/lib/mona/request'
 import { DOCUMENT_TOOLS, ToolInputError, coveredBy, outcomeNote, runTool, type Proposal } from '~/lib/mona/tools'
 import { runDocumentTool } from '~/lib/mona/documents.server'
 import { LIMIT_MESSAGE, MODEL, addUsage, costUsd, emptyUsage, usageFrom } from '~/lib/mona/usage'
-import { isPlusUser, overLimit } from '~/lib/mona/limits'
+import { appOverLimit, isPlusUser, overLimit } from '~/lib/mona/limits'
 import { serverEnv } from '~/lib/server-env.server'
 import { getServerSupabase } from '~/lib/supabase/supabase.server'
 import { getServiceSupabase } from '~/lib/supabase/service.server'
@@ -74,6 +74,9 @@ async function answer(request: Request): Promise<Response> {
   }
 
   const service = getServiceSupabase()
+  // Everyone's questions together first: this stop is never her fault, so no Plus offer.
+  const paused = await appOverLimit(service, { perDay: env.MONA_APP_DAILY_CAP_USD, perMonth: env.MONA_APP_MONTHLY_CAP_USD })
+  if (paused) return json(429, { error: LIMIT_MESSAGE[paused], limit: true })
   const plus = await isPlusUser(service, userId)
   const limit = await overLimit(service, userId, limitsFor(plus))
   if (limit) return json(429, { error: LIMIT_MESSAGE[limit] + (plus || limit === 'per_minute' ? '' : ` Monelle Plus gives you ${limitsFor(true).perMonth} a month.`), limit: true })

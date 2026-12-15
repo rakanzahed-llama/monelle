@@ -47,6 +47,9 @@ export interface AlertInput {
   aiDailyLimit: number
   /** Send an alert when the month's AI cost is above this. */
   aiMonthlyLimit: number
+  /** Ask Monelle stops answering everyone at this cost a day (UTC) and a month: MONA_APP_*_CAP_USD. */
+  aiDailyStop: number
+  aiMonthlyStop: number
 }
 
 export interface AlertEmail {
@@ -226,7 +229,13 @@ export function buildAlert(a: AlertInput): AlertEmail | null {
   lines.push('', 'What to do:')
   if (maybeFixed) lines.push(`Nothing today. This happened before Monelle’s latest update, so it may already be fixed. If tomorrow’s email says the same thing, copy it into Claude Code and ask it to look into it.`)
   else if (broken) lines.push(ASK_CLAUDE)
-  if (costly) lines.push(`${broken ? 'About the cost: if' : 'If'} more people are using Monelle, this can be normal. If you didn’t expect it, copy this email into Claude Code and ask why.`)
+  if (costly) {
+    lines.push(`${broken ? 'About the cost: if' : 'If'} more people are using Monelle, this can be normal. If you didn’t expect it, copy this email into Claude Code and ask why.`)
+    const stopped = a.aiMonthCost >= a.aiMonthlyStop ? 'It has stopped answering everyone until the 1st.' : a.aiDay.cost >= a.aiDailyStop ? 'It may have stopped answering everyone until tomorrow.' : null
+    lines.push(
+      `Ask Monelle stops answering everyone at ${usd(a.aiDailyStop)} a day or ${usd(a.aiMonthlyStop)} a month, and the rest of Monelle keeps working.${stopped ? ` ${stopped}` : ''} To change these, open Vercel, then your project, Settings, Environment Variables: MONA_APP_DAILY_CAP_USD and MONA_APP_MONTHLY_CAP_USD.`,
+    )
+  }
 
   if (rest && !pileUp) lines.push('', `There ${rest === 1 ? 'was also 1 small one-off error' : `were also ${rest} small one-off errors`}. You can ignore ${rest === 1 ? 'it' : 'them'}.`)
   lines.push('', `For Claude Code: see error_reports and ai_usage in Supabase, 24 hours up to ${a.now.toISOString().slice(0, 16).replace('T', ' ')} UTC.`)

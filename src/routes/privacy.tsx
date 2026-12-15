@@ -65,6 +65,9 @@ function Privacy() {
           <b>Vercel</b>: hosts the app and runs it when you use it. It also measures how fast each page loads (Speed Insights): only the load times and the page’s name, without cookies, your details or anything you entered.
         </li>
         <li>
+          <b>Resend</b>: sends the emails Monelle sends you, such as confirming your email address or resetting your password. It sees your email address and the email itself, never your money information.
+        </li>
+        <li>
           <b>Anthropic</b>: provides the AI behind Ask Monelle. When you ask a question, your message and the numbers needed to answer it are sent to Anthropic. If you ask about one of your documents, that document is sent too, for that answer only. Under its commercial terms, Anthropic doesn’t use this
           information to train its models. [Confirm current terms and data retention before launch.]
         </li>

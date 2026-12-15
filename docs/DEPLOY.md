@@ -32,6 +32,7 @@ Add each of these in the Vercel project (**Settings → Environment Variables**)
 | `VAPID_SUBJECT` | your site address, e.g. `https://mona-yourname.vercel.app` | No |
 | `CRON_SECRET` | new set for production | **Yes** |
 | `MONA_AI_MONTHLY_CAP_USD`, `MONA_PLUS_MONTHLY_CAP_USD` | optional: Ask Monelle cost cap per person a month, default `1.5` free and `4` with Plus | No |
+| `MONA_APP_DAILY_CAP_USD`, `MONA_APP_MONTHLY_CAP_USD` | optional: Ask Monelle stops answering everyone when all questions together cost this much today (UTC) or this month, default `20` and `300`. Keep them above `ALERT_AI_DAILY_USD` and `ALERT_AI_MONTHLY_USD` | No |
 | `MONA_AI_PER_MONTH`, `MONA_PLUS_PER_MONTH` | optional: Ask Monelle questions a calendar month, default `30` free and `100` with Plus | No |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET` | optional: Plaid → **Developers → Keys**. Without them, Connect your bank says "Coming soon" | Yes (the secret) |
 | `PLAID_ENV` | optional: `sandbox` (Plaid's test banks, the default) or `production` (real banks, after Plaid approves you) | No |

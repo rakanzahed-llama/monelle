@@ -6,7 +6,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '~/lib/supabase/database.types'
-import { monthStartUtc, type LimitReason } from './usage'
+import { dayStartUtc, monthStartUtc, type LimitReason } from './usage'
 
 type Db = SupabaseClient<Database>
 
@@ -36,6 +36,25 @@ export async function overLimit(db: Db, userId: string, limits: Limits, now = ne
   if (used >= limits.perMonth) return 'per_month'
   const spent = (month.data ?? []).reduce((t, r) => t + Number(r.cost_usd), 0)
   if (spent >= limits.costCap) return 'monthly_cap'
+  return null
+}
+
+/** Ask Monelle's stop for everyone together, in US dollars (all users' questions added up). */
+export interface AppLimits {
+  perDay: number
+  perMonth: number
+}
+
+/**
+ * Whether Ask Monelle has stopped for everyone: what all questions cost today (UTC) or this
+ * month reached the stop. Per-user limits can't catch someone with many free accounts; this can.
+ * Throws if it can't check, so the question isn't sent (we'd rather pause than overspend).
+ */
+export async function appOverLimit(db: Db, limits: AppLimits, now = new Date()): Promise<'app_day' | 'app_month' | null> {
+  const [day, month] = await Promise.all([db.rpc('ai_cost_since', { p_since: dayStartUtc(now) }), db.rpc('ai_cost_since', { p_since: monthStartUtc(now) })])
+  if (day.error || month.error) throw new Error(`app usage lookup failed (${(day.error ?? month.error)?.code})`)
+  if (Number(month.data) >= limits.perMonth) return 'app_month'
+  if (Number(day.data) >= limits.perDay) return 'app_day'
   return null
 }
 

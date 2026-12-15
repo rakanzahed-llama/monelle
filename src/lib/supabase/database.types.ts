@@ -488,6 +488,9 @@ isOneToOne: false
             "accept_helper_invite":
 { Args: { "p_token": string }; Returns: Json
                            },
+"ai_cost_since":
+{ Args: { "p_since": string }; Returns: number
+                           },
 "complete_onboarding":
 { Args: { "p_accounts": Json,"p_categories": Json,"p_debts": Json,"p_goals": Json,"p_income": Json,"p_profile": Json }; Returns: undefined
                            },

@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto'
 import { config } from 'dotenv'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { isPlusUser, overLimit, questionsThisMonth } from '../../src/lib/mona/limits'
+import { appOverLimit, isPlusUser, overLimit, questionsThisMonth } from '../../src/lib/mona/limits'
 
 config({ path: '.env.local', quiet: true })
 const URL = process.env.VITE_SUPABASE_URL ?? ''
@@ -139,3 +139,17 @@ describe('monthly question limit', () => {
   })
 })
 
+describe('stop for everyone together', () => {
+  it('adds up every user’s cost, and only the server can ask', async () => {
+    const now = new Date()
+    const total = Number((await admin.rpc('ai_cost_since', { p_since: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString() })).data)
+    // At least her $0.50 from beforeAll, plus whatever real use there is this month.
+    expect(total).toBeGreaterThanOrEqual(0.5)
+    expect(await appOverLimit(admin, { perDay: 1e9, perMonth: 1e9 }, now)).toBeNull()
+    expect(await appOverLimit(admin, { perDay: 1e9, perMonth: 0.5 }, now)).toBe('app_month')
+    expect(await appOverLimit(admin, { perDay: 0.5, perMonth: 1e9 }, now)).toBe('app_day')
+    // She can't see what everyone spends, and signed-out visitors can't either.
+    expect((await a.db.rpc('ai_cost_since', { p_since: '2000-01-01T00:00:00Z' })).error).not.toBeNull()
+    expect((await createClient(URL, ANON, noSession).rpc('ai_cost_since', { p_since: '2000-01-01T00:00:00Z' })).error).not.toBeNull()
+  })
+})

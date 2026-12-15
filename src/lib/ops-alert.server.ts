@@ -86,5 +86,7 @@ async function readDay(env: Env, now: Date): Promise<AlertInput> {
     aiMonthCost: sum(aiMonth),
     aiDailyLimit: env.ALERT_AI_DAILY_USD,
     aiMonthlyLimit: env.ALERT_AI_MONTHLY_USD,
+    aiDailyStop: env.MONA_APP_DAILY_CAP_USD,
+    aiMonthlyStop: env.MONA_APP_MONTHLY_CAP_USD,
   }
 }

@@ -40,7 +40,12 @@ export function costUsd(u: TokenUsage): number {
   return Math.round(c * 1_000_000) / 1_000_000
 }
 
-export type LimitReason = 'per_minute' | 'per_month' | 'monthly_cap'
+export type LimitReason = 'per_minute' | 'per_month' | 'monthly_cap' | 'app_day' | 'app_month'
+
+/** The start of today (UTC), when Ask Monelle's daily stop for everyone starts again. */
+export function dayStartUtc(now: Date): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString()
+}
 
 /** The start of this calendar month (UTC), when her questions start again. */
 export function monthStartUtc(now: Date): string {
@@ -61,4 +66,7 @@ export const LIMIT_MESSAGE: Record<LimitReason, string> = {
   per_minute: 'I need a short pause before the next question. Try again in a minute.',
   per_month: 'You’ve used all your questions for this month. They start again on the 1st. Your numbers are still on Home and My month, and everything else in Monelle works as usual.',
   monthly_cap: 'I’ve reached this month’s limit for questions. Everything else in Monelle still works, and I’ll be back on the 1st.',
+  // Ask Monelle's stop for everyone together: never her fault, and never a reason to buy Plus.
+  app_day: 'I can’t answer questions for the rest of today. This isn’t because of anything you did. Please try again tomorrow. Everything else in Monelle works as usual.',
+  app_month: 'I can’t answer questions for the rest of this month. This isn’t because of anything you did. I’ll be back on the 1st. Everything else in Monelle works as usual.',
 }

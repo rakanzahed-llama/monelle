@@ -30,6 +30,12 @@ const ServerEnv = z.object({
   /** Monthly Ask Monelle spend per user, in US dollars: free, and with Monelle Plus. */
   MONA_AI_MONTHLY_CAP_USD: z.coerce.number().positive().default(1.5),
   MONA_PLUS_MONTHLY_CAP_USD: z.coerce.number().positive().default(4),
+  /**
+   * Ask Monelle stops answering everyone when all questions together cost this much today (UTC),
+   * or this month, in US dollars. A hard stop, unlike the ALERT_AI_* emails. Keep them above those.
+   */
+  MONA_APP_DAILY_CAP_USD: z.coerce.number().positive().default(20),
+  MONA_APP_MONTHLY_CAP_USD: z.coerce.number().positive().default(300),
   /** Questions per user per minute, and per calendar month (free, and with Monelle Plus). */
   MONA_AI_PER_MINUTE: z.coerce.number().int().positive().default(6),
   MONA_AI_PER_MONTH: z.coerce.number().int().positive().default(30),

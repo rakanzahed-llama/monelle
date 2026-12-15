@@ -4,7 +4,7 @@ import { CRASHED, REMINDERS_OFF, RESTARTED, buildAlert, type AlertInput, type Lo
 import { TOO_LONG } from './time-limit'
 
 const now = new Date('2026-12-13T06:00:00Z')
-const base: AlertInput = { now, release: 'new', errors: [], aiDay: { questions: 0, cost: 0 }, aiMonthCost: 0, aiDailyLimit: 5, aiMonthlyLimit: 100 }
+const base: AlertInput = { now, release: 'new', errors: [], aiDay: { questions: 0, cost: 0 }, aiMonthCost: 0, aiDailyLimit: 5, aiMonthlyLimit: 100, aiDailyStop: 20, aiMonthlyStop: 300 }
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000 - 3_600_000).toISOString()
 const err = (e: Partial<LoggedError> = {}): LoggedError => ({ at: daysAgo(0), source: 'client', route: '/ask', message: 'TypeError: x is undefined', release: 'new', ...e })
 const redraw = (e: Partial<LoggedError> = {}) => err({ message: 'Error: Minified React error #418; visit https://react.dev/errors/418', ...e })
@@ -61,6 +61,13 @@ describe('when the alert email is sent', () => {
     expect(a.subject).toBe('Monelle needs a look: AI cost')
     expect(a.text).toContain('Ask Monelle cost $6.00, for 2 questions. That’s over your $5.00 a day alert.')
     expect(a.text).toContain('$120.00 so far this month. That’s over your $100.00 a month alert.')
+    expect(a.text).toContain('Ask Monelle stops answering everyone at $20.00 a day or $300.00 a month')
+    expect(a.text).not.toContain('It has stopped')
+  })
+
+  it('says when Ask Monelle has stopped for everyone', () => {
+    expect(alert([], { aiMonthCost: 300 })!.text).toContain('It has stopped answering everyone until the 1st.')
+    expect(alert([], { aiDay: { questions: 900, cost: 21 } })!.text).toContain('It may have stopped answering everyone until tomorrow.')
   })
 })
 
