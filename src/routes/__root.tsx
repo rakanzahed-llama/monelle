@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext, useRouter, useRouterState, type ErrorComponentProps } from '@tanstack/react-router'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AppLock } from '~/components/AppLock'
@@ -9,6 +9,7 @@ import { lockScript } from '~/lib/app-lock'
 import { isConnection } from '~/lib/failures'
 import { installErrorReporting, report } from '~/lib/report-client'
 import { anonymousPage, pageRoute } from '~/lib/speed'
+import { isMissingFile, monelleAnswers } from '~/lib/missing-file'
 import { pageStarted, startGuardScript } from '~/lib/start-guard'
 import { APP_ICON, discreetScript } from '~/lib/discreet'
 import type { RouterContext } from '~/router'
@@ -44,7 +45,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 /** Shown if a page fails. The error goes to the private, scrubbed error log. */
 function AppError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
-  const offline = isConnection(error)
+  // A file of ours still missing after the router's reload: blame her connection only if Monelle doesn't answer.
+  const missing = isMissingFile(error)
+  const [answers, setAnswers] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (missing) void monelleAnswers().then(setAnswers)
+  }, [missing])
+  const offline = missing ? answers === false : isConnection(error)
   useEffect(() => report(error, true), [error])
   return (
     <main className="grid min-h-[70vh] place-items-center px-4">
