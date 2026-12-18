@@ -205,8 +205,9 @@ From `docs/BUILD_PLAN.md`, still to do:
 - Decide how you’ll help someone who loses the phone with their authenticator app (the code page tells them to contact support from their account email).
 - Apply to a bank-data provider early (approval can take weeks).
 - Move to Vercel Pro and a paid Supabase plan (daily backups, no pausing) before launch. Then test a restore once: restore a backup into a new Supabase project and check you can sign in and see your data.
+- Give Supabase your own address, such as `auth.monelle.app`, so the links in sign-in emails don't start with `cwbfxcoqcevowadfhzfj.supabase.co`. Someone who checks links before tapping them could find that worrying. It's a paid Supabase add-on: $10 a month, only on a paid plan, and not covered by the spend cap. Set it up in Supabase's project settings under **Custom domains**. Then add the new address to the Google and Apple sign-in settings, and change `VITE_SUPABASE_URL` in Vercel and redeploy.
 - Create a separate Supabase project for tests, so the tests never touch real users' data.
 - Set up the alert email, the uptime check and the spend limits (step 11).
 - Read steps 12 and 13 once, so you know where Instant Rollback is and what to do if a key leaks.
-- Add a DMARC record for your email domain, so sign-in emails aren't marked as spam or faked. Resend → **Domains** → your domain shows the record to add.
+- DMARC for monelle.app is `p=quarantine` (since December 2026), so fake emails that look like they're from monelle.app go to spam. After a few weeks of 0 fails in Cloudflare → **Email → DMARC Management**, change it to `p=reject` in **DNS → Records** (the `_dmarc` TXT record), so fakes are blocked completely.
 - Check the Resend plan covers your expected sign-ups, and that the sign-in email templates are neutral (step 6).
