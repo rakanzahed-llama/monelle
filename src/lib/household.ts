@@ -28,6 +28,13 @@ export function useIsDemo(): boolean {
   return useRouteContext({ from: '/_app' }).user.demo
 }
 
+/** Discreet mode is on for her (never in the demo): nothing on screen should name Monelle at a glance. */
+export function useDiscreet(): boolean {
+  const demo = useIsDemo()
+  const on = !!useHousehold().data?.profile.discreet_mode
+  return !demo && on
+}
+
 export function useHousehold() {
   const userId = useUserId()
   const demo = useIsDemo()

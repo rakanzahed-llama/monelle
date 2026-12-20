@@ -6,7 +6,7 @@ import { LoadFailed, LoadingText } from '~/components/PageLoading'
 import { renderMarkdown } from '~/components/Markdown'
 import { Disclaimer, Panel, Sheet, btn, linkBtn } from '~/components/ui'
 import { todayIso } from '~/lib/dates'
-import { useChange, useHousehold, useIsDemo, useUserId } from '~/lib/household'
+import { useChange, useDiscreet, useHousehold, useIsDemo, useUserId } from '~/lib/household'
 import { demoReply } from '~/lib/mona/demo'
 import type { DisplayItem, StreamEvent } from '~/lib/mona/chat'
 import { SUGGESTED_PROMPTS } from '~/lib/mona/prompt'
@@ -89,6 +89,7 @@ function AskMona() {
   const demo = useIsDemo()
   const saved = useOpenThread(userId, demo)
   const household = useHousehold().data
+  const discreet = useDiscreet()
   const firstName = household?.profile.first_name ?? ''
   const [thread, setThread] = useState<Thread | null>(null)
   const [draft, setDraft] = useState('')
@@ -264,10 +265,10 @@ function AskMona() {
       <div data-testid="mona-header" className="sticky top-0 z-10 -mt-6 mb-4 border-b border-line bg-bg pt-6 pb-3 md:-mt-16 md:pt-10">
         <div className="flex items-center gap-3 pr-[76px] md:pr-0">
           <span aria-hidden="true" className="soft grid size-11 flex-none place-items-center rounded-full bg-peach-2 text-xl text-amber">
-            M
+            {discreet ? 'A' : 'M'}
           </span>
           <div className="min-w-0">
-            <h1 className="text-[26px] leading-tight">Ask Monelle</h1>
+            <h1 className="text-[26px] leading-tight">{discreet ? 'Assistant' : 'Ask Monelle'}</h1>
             <p className="text-sm text-soft">Nothing changes unless you tap Confirm.</p>
           </div>
         </div>
@@ -341,7 +342,7 @@ function AskMona() {
                 <>
                   {' '}
                   <Link to="/profile" hash="plus" className="font-semibold">
-                    About Monelle Plus
+                    {discreet ? 'About Plus' : 'About Monelle Plus'}
                   </Link>
                 </>
               )}

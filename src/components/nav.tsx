@@ -83,8 +83,8 @@ export function moreGroups(d: Parameters<typeof hasChildren>[0] | undefined): ty
 // Can I afford it? also opens from Home and My month, so it doesn't light up More.
 export const MORE_PATHS = ['/more', ...new Set(MORE_GROUPS.flatMap((g) => g.items.map((i) => i.to)).filter((to) => to !== '/afford'))]
 
-/** In discreet mode Ask Monelle is called "Assistant". */
-export const navLabel = (item: NavItem, discreet: boolean) => (discreet && item.to === '/ask' ? 'Assistant' : item.label)
+/** In discreet mode no row names Monelle: Ask Monelle is "Assistant" and Monelle Plus is "Plus". */
+export const navLabel = (item: NavItem, discreet: boolean) => (!discreet ? item.label : item.to === '/ask' ? 'Assistant' : item.label.replace(/^Monelle /, ''))
 
 export function CountBadge({ n }: { n: number }) {
   return <span className="flex-none rounded-full bg-peach px-2.5 py-1 text-xs leading-none font-bold text-amber">{n}</span>

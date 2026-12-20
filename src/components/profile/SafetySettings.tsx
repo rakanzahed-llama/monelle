@@ -124,7 +124,7 @@ export function SafetySettings({ data }: { data: HouseholdData }) {
           id="discreet"
           icon="more"
           label="Discreet name and icon"
-          sub={`Shows as “${NEUTRAL_NAME}”, with a plain icon. Notifications never show amounts, and in discreet mode they don’t mention money at all. If Monelle is already on your home screen, delete it and add it again to change the name there.`}
+          sub={`Shows as “${NEUTRAL_NAME}”, with a plain icon. Notifications never show amounts, and in discreet mode they don’t mention money at all. Inside the app, the name changes everywhere. If the app is already on your home screen, delete it and add it again to change the name there.`}
           on={discreet}
           disabled={demo || busy}
           onChange={(on) => void setDiscreet(on)}

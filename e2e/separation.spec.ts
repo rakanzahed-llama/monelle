@@ -184,6 +184,7 @@ test.describe('arrangements, support record, child costs, safety and Monelle Plu
 
   test('discreet mode shows a neutral name, even after signing out', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Changes her saved settings')
+    test.setTimeout(120_000)
     await signIn(page)
     await page.goto('/profile')
     await ready(page)
@@ -192,6 +193,22 @@ test.describe('arrangements, support record, child costs, safety and Monelle Plu
     await expect(page.getByRole('status')).toContainText('Discreet mode is on')
     await expect(page).toHaveTitle('Notes')
     await expect(page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name: 'Notes' })).toBeVisible()
+    // No menu row or heading names Monelle.
+    const menu = page.getByRole('navigation', { name: 'Main' }).first()
+    await expect(menu.getByRole('link', { name: 'Plus', exact: true })).toBeVisible()
+    await expect(menu).not.toContainText('Monelle')
+    await expect(page.getByRole('heading', { name: 'Plus', exact: true })).toBeVisible()
+    await page.goto('/ask')
+    await ready(page)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Assistant')
+    // No screen names Monelle, in what she sees or what a screen reader says.
+    for (const path of ['/home', '/budget', '/goals', '/goals/new', '/more', '/afford', '/week', '/bank', '/money', '/big-sum', '/child-support', '/agreements', '/plan', '/documents', '/path', '/checklist', '/learn', '/learn/glossary', '/credit', '/profile']) {
+      await page.goto(path)
+      await ready(page)
+      await expect(page.locator('[aria-live="polite"]').filter({ hasText: /^(Loading|One moment|Checking|Still)/ })).toHaveCount(0, { timeout: 15_000 })
+      await expect(page.locator('html')).toHaveAttribute('data-renamed', '')
+      expect(await nameOnScreen(page), path).toEqual([])
+    }
     await page.goto('/money')
     await ready(page)
     await expect(page).toHaveTitle('Notes')
@@ -201,6 +218,7 @@ test.describe('arrangements, support record, child costs, safety and Monelle Plu
     await expect(page).toHaveURL(/\/login$/)
     await ready(page)
     await expect(page).toHaveTitle('Notes')
+    expect(await nameOnScreen(page), '/login').toEqual([])
     // Back to normal.
     await signIn(page)
     await page.goto('/profile')
@@ -293,3 +311,13 @@ test.describe('arrangements, support record, child costs, safety and Monelle Plu
     await expect.poll(async () => (await admin.from('checklist_progress').select('task_key').eq('user_id', userId)).data).toEqual([{ task_key: 'cr1' }])
   })
 })
+
+/** Every place the page still shows or reads out "Monelle". */
+function nameOnScreen(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found = document.body.innerText.split('\n').filter((l) => l.includes('Monelle'))
+    for (const el of document.querySelectorAll('[aria-label],[placeholder],[title],[alt]'))
+      for (const a of ['aria-label', 'placeholder', 'title', 'alt']) if (el.getAttribute(a)?.includes('Monelle')) found.push(`${a}: ${el.getAttribute(a)}`)
+    return found
+  })
+}

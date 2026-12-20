@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { Icon } from '~/components/Icon'
 import { Card, Field, Panel, Pill, Row, btn, inputCls } from '~/components/ui'
-import { useIsDemo, useUserId } from '~/lib/household'
+import { useDiscreet, useIsDemo, useUserId } from '~/lib/household'
 import { whatNow } from '~/lib/failures'
 import { reportFailure } from '~/lib/report-failure'
 import { getBrowserSupabase } from '~/lib/supabase/client'
@@ -33,6 +33,7 @@ const longDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { mo
  */
 export function MonaPlus() {
   const demo = useIsDemo()
+  const discreet = useDiscreet()
   const userId = useUserId()
   const qc = useQueryClient()
   const [code, setCode] = useState('')
@@ -70,7 +71,7 @@ export function MonaPlus() {
   return (
     <section id="plus" aria-labelledby="plus-title" className="grid scroll-mt-20 gap-3.5" data-testid="mona-plus">
       <Row className="mt-2">
-        <h2 id="plus-title">Monelle Plus</h2>
+        <h2 id="plus-title">{discreet ? 'Plus' : 'Monelle Plus'}</h2>
         {plus.data && <Pill tone="ok">Active</Pill>}
       </Row>
       <Panel tone="peach" className="rounded-[26px] px-5 py-[18px]">
