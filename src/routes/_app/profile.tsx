@@ -375,11 +375,16 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
           </button>
         </div>
       )}
+      {typed.trim() !== 'DELETE' && (
+        <p id="del-why" className="mt-2 text-right text-[13px] text-soft">
+          Type DELETE in the box above to use Delete everything.
+        </p>
+      )}
       <div className="mt-4 flex justify-between gap-3">
         <button type="button" className={btn('plain')} onClick={onCancel} disabled={busy}>
           Cancel
         </button>
-        <button type="button" className={btn('solid', 'md', '!border-rose !bg-rose')} onClick={() => void confirm()} disabled={busy || typed.trim() !== 'DELETE'}>
+        <button type="button" className={btn('solid', 'md', '!border-rose !bg-rose')} onClick={() => void confirm()} disabled={busy || typed.trim() !== 'DELETE'} aria-describedby={typed.trim() === 'DELETE' ? undefined : 'del-why'}>
           {busy ? 'Deleting…' : 'Delete everything'}
         </button>
       </div>

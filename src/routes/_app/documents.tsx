@@ -172,9 +172,14 @@ function Upload({ data }: { data: HouseholdData }) {
         <p className="text-[13px] text-amber" role="alert">
           {error}
         </p>
-        <button type="submit" className={btn('solid', 'sm', 'mt-1')} disabled={busy || !file}>
+        <button type="submit" className={btn('solid', 'sm', 'mt-1')} disabled={busy || !file} aria-describedby={file ? undefined : 'doc-why'}>
           {busy ? 'Uploading…' : 'Save document'}
         </button>
+        {!file && (
+          <p id="doc-why" className="mt-1.5 text-[13px] text-soft">
+            Choose a file above first.
+          </p>
+        )}
       </form>
     </Card>
   )

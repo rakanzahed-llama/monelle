@@ -57,8 +57,8 @@ function Afford() {
   const rows: [string, number, number][] = r.own ? [['Your own money', r.own.before, r.own.after]] : variable ? [catRow, ...spendRows] : [...spendRows, catRow]
   const catLeft = r.category.before
   const seesMoney = !r.own || r.own.before > 0
-  const panel = { ok: 'bg-sage-bg text-[light-dark(#2f4d3d,var(--sage-dark))]', warn: 'bg-peach text-[light-dark(#4a3326,var(--ink))]', over: 'bg-rose-bg text-rose' }[v.tone]
-  const dot = { ok: 'bg-sage text-on-sage', warn: 'bg-amber text-on-amber', over: 'bg-rose text-[light-dark(#fff,#2a1512)]' }[v.tone]
+  const panel = { empty: 'bg-warm text-ink', ok: 'bg-sage-bg text-[light-dark(#2f4d3d,var(--sage-dark))]', warn: 'bg-peach text-[light-dark(#4a3326,var(--ink))]', over: 'bg-rose-bg text-rose' }[v.tone]
+  const dot = { empty: 'bg-card text-soft', ok: 'bg-sage text-on-sage', warn: 'bg-amber text-on-amber', over: 'bg-rose text-[light-dark(#fff,#2a1512)]' }[v.tone]
 
   return (
     <>
@@ -122,7 +122,7 @@ function Afford() {
         <div aria-live="polite" className={`rounded-[26px] px-[22px] py-5 ${panel}`}>
           <div className="flex items-center gap-3">
             <span className={`grid size-[26px] flex-none place-items-center rounded-full ${dot}`} aria-hidden="true">
-              <Icon name={v.tone === 'ok' ? 'check' : 'close'} size={15} strokeWidth={2.6} />
+              <Icon name={v.tone === 'empty' ? 'afford' : v.tone === 'ok' ? 'check' : 'close'} size={15} strokeWidth={2.6} />
             </span>
             <h2 className="text-[30px] leading-[1.1]">{v.title}</h2>
           </div>
@@ -152,7 +152,7 @@ function Afford() {
         )}
 
         <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" className={btn('solid', 'md', 'px-2')} disabled={!(amount > 0)} onClick={() => openAddSpending({ amount, categoryId: cat.id, note: what })}>
+          <button type="button" className={btn('solid', 'md', 'px-2')} disabled={!(amount > 0)} aria-describedby={amount > 0 ? undefined : 'afford-why'} onClick={() => openAddSpending({ amount, categoryId: cat.id, note: what })}>
             I bought it
           </button>
           <Link
@@ -163,6 +163,11 @@ function Afford() {
             Ask Monelle
           </Link>
         </div>
+        {!(amount > 0) && (
+          <p id="afford-why" className="mt-1.5 text-[13px] text-soft">
+            Type how much it costs at the top to use I bought it.
+          </p>
+        )}
         <p className="text-center text-[13px] text-soft">General information, not financial advice.</p>
       </Stack>
     </>

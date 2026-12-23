@@ -108,9 +108,14 @@ export function Helpers() {
           </li>
         ))}
       </ul>
-      <button type="button" className={btn(helpers.length ? 'ghost' : 'solid', 'sm', 'mt-3')} onClick={() => setInviting(true)} disabled={!list.data || helpers.length >= 5}>
+      <button type="button" className={btn(helpers.length ? 'ghost' : 'solid', 'sm', 'mt-3')} onClick={() => setInviting(true)} disabled={!list.data || helpers.length >= 5} aria-describedby={helpers.length >= 5 ? 'helpers-why' : undefined}>
         Invite a helper
       </button>
+      {helpers.length >= 5 && (
+        <p id="helpers-why" className="mt-1.5 text-[13px] text-soft">
+          You can have up to 5 helpers. To invite someone new, tap Remove next to one of them first.
+        </p>
+      )}
 
       <Sheet open={inviting} onClose={() => (setInviting(false), setLink(null))} label="Invite a helper">
         {link ? (

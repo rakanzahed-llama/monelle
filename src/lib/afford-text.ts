@@ -3,7 +3,7 @@ import type { AffordResult } from './finance'
 import { formatMoney as fmt } from './format'
 
 /** Plain-words verdict for an afford check. Copy from the prototype; numbers from finance.ts. */
-export function verdictText(r: AffordResult, name: string, limit: number, variable: boolean): { tone: 'ok' | 'warn' | 'over'; title: string; body: string } {
+export function verdictText(r: AffordResult, name: string, limit: number, variable: boolean): { tone: 'empty' | 'ok' | 'warn' | 'over'; title: string; body: string } {
   switch (r.verdict) {
     case 'no_income': {
       const { before, after, monthsAfter } = r.own!
@@ -17,7 +17,7 @@ export function verdictText(r: AffordResult, name: string, limit: number, variab
       }
     }
     case 'enter_amount':
-      return { tone: 'ok', title: 'Enter an amount', body: 'Type what you are thinking of spending.' }
+      return { tone: 'empty', title: 'Enter an amount', body: 'Type what you are thinking of spending.' }
     case 'dips_into_savings': {
       const d = r.emergencyDelayWeeks
       return {

@@ -199,8 +199,13 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
               <input id="mfa-new" className={inputCls} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} />
             </Field>
           </div>
+          {!savedKey && (
+            <p id="mfa-why" className="mb-2 text-[13px] text-soft">
+              Tick “I’ve saved my setup key somewhere safe” above to turn it on.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={btn('solid', 'sm')} disabled={busy || !savedKey}>
+            <button type="submit" className={btn('solid', 'sm')} disabled={busy || !savedKey} aria-describedby={savedKey ? undefined : 'mfa-why'}>
               {busy ? 'Checking…' : 'Turn it on'}
             </button>
             <button

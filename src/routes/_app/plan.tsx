@@ -317,7 +317,7 @@ function WhatIfCard() {
                     </option>
                   ))}
                 </select>
-                <input className={inputCls} type="number" inputMode="decimal" step="any" placeholder="Amount" aria-label="New amount for the bill" value={billAmount} onChange={(e) => setBillAmount(e.target.value)} disabled={!billId} />
+                <input className={inputCls} type="number" inputMode="decimal" step="any" placeholder={billId ? 'Amount' : 'Choose a bill first'} aria-label="New amount for the bill" value={billAmount} onChange={(e) => setBillAmount(e.target.value)} disabled={!billId} />
               </div>
             </Field>
           )}

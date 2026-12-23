@@ -119,7 +119,7 @@ describe('no income, beyond Home', () => {
     }
     expect(ask(1_000_000)).toMatchObject({ tone: 'over', title: 'You don’t have enough for this' })
     expect(ask(20, 'Groceries', { ...broke, accounts: [] }).body).toContain('add your accounts')
-    expect(ask(0).title).toBe('Enter an amount')
+    expect(ask(0)).toMatchObject({ tone: 'empty', title: 'Enter an amount' })
   })
   it('the check-in says what she spent and how long her money lasts', () => {
     const v = weekView(broke, '2026-11-15')!
