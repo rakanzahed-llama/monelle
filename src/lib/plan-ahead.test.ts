@@ -1,7 +1,9 @@
 /** Plan ahead: the three-month look-ahead and "what if". Written before the UI. */
 import { describe, expect, it } from 'vitest'
-import { lookAhead, monthSpending, spendableBalance, sumMoney, tightReason, whatIf } from './finance'
+import { applyWhatIf, lookAhead, monthSpending, outlook, spendableBalance, sumMoney, tightReason, whatIf } from './finance'
 import { SARAH_TODAY, sarah } from './fixtures/sarah'
+import { whatIfAnswer } from './what-if-answer'
+import type { WhatIfChanges } from './finance'
 
 // Sarah, Wednesday 18 November 2026: pay (2,400) on the 1st, support (600) on the 5th.
 const h = sarah()
@@ -131,5 +133,69 @@ describe('what if', () => {
     const before = JSON.stringify(h)
     whatIf(h, { supportStops: true, ownIncome: 1, billChange: { categoryId: 'rent', amount: 0 }, newMonthlyCost: 5, oneOff: -50 })
     expect(JSON.stringify(h)).toBe(before)
+  })
+})
+
+describe('which weeks look tight', () => {
+  const at = (start: number) => outlook(lookAhead(h, SARAH_TODAY, start), h)
+
+  it('has none when there is plenty', () => {
+    const o = at(10_000)
+    expect(o.level).toBe('ok')
+    expect(o.tight).toEqual([])
+    expect(o.months.map((m) => m.month)).toEqual(['2026-11-01', '2026-12-01', '2027-01-01', '2027-02-01'])
+    expect(o.weeks[0]).toMatchObject({ from: SARAH_TODAY, to: '2026-11-22' })
+  })
+
+  it('warns before the money runs out: under a usual week of everyday spending is a bit tight', () => {
+    const lowest = lookAhead(h, SARAH_TODAY, 10_000).lowest
+    // 650 essentials + 700 spending money is about $311.54 a week.
+    expect(at(10_000 - lowest + 311.54).level).toBe('ok')
+    expect(at(10_000 - lowest + 311.53).level).toBe('careful')
+    expect(at(10_000 - lowest).level).toBe('careful')
+    expect(at(10_000 - lowest - 0.01).level).toBe('short')
+  })
+
+  it('gives every week to one month, and each month its worst week', () => {
+    const o = at(600)
+    expect(o.months.flatMap((m) => m.weeks)).toEqual(o.weeks)
+    expect(o.level).toBe('short')
+    for (const w of o.weeks) expect(w.level === 'short').toBe(w.week.tight)
+  })
+})
+
+describe('what if, in plain words', () => {
+  const ask = (c: WhatIfChanges, who = h) => {
+    const then = applyWhatIf(who, c)
+    return whatIfAnswer(who, c, outlook(lookAhead(then, SARAH_TODAY, 2200), then))
+  }
+
+  it('says when it fits, when it needs care and when it is too much', () => {
+    expect(ask({ newMonthlyCost: 100 })).toMatchObject({ title: 'You could manage this.', weekly: { now: 161.54, then: 138.46 } })
+    expect(ask({ supportStops: true })).toMatchObject({ tone: 'careful', title: 'You could manage this, with care.' })
+    const much = ask({ newMonthlyCost: 2000 })
+    expect(much).toMatchObject({ tone: 'hard', title: 'Your money wouldn’t stretch to this yet.' })
+    expect(much.body).toMatch(/^You’d be \$1,300 short each month\. The money in your everyday account could run out around /)
+    expect(ask({ ownIncome: 3000 })).toMatchObject({ tone: 'good', title: 'You’d have more room.' })
+  })
+
+  it('answers a one-off from her savings', () => {
+    expect(ask({ oneOff: -2000 })).toMatchObject({ tone: 'good', savings: { now: 4500, then: 2500 }, body: 'You’d have $2,500 left in savings.' })
+    expect(ask({ oneOff: -5000 })).toMatchObject({ tone: 'hard', body: 'You’d need $500 more. You could ask if you can pay a little each month instead.' })
+    expect(ask({ oneOff: 5000 })).toMatchObject({ tone: 'good', savings: { now: 4500, then: 9500 } })
+  })
+
+  it('never calls it a shortfall when nothing would be coming in', () => {
+    const alone = { ...h, income: h.income.filter((i) => !i.isSupport) }
+    const a = ask({ ownIncome: 0 }, alone)
+    expect(a.body).toBe('The money you have would cover about 3 months of bills, groceries and transport.')
+    expect(JSON.stringify(a)).not.toMatch(/short|−/)
+    expect(a.weekly).toBeUndefined()
+  })
+
+  it('keeps weekly pay weekly, at the new amount', () => {
+    const weekly = { ...h, income: [{ id: 'p', name: 'Pay', amount: 2600, owner: 'mine' as const, payEvery: 'weekly' as const, payAmount: 600, nextPayOn: '2026-11-20' }] }
+    const then = applyWhatIf(weekly, { ownIncome: 1300 })
+    expect(then.income[0]).toMatchObject({ amount: 1300, payEvery: 'weekly', payAmount: 300, nextPayOn: '2026-11-20' })
   })
 })

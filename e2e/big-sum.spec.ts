@@ -82,10 +82,10 @@ test.describe('A big sum', () => {
     await noSideScroll(page)
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-big-sum.png`, fullPage: true })
 
-    // Keeping the home: Plan ahead opens with "A bill changes" chosen.
+    // Keeping the home: Plan ahead opens with the bill question ready.
     await page.getByRole('link', { name: /Thinking about keeping the home/ }).click()
     await expect(page).toHaveURL(/\/plan\?try=bill/)
-    await expect(page.getByRole('button', { name: 'A bill changes' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByLabel('Which bill?')).toBeInViewport()
 
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home', exact: true }).click()
     const card = page.getByTestId('big-sum-card')

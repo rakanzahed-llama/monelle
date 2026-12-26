@@ -262,7 +262,7 @@ function AskMona() {
   return (
     <>
       {/* Stays at the top while the conversation scrolls underneath. */}
-      <div data-testid="mona-header" className="sticky top-0 z-10 -mt-6 mb-4 border-b border-line bg-bg pt-6 pb-3 md:-mt-16 md:pt-10">
+      <div data-testid="mona-header" className="sticky top-[var(--top-band,0px)] z-10 -mt-6 mb-4 border-b border-line bg-bg pt-6 pb-3 md:-mt-16 md:pt-10">
         <div className="flex items-center gap-3 pr-[76px] md:pr-0">
           <span aria-hidden="true" className="soft grid size-11 flex-none place-items-center rounded-full bg-peach-2 text-xl text-amber">
             {discreet ? 'A' : 'M'}

@@ -1,17 +1,19 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Icon } from '~/components/Icon'
-import { Alert, Card, Disclaimer, Field, Head, Muted, Pill, Stack, btn, inputCls, parseAmount } from '~/components/ui'
-import { lookAhead, plan, planShortfallMessage, shortfallWarning, spendableBalance, sumMoney, tightReason, whatIf, type IsoDate, type LookAheadWeek, type TightReason, type WhatIfChanges } from '~/lib/finance'
+import { Card, Disclaimer, Field, Head, Muted, Panel, Pill, Stack, btn, inputCls, linkBtn, parseAmount } from '~/components/ui'
+import { applyWhatIf, daysBetween, lookAhead, noIncomeCover, outlook, plan, spendableBalance, sumMoney, tightReason, whatIf, type IsoDate, type Outlook, type OutlookWeek, type TightReason, type WeekLevel, type WhatIfChanges } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
-import { duration, shortDate } from '~/lib/dates'
+import { shortDate } from '~/lib/dates'
+import { whatIfAnswer } from '~/lib/what-if-answer'
 import { CheckBalances } from '~/components/CheckBalances'
 import { CheckDays } from '~/components/CheckDays'
-import { HELP } from '~/lib/field-help'
-import { z } from 'zod'
 
-const Search = z.object({ try: z.enum(['income', 'bill', 'new', 'oneoff']).optional().catch(undefined) })
+const CHOICES = ['income', 'support', 'bill', 'new', 'cost', 'sum'] as const
+type Choice = (typeof CHOICES)[number]
+const Search = z.object({ try: z.enum(CHOICES).optional().catch(undefined) })
 
 export const Route = createFileRoute('/_app/plan')({
   head: () => ({ meta: [{ title: 'Plan ahead · Monelle' }] }),
@@ -22,7 +24,7 @@ export const Route = createFileRoute('/_app/plan')({
 function PlanAhead() {
   return (
     <>
-      <Head title="Plan ahead" sub="Will you have enough over the next three months?" back={{ to: '/more' }} />
+      <Head title="Plan ahead" sub="See if a tight week is coming, so it doesn’t catch you by surprise." back={{ to: '/more' }} />
       <PlanTools />
       <Disclaimer />
     </>
@@ -32,60 +34,94 @@ function PlanAhead() {
 function PlanTools() {
   const { view, error } = useMoney()
   if (!view) return <PageLoading error={error} />
+  return <Plans key={view.today} />
+}
+
+/** The answer first (which weeks look tight), then each month, then trying a change. */
+function Plans() {
+  const { view } = useMoney()
+  const { h, today, data } = view!
+  const hasEveryday = h.accounts.some((a) => a.owner === 'mine' && a.type === 'checking')
+  const [startText, setStartText] = useState(hasEveryday ? String(spendableBalance(h.accounts)) : '')
+  const start = parseAmount(startText)
+  const p = plan(h)
+  const noIncome = p.income <= 0
+  // Without her starting amount every week would look tight, so ask for it first.
+  const known = startText.trim() !== ''
+  const la = lookAhead(h, today, start)
+  const o = outlook(la, h)
+
   return (
     <Stack>
-      <CheckDays data={view.data} where="plan" />
-      <CheckBalances data={view.data} today={view.today} only="checking" />
-      <LookAheadCard key={view.today} />
-      <WhatIfCard />
+      {noIncome ? (
+        <NoIncome cover={noIncomeCover(h)} />
+      ) : (
+        <>
+          {known && <Answer o={o} why={tightReason(la, h, today)} allowance={p.flexibleAllowance} today={today} />}
+          <StartingAmount text={startText} onChange={setStartText} known={known} askFirst={!hasEveryday} />
+          {known && <Months o={o} />}
+        </>
+      )}
+      <CheckDays data={data} where="plan" />
+      <CheckBalances data={data} today={today} only="checking" />
+      <WhatIf start={start} />
     </Stack>
   )
 }
 
-// ---------------------------------------------------------------- look ahead
-
-function LookAheadCard() {
-  const { view } = useMoney()
-  const { h, today } = view!
-  const own = spendableBalance(h.accounts)
-  const [startText, setStartText] = useState(String(own))
-  const [open, setOpen] = useState<string | null>(null)
-  const start = startText.trim() === '' ? 0 : parseAmount(startText)
-  const la = lookAhead(h, today, start)
-  const lowWeek = la.weeks.find((w) => w.lowest === la.lowest)
-  const why = tightReason(la, h, today)
-
+/** Nothing coming in: how long her own money lasts, never a shortfall. */
+function NoIncome({ cover }: { cover: ReturnType<typeof noIncomeCover> }) {
   return (
-    <Card data-testid="look-ahead">
-      <h2>The next three months</h2>
-      <BalanceChart weeks={la.weeks} start={start} />
-      {why ? (
-        <TightExplained r={why} allowance={plan(h).flexibleAllowance} today={today} />
-      ) : (
-        <p className="mt-2.5 text-base">
-          <b className="font-semibold">You should have enough for the next three months.</b> At the lowest point, around {shortDate(lowWeek?.start ?? today)}, you’d still have <b className="font-semibold">{fmt(la.lowest)}</b>.
+    <Panel tone="peach" className="rounded-[26px] px-5 py-5" data-testid="plan-answer">
+      <h2 className="text-[25px]">No money is coming in right now.</h2>
+      <p className="mt-2">
+        {cover ? (
+          <>
+            The money you have would cover <b className="font-semibold">{cover.months < 1 ? 'less than a month' : cover.months === 1 ? 'about 1 month' : `about ${cover.months} months`}</b> of bills, groceries and transport.
+          </>
+        ) : (
+          'Add your bills in My month to see how long the money you have would last.'
+        )}
+      </p>
+      <p className="mt-2">When pay, a pension or benefits start, add them on What’s mine and this page will show you each week.</p>
+    </Panel>
+  )
+}
+
+// ---------------------------------------------------------------- the answer
+
+const LEVEL: Record<WeekLevel, string> = { ok: 'Enough', careful: 'A bit tight', short: 'Not enough' }
+const weekDates = (w: OutlookWeek) => (w.from === w.to ? shortDate(w.from) : `${shortDate(w.from)} to ${shortDate(w.to)}`)
+
+function Answer({ o, why, allowance, today }: { o: Outlook; why: TightReason | null; allowance: number; today: IsoDate }) {
+  const n = o.tight.length
+  const first = o.tight[0]
+  if (!first)
+    return (
+      <Panel className="rounded-[26px] px-5 py-5" data-testid="plan-answer">
+        <h2 className="text-[25px]">No tight weeks coming up.</h2>
+        <p className="mt-2">
+          If things go as planned, you’ll have enough every week until <b className="font-semibold">{shortDate(o.until)}</b>.
         </p>
+      </Panel>
+    )
+  return (
+    <Panel tone="peach" className="rounded-[26px] px-5 py-5" data-testid="plan-answer">
+      <h2 className="text-[25px]">{n === 1 ? '1 tight week coming up.' : `${n} tight weeks coming up.`}</h2>
+      {why ? (
+        <TightExplained r={why} allowance={allowance} today={today} />
+      ) : (
+        <>
+          <p className="mt-2">
+            {n > 1 ? 'The first is ' : 'It’s '}
+            <b className="font-semibold">{weekDates(first)}</b>. You’d still have enough, but only about <b className="font-semibold">{fmt(Math.floor(first.lowest))}</b> left on {shortDate(first.lowestOn)}.
+          </p>
+          <p className="mt-2">
+            <b className="font-semibold">What can help:</b> spend a little less in the days before, and leave bigger buys until after your next money comes in.
+          </p>
+        </>
       )}
-      <div className="mt-3 max-w-[260px]">
-        <Field label="Starting from" htmlFor="la-start" info="The money you have today, usually what’s in your everyday account. Monelle fills this in from What’s mine. You can change it." hint={own ? undefined : 'Add your everyday account on What’s mine to start from it.'}>
-          <input id="la-start" className={inputCls} type="number" inputMode="decimal" step="any" value={startText} onChange={(e) => setStartText(e.target.value)} />
-        </Field>
-      </div>
-      <details className="group" open={!!la.firstShortDate}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-sage [&::-webkit-details-marker]:hidden">
-          Show week by week
-          <span className="transition-transform group-open:rotate-90" aria-hidden="true">
-            <Icon name="chevron" size={14} strokeWidth={2} />
-          </span>
-        </summary>
-        <ul className="m-0 mt-1 list-none p-0">
-          {la.weeks.map((w) => (
-            <WeekRow key={w.start} w={w} below={la.days.filter((d) => d.date >= w.start && d.date <= w.end && d.balance < 0).map((d) => d.date)} open={open === w.start} onToggle={() => setOpen((x) => (x === w.start ? null : w.start))} />
-          ))}
-        </ul>
-        <Muted className="mt-2 text-[13px]">Tap a week to see what comes in and goes out. Pay and support land on the days they usually arrive, bills on their due days (the whole bill, when it doesn’t come every month), saving on the 1st, and spending money is spread evenly.</Muted>
-      </details>
-    </Card>
+    </Panel>
   )
 }
 
@@ -108,37 +144,16 @@ function TightExplained({ r, allowance, today }: { r: TightReason; allowance: nu
     </li>
   )
   return (
-    <div className="mt-2.5 text-base" role="status" data-testid="tight-explained">
+    <div className="mt-2 text-base" data-testid="tight-explained">
       <p>
-        <b className="font-semibold text-rose">Money looks tight around {shortDate(r.shortOn)}.</b> If things go as planned, you could be about <b className="font-semibold">{fmt(r.shortBy)}</b> short {next ? `just before ${until}` : `around ${until}`}.
+        The tightest time is around <b className="font-semibold">{shortDate(r.lowestOn)}</b>. If things go as planned, you could be about <b className="font-semibold">{fmt(Math.ceil(r.shortBy))}</b> short{next ? `, just before ${until}` : ''}.
       </p>
-      <h3 className="mt-3 text-[13px] font-bold tracking-[0.03em] text-soft uppercase">Why this happens</h3>
-      {r.timing ? (
-        <>
-          <p className="mt-1">
-            Your plan adds up over the month. The problem is timing. {r.from === today ? 'From today' : `From ${shortDate(r.from)}`} until {until}:
-          </p>
-          <ul className="m-0 mt-1 list-none rounded-[18px] bg-warm px-3.5 py-1.5 text-[15px]">
-            {row('You have', fmt(r.startAmount))}
-            {billTotal > 0 && row('Bills', `−${fmt(billTotal)}`, `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`)}
-            {r.saving > 0 && row('Moving to savings', `−${fmt(r.saving)}`)}
-            {row('Everyday spending', `−${fmt(r.everyday)}`, 'Groceries, transport and spending money, at your usual pace')}
-            <li className="flex justify-between gap-3 border-t border-line py-1 font-semibold">
-              <span>Short by</span>
-              <span className="whitespace-nowrap tabular-nums text-rose">{fmt(r.shortBy)}</span>
-            </li>
-          </ul>
-          {r.months > 1 && <p className="mt-2 text-[15px] text-soft">The same thing happens just before your money comes in, in later months too.</p>}
-        </>
-      ) : (
-        <p className="mt-1">Your plan is {fmt(-allowance)} short each month. More goes out than comes in, so your money gets a little lower each month.</p>
-      )}
-      <h3 className="mt-3 text-[13px] font-bold tracking-[0.03em] text-soft uppercase">What can help</h3>
+      <h3 className="mt-3">What can help</h3>
       <ul className="m-0 mt-1 list-disc space-y-1 pl-5">
         {r.timing ? (
           <>
             <li>
-              Spend about <b className="font-semibold">{fmt(r.perWeekLess)}</b> less a week until {shortDate(r.lowestOn)}.
+              Spend about <b className="font-semibold">{fmt(r.perWeekLess)}</b> less {daysBetween(today, r.lowestOn) < 7 ? 'between now and' : 'a week until'} {shortDate(r.lowestOn)}.
             </li>
             <li>Or have about {fmt(Math.ceil(r.shortBy / 10) * 10)} more in your everyday account by {shortDate(r.shortOn)}. If you have savings, you could move some back.</li>
             {biggest && next?.kind === 'income' && (
@@ -152,86 +167,152 @@ function TightExplained({ r, allowance, today }: { r: TightReason; allowance: nu
           <>
             <li>Lowering what you save for now is a fine first step. Open Goals and tap a goal to change its amount.</li>
             <li>Open My month to look at your bills and spending amounts.</li>
-            <li>Try a change in What if below to see what would make it add up.</li>
+            <li>Try a change at the bottom of this page to see what would make it add up.</li>
           </>
         )}
       </ul>
+      <details className="group mt-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-amber [&::-webkit-details-marker]:hidden">
+          Why this happens
+          <span className="transition-transform group-open:rotate-90" aria-hidden="true">
+            <Icon name="chevron" size={14} strokeWidth={2} />
+          </span>
+        </summary>
+      {r.timing ? (
+        <>
+          <p className="mt-1">
+            Your plan adds up over the month. The problem is timing. {r.from === today ? 'From today' : `From ${shortDate(r.from)}`} until {until}:
+          </p>
+          <ul className="m-0 mt-1 list-none rounded-[18px] bg-card px-3.5 py-1.5 text-[15px]">
+            {row('You have', fmt(r.startAmount))}
+            {billTotal > 0 && row('Bills', `−${fmt(billTotal)}`, `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`)}
+            {r.saving > 0 && row('Moving to savings', `−${fmt(r.saving)}`)}
+            {row('Everyday spending', `−${fmt(r.everyday)}`, 'Groceries, transport and spending money, at your usual pace')}
+            <li className="flex justify-between gap-3 border-t border-line py-1 font-semibold">
+              <span>Short by</span>
+              <span className="whitespace-nowrap tabular-nums text-rose">{fmt(r.shortBy)}</span>
+            </li>
+          </ul>
+          {r.months > 1 && <p className="mt-2 text-[15px]">The same thing happens just before your money comes in, in later months too.</p>}
+        </>
+      ) : (
+        <p className="mt-1">Your plan is {fmt(-allowance)} short each month. More goes out than comes in, so your money gets a little lower each month.</p>
+      )}
+      </details>
     </div>
   )
 }
 
-/** A simple line of her balance at the end of each week, with month names under it. */
-function BalanceChart({ weeks, start }: { weeks: LookAheadWeek[]; start: number }) {
-  if (!weeks.length) return null
-  const values = [start, ...weeks.map((w) => w.endBalance)]
-  const lo = Math.min(0, ...values)
-  const hi = Math.max(1, ...values)
-  const W = 320
-  const H = 110
-  const x = (i: number) => (i / (values.length - 1)) * W
-  const y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (H - 16)
-  const line = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
-  const months: { i: number; label: string }[] = []
-  weeks.forEach((w, i) => {
-    const label = new Date(`${w.start}T00:00:00`).toLocaleDateString('en-US', { month: 'short' })
-    if (!months.some((m) => m.label === label)) months.push({ i, label })
-  })
-  return (
-    <figure className="m-0 mt-3" aria-hidden="true">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-[110px] w-full" preserveAspectRatio="none">
-        <path d={`${line} L${W},${H} L0,${H} Z`} fill="var(--sage-bg)" />
-        {lo < 0 && <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="var(--rose)" strokeDasharray="4 4" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
-        <path d={line} fill="none" stroke="var(--sage)" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <div className="mt-1 flex justify-between text-[13px] text-soft">
-        {months.slice(0, 4).map((m) => (
-          <span key={m.label}>{m.label}</span>
-        ))}
+/** What the weeks start from. One quiet line; the box only opens when she wants to change it, or we don't know it. */
+function StartingAmount({ text, onChange, known, askFirst }: { text: string; onChange: (v: string) => void; known: boolean; askFirst: boolean }) {
+  const [open, setOpen] = useState(askFirst)
+  if (!open)
+    return (
+      <div className="flex items-center justify-between gap-3 px-1">
+        <p className="text-[15px] text-soft">
+          This counts from the <b className="font-semibold text-ink">{fmt(parseAmount(text))}</b> in your everyday account.
+        </p>
+        <button type="button" className={`${linkBtn} flex-none`} onClick={() => setOpen(true)}>
+          Change it
+        </button>
       </div>
-    </figure>
+    )
+  return (
+    <Card data-testid="starting-amount">
+      <Field label="How much is in your everyday account today?" htmlFor="la-start" hint={known ? 'Only for this page. To save it, change the account on What’s mine.' : 'Look in your bank app and type the amount. Then you’ll see each week.'}>
+        <MoneyInput id="la-start" value={text} onChange={onChange} />
+      </Field>
+    </Card>
   )
 }
 
-function WeekRow({ w, below, open, onToggle }: { w: LookAheadWeek; below: IsoDate[]; open: boolean; onToggle: () => void }) {
-  const first = below[0]
-  const last = below.at(-1)
-  const belowText = !first || !last ? null : first === last ? `Below $0 on ${shortDate(first)}` : last === w.end ? `Below $0 from ${shortDate(first)}` : `Below $0 from ${shortDate(first)} to ${shortDate(last)}`
-  const out = w.bills + w.everyday + w.saving
+/** Dollars only: phones' number pads have no minus key, so nothing here ever needs one. */
+function MoneyInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <span className="relative block max-w-[260px]">
+      <span aria-hidden="true" className="absolute inset-y-0 left-4 grid place-items-center text-[17px] text-soft">
+        $
+      </span>
+      <input id={id} className={`${inputCls} pl-8`} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))} />
+    </span>
+  )
+}
+
+// ---------------------------------------------------------------- month by month
+
+function LevelPill({ level }: { level: WeekLevel }) {
+  return <Pill tone={level === 'ok' ? 'ok' : level === 'careful' ? 'warn' : 'over'}>{LEVEL[level]}</Pill>
+}
+
+function Months({ o }: { o: Outlook }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const id = useId()
+  return (
+    <Card className="px-5 pt-5 pb-2" data-testid="look-ahead">
+      <h2>Month by month</h2>
+      <Muted className="mt-1">Tap a month to see its weeks.</Muted>
+      <ul className="m-0 mt-2 list-none p-0">
+        {o.months.map((m) => {
+          const tight = m.weeks.filter((w) => w.level !== 'ok').length
+          const isOpen = open === m.month
+          return (
+            <li key={m.month} className="border-t border-line first:border-t-0">
+              <button type="button" aria-expanded={isOpen} aria-controls={`${id}-${m.month}`} onClick={() => setOpen(isOpen ? null : m.month)} className="flex min-h-[60px] w-full items-center gap-3 py-2.5 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-semibold">{monthName(m.month)}</span>
+                  <span className="block text-[15px] text-soft">{tight === 0 ? 'Enough every week' : tight === 1 ? '1 tight week' : `${tight} tight weeks`}</span>
+                </span>
+                <LevelPill level={m.level} />
+                <span className={`text-soft transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true">
+                  <Icon name="chevron" size={14} strokeWidth={2} />
+                </span>
+              </button>
+              {isOpen && (
+                <ul id={`${id}-${m.month}`} className="m-0 mb-3 list-none rounded-[18px] bg-warm px-3.5 py-1">
+                  {m.weeks.map((w) => (
+                    <WeekRow key={w.from} w={w} />
+                  ))}
+                </ul>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
+  )
+}
+
+const monthName = (iso: IsoDate) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'long' })
+
+/** One week: the dates, whether there's enough, and (tapped) what comes in and goes out. */
+function WeekRow({ w }: { w: OutlookWeek }) {
+  const [open, setOpen] = useState(false)
   return (
     <li className="border-t border-line first:border-t-0">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-12 w-full items-center justify-between gap-3 py-2.5 text-left">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[52px] w-full items-center justify-between gap-3 py-2 text-left">
         <span className="min-w-0">
-          <span className="flex flex-wrap items-center gap-1.5 font-semibold">
-            {shortDate(w.start)} to {shortDate(w.end)} {w.tight && <Pill tone="over">Tight</Pill>}
-          </span>
-          <span className="block text-sm text-soft">
-            {w.moneyIn > 0 ? `In ${fmt(w.moneyIn)} · ` : ''}Out {fmt(out)}
-          </span>
-          {belowText && <span className="block text-sm text-rose">{belowText}</span>}
+          <span className="block font-semibold">{weekDates(w)}</span>
+          <span className="block text-sm text-soft">{w.lowest < 0 ? `About ${fmt(Math.ceil(-w.lowest))} short` : `At least ${fmt(Math.floor(w.lowest))} left`}</span>
         </span>
-        <span className={`flex-none text-right font-semibold tabular-nums ${w.endBalance < 0 ? 'text-rose' : ''}`}>{fmt(w.endBalance)}</span>
+        <LevelPill level={w.level} />
       </button>
       {open && (
-        <div className="mb-3 rounded-[18px] bg-warm px-3.5 py-2.5 text-sm">
-          {w.events.map((e, i) => (
+        <div className="border-t border-line py-2 text-[15px]">
+          {w.week.events.map((e, i) => (
             <div key={i} className="flex justify-between gap-3 py-1">
               <span>
-                {shortDate(e.date)} · {e.name}
+                {shortDate(e.date)}: {e.name}
                 {e.kind === 'support' ? ' (if it arrives)' : ''}
               </span>
-              <span className={`whitespace-nowrap tabular-nums ${e.amount > 0 ? 'text-sage' : ''}`}>
+              <span className={`whitespace-nowrap tabular-nums ${e.amount > 0 ? 'text-sage-dark' : ''}`}>
                 {e.amount > 0 ? '+' : '−'}
                 {fmt(Math.abs(e.amount))}
               </span>
             </div>
           ))}
-          <div className="flex justify-between gap-3 py-1 text-soft">
-            <span>Everyday spending at your pace</span>
-            <span className="tabular-nums">−{fmt(w.everyday)}</span>
-          </div>
-          <div className="flex justify-between gap-3 border-t border-line py-1 font-semibold">
-            <span>Lowest this week</span>
-            <span className="tabular-nums">{fmt(w.lowest)}</span>
+          <div className="flex justify-between gap-3 py-1">
+            <span>Groceries, transport and spending money</span>
+            <span className="tabular-nums">−{fmt(w.week.everyday)}</span>
           </div>
         </div>
       )}
@@ -241,186 +322,193 @@ function WeekRow({ w, below, open, onToggle }: { w: LookAheadWeek; below: IsoDat
 
 // ---------------------------------------------------------------- what if
 
-function WhatIfCard() {
+const ABOUT: Record<Choice, { title: string; eg: string }> = {
+  income: { title: 'The money coming in changes', eg: 'A new job, fewer hours, or benefits' },
+  support: { title: 'My support payments stop', eg: 'See how you’d manage without them' },
+  bill: { title: 'A bill goes up or down', eg: 'Like higher rent, or a cheaper home' },
+  new: { title: 'I have something new to pay every month', eg: 'Like childcare or a car payment' },
+  cost: { title: 'I have something big to pay once', eg: 'Like legal fees or a car repair' },
+  sum: { title: 'I get a sum of money once', eg: 'Like a settlement or a tax refund' },
+}
+
+/** One change at a time: pick it, type one amount, read one answer. */
+function WhatIf({ start }: { start: number }) {
   const { view } = useMoney()
-  const { h } = view!
+  const { h, today } = view!
   const bills = h.categories.filter((c) => c.bucket === 'fixed' && c.id)
   const hasSupport = h.income.some((i) => i.isSupport)
-  const [income, setIncome] = useState('')
-  const [supportStops, setSupportStops] = useState(false)
+  // "Thinking about keeping the home?" on A big sum opens here with the bill question ready.
+  const asked = Route.useSearch().try
+  const [choice, setChoice] = useState<Choice | null>(asked && (asked !== 'support' || hasSupport) ? asked : null)
   const [billId, setBillId] = useState('')
-  const [billAmount, setBillAmount] = useState('')
-  const [newCost, setNewCost] = useState('')
-  const [oneOff, setOneOff] = useState('')
-  // "Thinking about keeping the home?" on A big sum opens here with "A bill changes" chosen.
-  const [choice, setChoice] = useState<Choice | null>(Route.useSearch().try ?? null)
+  const [amount, setAmount] = useState('')
+  const bill = bills.find((b) => b.id === billId)
+  const ownNow = sumMoney(h.income.filter((i) => !i.isSupport).map((i) => i.amount))
 
-  const changes: WhatIfChanges = {
-    ownIncome: income.trim() ? parseAmount(income) : null,
-    supportStops,
-    billChange: billId && billAmount.trim() ? { categoryId: billId, amount: parseAmount(billAmount) } : null,
-    newMonthlyCost: newCost.trim() ? parseAmount(newCost) : null,
-    oneOff: oneOff.trim() ? parseAmount(oneOff) : null,
-  }
-  const any = changes.ownIncome != null || supportStops || !!changes.billChange || !!changes.newMonthlyCost || !!changes.oneOff
-  const r = whatIf(h, changes)
-  const short = shortfallWarning(r.after.plan)
-  const reset = () => {
-    setIncome('')
-    setSupportStops(false)
+  // The list and the question are different heights: bring the top of whichever is showing into view.
+  const section = useRef<HTMLElement>(null)
+  const shown = useRef<Choice | null>(null)
+  useEffect(() => {
+    if (shown.current === choice) return
+    shown.current = choice
+    section.current?.scrollIntoView({ block: 'start' })
+  }, [choice])
+
+  const pick = (c: Choice | null) => {
+    setChoice(c)
+    setAmount('')
     setBillId('')
-    setBillAmount('')
-    setNewCost('')
-    setOneOff('')
-    setChoice(null)
   }
-  const ownNow = h.income.filter((i) => !i.isSupport).reduce((t, i) => t + i.amount, 0)
-  const efText = (e: typeof r.before.emergency) => (e.reached ? 'Full' : e.monthsToTarget === null ? 'Not saving for it' : `Full in ${duration(e.monthsToTarget)}`)
+  const options = CHOICES.filter((c) => (c !== 'support' || hasSupport) && (c !== 'bill' || bills.length > 0))
+  const typed = /\d/.test(amount)
+  const n = parseAmount(amount)
+  // 0 is an answer for pay or a bill ("it stops"), but not for a cost or a sum.
+  const c: WhatIfChanges | null =
+    choice === 'support' ? { supportStops: true }
+    : !choice || !typed ? null
+    : choice === 'income' ? { ownIncome: n }
+    : choice === 'bill' ? (bill ? { billChange: { categoryId: bill.id, amount: n } } : null)
+    : n <= 0 ? null
+    : choice === 'new' ? { newMonthlyCost: n }
+    : { oneOff: choice === 'cost' ? -n : n }
 
-  const pick = (c: Choice) => {
-    setChoice((x) => (x === c ? null : c))
-  }
+  if (!choice)
+    return (
+      <section ref={section} id="what-if" data-testid="what-if" className="mt-3 grid scroll-mt-[calc(var(--top-band,0px)+60px)] gap-3.5">
+        <div className="px-1">
+          <h2 className="text-[25px]">What if something changes?</h2>
+          <Muted className="mt-1 text-[16px]">Tap one to see if you’d be OK. It’s only for trying things out: nothing in your plan changes.</Muted>
+        </div>
+        <div className="grid gap-2.5">
+          {options.map((k) => (
+            <button key={k} type="button" onClick={() => pick(k)} className="flex min-h-[64px] items-center gap-3 rounded-[22px] bg-card px-[18px] py-3 text-left shadow-card">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[17px] font-semibold">{ABOUT[k].title}</span>
+                <span className="block text-[15px] text-soft">{ABOUT[k].eg}</span>
+              </span>
+              <span className="text-soft" aria-hidden="true">
+                <Icon name="chevron" size={14} strokeWidth={2} />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    )
+
   return (
-    <section data-testid="what-if" className="grid gap-3.5">
-      <div>
-        <h2 className="text-[21px]">What if…</h2>
-        <Muted className="mt-1 text-[15px]">Try a change and see what it does. Nothing is saved.</Muted>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {CHOICES.map(([c, label]) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={choice === c}
-            onClick={() => pick(c)}
-            className={`min-h-[50px] rounded-[18px] px-2.5 text-[15px] font-semibold ${choice === c ? 'border-2 border-sage-bar bg-sage-bg text-sage-dark' : 'bg-card shadow-card'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {(choice || hasSupport) && (
-        <Card>
-          {choice === 'income' && (
-            <Field label="My income becomes (a month)" htmlFor="wi-income" hint={`Now ${fmt(ownNow)}. For example, a new job or fewer hours.`} info={HELP.incomeAmount}>
-              <input id="wi-income" className={inputCls} type="number" inputMode="decimal" step="any" placeholder={String(ownNow)} value={income} onChange={(e) => setIncome(e.target.value)} />
+    <section ref={section} id="what-if" data-testid="what-if" className="mt-3 grid scroll-mt-[calc(var(--top-band,0px)+60px)] gap-3.5">
+      <h2 className="px-1 text-[25px]">What if something changes?</h2>
+      <Card>
+        <h3 className="mb-3 text-[17px]">{ABOUT[choice].title}</h3>
+        {choice === 'income' && (
+          <Field label="How much would you get each month?" htmlFor="wi-amount" hint={`${ownNow > 0 ? `Now it’s ${fmt(ownNow)}. ` : ''}${hasSupport ? 'Don’t count support payments.' : ''}`}>
+            <MoneyInput id="wi-amount" value={amount} onChange={setAmount} />
+          </Field>
+        )}
+        {choice === 'bill' && (
+          <>
+            <Field label="Which bill?" htmlFor="wi-bill">
+              <select id="wi-bill" className={inputCls} value={billId} onChange={(e) => setBillId(e.target.value)}>
+                <option value="">Choose a bill</option>
+                {bills.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
             </Field>
-          )}
-          {choice === 'bill' && (
-            <Field label="A bill changes" htmlFor="wi-bill" hint="For example, keeping the house with a new mortgage, or moving somewhere cheaper.">
-              <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-2">
-                <select id="wi-bill" className={inputCls} value={billId} onChange={(e) => setBillId(e.target.value)} aria-label="Which bill">
-                  <option value="">Choose a bill</option>
-                  {bills.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({fmt(c.monthlyLimit)})
-                    </option>
-                  ))}
-                </select>
-                <input className={inputCls} type="number" inputMode="decimal" step="any" placeholder={billId ? 'Amount' : 'Choose a bill first'} aria-label="New amount for the bill" value={billAmount} onChange={(e) => setBillAmount(e.target.value)} disabled={!billId} />
-              </div>
-            </Field>
-          )}
-          {choice === 'new' && (
-            <Field label="A new monthly cost" htmlFor="wi-new" hint="For example, childcare, a car payment or a lawyer’s payment plan.">
-              <input id="wi-new" className={inputCls} type="number" inputMode="decimal" step="any" placeholder="0" value={newCost} onChange={(e) => setNewCost(e.target.value)} />
-            </Field>
-          )}
-          {choice === 'oneoff' && (
-            <Field label="Money in or out just once" htmlFor="wi-oneoff" hint="Money that comes in once, like a settlement. For money going out, like legal fees, put a minus sign first: -2000. It goes to your savings." info="Money that comes in or goes out just once, not every month. It changes your savings and what’s yours, not your monthly budget.">
-              <input id="wi-oneoff" className={inputCls} type="number" inputMode="decimal" step="any" placeholder="0" value={oneOff} onChange={(e) => setOneOff(e.target.value)} />
-            </Field>
-          )}
-          {hasSupport && (
-            <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] font-semibold">
-              <input type="checkbox" className="size-[20px] accent-sage" checked={supportStops} onChange={(e) => setSupportStops(e.target.checked)} />
-              Support payments stop
-            </label>
-          )}
-        </Card>
-      )}
-
-      <Card className="pt-3.5 pb-2">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 text-[15px] [&>*]:border-t [&>*]:border-line [&>*]:py-2.5 [&>*:nth-child(-n+3)]:border-t-0" data-testid="what-if-results">
-          <span className="text-[13px] font-bold tracking-[0.03em] text-soft uppercase">Each month</span>
-          <span className="text-right text-[13px] font-bold tracking-[0.03em] text-soft uppercase">Now</span>
-          <span className="text-right text-[13px] font-bold tracking-[0.03em] text-soft uppercase">What if</span>
-          <Cmp label="Money in" a={r.before.plan.income} b={r.after.plan.income} />
-          <Cmp label="Bills, groceries and transport" a={r.before.plan.essentials} b={r.after.plan.essentials} />
-          <Cmp label="Saving" a={r.before.plan.savings} b={r.after.plan.savings} />
-          <Cmp label="Spending money" a={r.before.plan.flexibleAllowance} b={r.after.plan.flexibleAllowance} strong />
-          <Cmp label="A week, about" a={r.before.weekly} b={r.after.weekly} />
-          <Cmp label="What’s yours, after what you owe" a={r.before.net} b={r.after.net} />
-          <Text label="Safety cushion" a={efText(r.before.emergency)} b={efText(r.after.emergency)} />
-        </div>
+            {bill && (
+              <Field label="How much would it be each month?" htmlFor="wi-amount" hint={`Now it’s ${fmt(bill.monthlyLimit)} a month.`}>
+                <MoneyInput id="wi-amount" value={amount} onChange={setAmount} />
+              </Field>
+            )}
+          </>
+        )}
+        {choice === 'new' && (
+          <Field label="How much would it be each month?" htmlFor="wi-amount">
+            <MoneyInput id="wi-amount" value={amount} onChange={setAmount} />
+          </Field>
+        )}
+        {choice === 'cost' && (
+          <Field label="How much do you need to pay?" htmlFor="wi-amount">
+            <MoneyInput id="wi-amount" value={amount} onChange={setAmount} />
+          </Field>
+        )}
+        {choice === 'sum' && (
+          <Field label="How much would you get?" htmlFor="wi-amount">
+            <MoneyInput id="wi-amount" value={amount} onChange={setAmount} />
+          </Field>
+        )}
+        <div aria-live="polite">{c && <Result c={c} choice={choice} start={start} today={today} billName={bill?.name} onMonthly={() => pick('new')} />}</div>
       </Card>
-
-      {any && short && (
-        <Alert tone="over">
-          <p>{planShortfallMessage(short, fmt)}</p>
-        </Alert>
-      )}
-      {any && (
-        <div className="grid grid-cols-2 gap-2">
-          <Link
-            to="/ask"
-            state={{ ask: `I’m thinking through a change: ${describe(changes, bills.find((b) => b.id === billId)?.name)}. My spending money would go from ${fmt(r.before.plan.flexibleAllowance)} to ${fmt(r.after.plan.flexibleAllowance)} a month. Can you help me think it through?` }}
-            className={btn('ghost', 'sm')}
-          >
-            Talk it through with Monelle
-          </Link>
-          <button type="button" className={btn('plain', 'sm')} onClick={reset}>
-            Start over
-          </button>
-        </div>
-      )}
-      <p className="text-center text-[13px] text-soft">A guess based on your plan, not a promise. Child support only counts once it arrives.</p>
+      <button type="button" className={btn('plain', 'md')} onClick={() => pick(null)}>
+        Try something else
+      </button>
     </section>
   )
 }
 
-type Choice = 'income' | 'bill' | 'new' | 'oneoff'
-const CHOICES: [Choice, string][] = [
-  ['income', 'My income changes'],
-  ['bill', 'A bill changes'],
-  ['new', 'A new monthly cost'],
-  ['oneoff', 'A one-off cost'],
-]
+function Result({ c, choice, start, today, billName, onMonthly }: { c: WhatIfChanges; choice: Choice; start: number; today: IsoDate; billName?: string; onMonthly: () => void }) {
+  const { view } = useMoney()
+  const { h } = view!
+  const then = applyWhatIf(h, c)
+  const a = whatIfAnswer(h, c, outlook(lookAhead(then, today, start), then))
+  const r = whatIf(h, c)
+  const pair = a.weekly ? { label: 'Spending money each week', ...a.weekly } : a.savings ? { label: 'Your savings', ...a.savings } : null
+  const whole = (n: number) => fmt(Math.round(n))
+  return (
+    <div data-testid="what-if-answer">
+      <Panel tone={a.tone === 'good' ? 'sage' : 'peach'}>
+        <p className="soft text-[23px] leading-[1.2]">{a.title}</p>
+        <p className="mt-1.5 text-base">{a.body}</p>
+      </Panel>
+      {pair && (
+        <div className="mt-3.5">
+          <p className="text-[15px] text-soft">{pair.label}</p>
+          <div className="mt-1.5 grid grid-cols-2 gap-2.5">
+            {(
+              [
+                ['Now', pair.now],
+                ['If this happens', pair.then],
+              ] as const
+            ).map(([label, n]) => (
+              <div key={label} className="rounded-[18px] bg-warm px-3.5 py-3">
+                <span className="block text-sm text-soft">{label}</span>
+                <span className="soft block text-[27px] leading-tight">{whole(n)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="mt-3.5 flex flex-wrap gap-2">
+        {choice === 'cost' && a.tone === 'hard' && (
+          <button type="button" className={btn('ghost', 'sm')} onClick={onMonthly}>
+            Try paying monthly
+          </button>
+        )}
+        {choice === 'sum' && (
+          <Link to="/big-sum" className={btn('ghost', 'sm')}>
+            Plan for a big sum
+          </Link>
+        )}
+        <Link
+          to="/ask"
+          state={{ ask: `I’m thinking through a change: ${describe(c, billName)}. My spending money would go from ${fmt(r.before.plan.flexibleAllowance)} to ${fmt(r.after.plan.flexibleAllowance)} a month. Can you help me think it through?` }}
+          className={btn('ghost', 'sm')}
+        >
+          Talk it through with Monelle
+        </Link>
+      </div>
+      <p className="mt-3 text-[13px] text-soft">A guess based on your plan, not a promise.</p>
+    </div>
+  )
+}
 
 function describe(c: WhatIfChanges, billName?: string): string {
-  const parts: string[] = []
-  if (c.ownIncome != null) parts.push(`my income becomes ${fmt(c.ownIncome)} a month`)
-  if (c.supportStops) parts.push('support payments stop')
-  if (c.billChange) parts.push(`${billName ?? 'a bill'} becomes ${fmt(c.billChange.amount)}`)
-  if (c.newMonthlyCost) parts.push(`a new cost of ${fmt(c.newMonthlyCost)} a month`)
-  if (c.oneOff) parts.push(`a one-off ${c.oneOff > 0 ? 'amount in' : 'cost'} of ${fmt(Math.abs(c.oneOff))}`)
-  return parts.join(', ')
-}
-
-function Cmp({ label, a, b, strong }: { label: string; a: number; b: number; strong?: boolean }) {
-  const changed = Math.round(a * 100) !== Math.round(b * 100)
-  return (
-    <Line label={label} strong={strong}>
-      <span className={`text-right tabular-nums ${changed ? 'text-soft line-through' : ''}`}>{fmt(a)}</span>
-      <span className={`text-right tabular-nums ${changed ? (b < a ? 'font-semibold text-rose' : 'font-semibold text-sage-dark') : ''} ${strong ? 'font-semibold' : ''}`}>{fmt(b)}</span>
-    </Line>
-  )
-}
-
-function Text({ label, a, b }: { label: string; a: string; b: string }) {
-  return (
-    <Line label={label}>
-      <span className="text-right">{a}</span>
-      <span className="text-right">{b}</span>
-    </Line>
-  )
-}
-
-function Line({ label, strong, children }: { label: string; strong?: boolean; children: ReactNode }) {
-  return (
-    <>
-      <span className={strong ? 'font-semibold' : ''}>{label}</span>
-      {children}
-    </>
-  )
+  if (c.ownIncome != null) return `the money coming in becomes ${fmt(c.ownIncome)} a month`
+  if (c.supportStops) return 'support payments stop'
+  if (c.billChange) return `${billName ?? 'a bill'} becomes ${fmt(c.billChange.amount)} a month`
+  if (c.newMonthlyCost) return `a new cost of ${fmt(c.newMonthlyCost)} a month`
+  const n = c.oneOff ?? 0
+  return `${n > 0 ? 'I get' : 'I need to pay'} ${fmt(Math.abs(n))}, once`
 }

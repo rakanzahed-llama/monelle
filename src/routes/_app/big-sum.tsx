@@ -303,7 +303,7 @@ function PlanPage({ data, row, today }: { data: HouseholdData; row: Row<'big_sum
         </section>
 
         {sum.kind !== 'retirement_split' && (
-          <Link to="/plan" search={{ try: 'bill' }} className="flex min-h-14 items-center gap-3.5 rounded-[22px] bg-card px-4 py-3.5 text-ink no-underline shadow-card">
+          <Link to="/plan" search={{ try: 'bill' }} hash="what-if" className="flex min-h-14 items-center gap-3.5 rounded-[22px] bg-card px-4 py-3.5 text-ink no-underline shadow-card">
             <span className="grid size-11 flex-none place-items-center rounded-full bg-warm text-soft" aria-hidden="true">
               <Icon name="home" size={20} />
             </span>

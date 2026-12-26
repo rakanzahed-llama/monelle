@@ -34,6 +34,7 @@ import {
   type WhatIfChanges,
   type Household,
   noIncomeCover,
+  outlook,
   debtsWithoutPayment,
   monthlyFromBill,
   nextBillDate,
@@ -838,6 +839,8 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           })(),
           ...(daysToCheck(d).length ? { days_not_checked: daysToCheck(d).map((x) => x.name), days_note: 'These days are guesses, so the weeks may be wrong until she checks them.' } : {}),
           lowest_point: la.lowest,
+          // The same weeks the screen calls "Not enough" and "A bit tight".
+          tight_weeks: outlook(la, h).tight.map((w) => ({ from: w.from, to: w.to, how: w.level === 'short' ? 'not enough' : 'a bit tight', lowest: w.lowest, lowest_on: w.lowestOn })),
           weeks: la.weeks.map((w) => ({ from: w.start, to: w.end, money_in: w.moneyIn, bills: w.bills, everyday_spending: w.everyday, saving: w.saving, balance_at_end: w.endBalance, tight: w.tight })),
         },
       }

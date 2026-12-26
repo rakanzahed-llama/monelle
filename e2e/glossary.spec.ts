@@ -26,4 +26,11 @@ test('money words: find a word, read it in plain language, and follow it to a le
   // A word can be linked to directly.
   await page.goto('/learn/glossary#liability')
   await expect(page.locator('#liability')).toBeInViewport()
+  // However far down she reads, Back and search stay in reach, and the word isn't hidden under them.
+  await expect(page.getByRole('link', { name: 'All lessons' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByLabel('Search money words')).toBeInViewport({ ratio: 1 })
+  const header = (await page.getByTestId('glossary-header').boundingBox())!
+  expect((await page.locator('#liability').boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
+  await page.getByRole('link', { name: 'All lessons' }).click()
+  await expect(page).toHaveURL(/\/learn$/)
 })

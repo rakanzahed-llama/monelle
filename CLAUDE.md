@@ -39,6 +39,8 @@ All numbers come from one pure TypeScript module (`src/lib/finance.ts`). The UI,
 18. Debt payments. A monthly payment she left empty is unknown (`debts.payment_checked = false`), not $0: say "not checked", and that spending money may look higher than it is (`debtsWithoutPayment`, `CheckDebts.tsx`). 0 is a real answer.
 19. Old balances. `updated_at` on accounts and debts is when she last typed or confirmed the amount. Rows say "Checked 3 months ago" after a month, and `CheckBalances.tsx` asks about checking, savings and debts after 5 weeks and anything else after 6 months (`src/lib/balances.ts`). Automatic changes (goals, big sum) don't refresh it.
 
+20. Plan ahead answers one question first: which weeks look tight (`outlook`). A week is "Not enough" when the money in her everyday account goes below 0, "A bit tight" when less than a usual week of everyday spending (variable plus spending money, x 12 / 52) is left, otherwise "Enough". Without an everyday account she's asked for the amount first; with no income the page shows `noIncomeCover` instead. "What if something changes?" takes one change at a time, asks one question and gives one plain answer (`src/lib/what-if-answer.ts`). Never ask her to type a minus sign: phone number pads don't have one. Tests: `src/lib/plan-ahead.test.ts`, `e2e/plus.spec.ts`.
+
 Rules 12-15 are `supportSummary`, `matchSupportDeposits`, `childCostLedger` and `arrangementChecks`, tested in `src/lib/separation.test.ts`. Rules 16-19 are tested in `src/lib/unknowns.test.ts` and `e2e/unknowns.spec.ts`.
 
 Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income 3,000; fixed 1,400; variable 650; essentials 2,050; savings 250; flexible allowance 700; weekly 161.54; individual assets 10,700; debts 3,500; net position 7,200; joint assets 4,000 and joint debts 1,200 (excluded); emergency target 6,150.
@@ -90,6 +92,7 @@ Acceptance numbers (the "Sarah" demo household, must pass in unit tests): income
 - Trusted helpers (`0009_plus.sql`, free since `0010_free_helpers.sql`): read-only, by section, via `helper_can_read(owner, section)` select policies; helpers need aal2. Because of these policies, any query for her own data must filter `.eq('user_id', her id)`, never rely on RLS alone. A new user table that should be shareable needs its own "helper reads" policy.
 - Documents live in the private `documents` storage bucket under `<user id>/`. "Delete my data" deletes her files before deleting the user (storage isn't cascaded).
 - Push reminders: at most one a day, wording only from `notifications.ts`, chosen by `pickReminder` in `src/lib/reminders.ts`, sent by the `/api/cron/reminders` job (Vercel Cron, `CRON_SECRET`), only from the live site (`isHosted()`): tests and local runs share the real database and must never reach real people. Apple refuses some `topic` lengths (`push.test.ts`). Deploy steps: `docs/DEPLOY.md`.
+- A bar that stays at the top while she scrolls uses `top-[var(--top-band,0px)]`, never `top-0`: in the home-screen app the strip under the clock covers the top of the page.
 - Every screen with advice carries "General information, not financial or legal advice" where relevant.
 
 ## Voice and design

@@ -1278,6 +1278,51 @@ export function lookAhead(h: Pick<Household, 'income' | 'categories' | 'goals' |
   return { startBalance: fromCents(toCents(startBalance)), weeks, firstShortDate: firstShort, lowest: fromCents(lowestAll), lowestDate, days: dayList }
 }
 
+/** ok: enough. careful: above 0, but less than a usual week of everyday spending left. short: below 0. */
+export type WeekLevel = 'ok' | 'careful' | 'short'
+
+export interface OutlookWeek {
+  /** The first day shown: Monday, or today in the first week. */
+  from: IsoDate
+  to: IsoDate
+  level: WeekLevel
+  /** The least she has at the end of any day this week, and that day. */
+  lowest: number
+  lowestOn: IsoDate
+  week: LookAheadWeek
+}
+
+export interface Outlook {
+  level: WeekLevel
+  weeks: OutlookWeek[]
+  /** The weeks that aren't ok, in order. */
+  tight: OutlookWeek[]
+  /** The weeks grouped by the month they start in. */
+  months: { month: IsoDate; level: WeekLevel; weeks: OutlookWeek[] }[]
+  /** First day below 0, if there is one. */
+  shortOn: IsoDate | null
+  /** The last day it looks at. */
+  until: IsoDate
+}
+
+const worst = (levels: WeekLevel[]): WeekLevel => (levels.includes('short') ? 'short' : levels.includes('careful') ? 'careful' : 'ok')
+
+/** Which weeks and months look tight: the one question Plan ahead answers. */
+export function outlook(la: LookAhead, h: Pick<Household, 'income' | 'categories' | 'goals' | 'transactions'>): Outlook {
+  const p = plan(h)
+  const usualWeek = weeklyBudget(sumMoney([p.variable, Math.max(0, p.flexibleAllowance)]))
+  const weeks = la.weeks.map((week): OutlookWeek => {
+    const days = la.days.filter((d) => d.date >= week.start && d.date <= week.end)
+    const low = days.reduce((x, d) => (d.balance < x.balance ? d : x))
+    return { from: days[0]!.date, to: days.at(-1)!.date, level: low.balance < 0 ? 'short' : low.balance < usualWeek ? 'careful' : 'ok', lowest: low.balance, lowestOn: low.date, week }
+  })
+  const months = [...new Set(weeks.map((w) => monthStart(w.from)))].map((month) => {
+    const own = weeks.filter((w) => monthStart(w.from) === month)
+    return { month, level: worst(own.map((w) => w.level)), weeks: own }
+  })
+  return { level: worst(weeks.map((w) => w.level)), weeks, tight: weeks.filter((w) => w.level !== 'ok'), months, shortOn: la.firstShortDate, until: la.days.at(-1)!.date }
+}
+
 export interface TightReason {
   /** How far below 0 it gets. */
   shortBy: number
@@ -1387,9 +1432,15 @@ export function applyWhatIf(h: Household, c: WhatIfChanges): Household {
   let income = [...h.income]
   if (c.supportStops) income = income.filter((i) => !i.isSupport)
   if (c.ownIncome != null) {
-    const payDay = income.find((i) => !i.isSupport)?.payDay ?? 1
+    const own = income.filter((i) => !i.isSupport)
+    const first = own[0]
+    const total = sumMoney(own.map((i) => i.amount))
     income = income.filter((i) => i.isSupport)
-    if (c.ownIncome > 0) income.push({ id: 'whatif-income', name: 'Income (what if)', amount: roundMoney(c.ownIncome), owner: 'mine', payDay })
+    if (c.ownIncome > 0) {
+      // One source: it keeps arriving as it does now (weekly pay stays weekly), with the new amount.
+      const pay = own.length === 1 && total > 0 && first!.payAmount ? { payEvery: first!.payEvery, nextPayOn: first!.nextPayOn, payAmount: roundMoney((first!.payAmount * c.ownIncome) / total) } : {}
+      income.push({ id: 'whatif-income', name: 'Income (what if)', amount: roundMoney(c.ownIncome), owner: 'mine', payDay: first?.payDay ?? 1, ...pay })
+    }
   }
   let categories = h.categories.map((cat) => (c.billChange && cat.id === c.billChange.categoryId ? { ...cat, monthlyLimit: Math.max(0, roundMoney(c.billChange.amount)), everyMonths: 1 } : cat))
   if (c.newMonthlyCost && c.newMonthlyCost > 0) categories = [...categories, { id: 'whatif-cost', name: 'New cost (what if)', bucket: 'fixed', monthlyLimit: roundMoney(c.newMonthlyCost), dueDay: 1, owner: 'mine' }]
