@@ -206,22 +206,43 @@ function TightExplained({ r, allowance, today }: { r: TightReason; allowance: nu
 /** What the weeks start from. One quiet line; the box only opens when she wants to change it, or we don't know it. */
 function StartingAmount({ text, onChange, known, askFirst }: { text: string; onChange: (v: string) => void; known: boolean; askFirst: boolean }) {
   const [open, setOpen] = useState(askFirst)
+  // After Done, keyboard and screen-reader users land on "Change it", not at the top of the page.
+  // Only when the box closes: a later refresh of the page must never move her cursor.
+  const change = useRef<HTMLButtonElement>(null)
+  const wasOpen = useRef(open)
+  useEffect(() => {
+    if (wasOpen.current && !open) change.current?.focus({ preventScroll: true })
+    wasOpen.current = open
+  }, [open])
   if (!open)
     return (
       <div className="flex items-center justify-between gap-3 px-1">
         <p className="text-[15px] text-soft">
           This counts from the <b className="font-semibold text-ink">{fmt(parseAmount(text))}</b> in your everyday account.
         </p>
-        <button type="button" className={`${linkBtn} flex-none`} onClick={() => setOpen(true)}>
+        <button type="button" ref={change} className={`${linkBtn} flex-none`} onClick={() => setOpen(true)}>
           Change it
         </button>
       </div>
     )
   return (
     <Card data-testid="starting-amount">
-      <Field label="How much is in your everyday account today?" htmlFor="la-start" hint={known ? 'Only for this page. To save it, change the account on What’s mine.' : 'Look in your bank app and type the amount. Then you’ll see each week.'}>
-        <MoneyInput id="la-start" value={text} onChange={onChange} />
-      </Field>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!known) return
+          setOpen(false)
+        }}
+      >
+        <Field label="How much is in your everyday account today?" htmlFor="la-start" hint={known ? 'Only for this page. To save it, change the account on What’s mine.' : 'Look in your bank app and type the amount. Then you’ll see each week.'}>
+          <MoneyInput id="la-start" value={text} onChange={onChange} />
+        </Field>
+        {known && (
+          <button type="submit" className={btn('solid', 'md')}>
+            Done
+          </button>
+        )}
+      </form>
     </Card>
   )
 }

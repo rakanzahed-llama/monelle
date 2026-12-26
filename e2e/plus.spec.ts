@@ -92,6 +92,11 @@ test.describe('plan ahead (example household)', () => {
     // With nothing to start from: which week, by how much, what helps, and why.
     await page.getByRole('button', { name: 'Change it' }).click()
     await page.getByLabel('How much is in your everyday account today?').fill('0')
+    // Done puts the box away and keeps the amount.
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByLabel('How much is in your everyday account today?')).toBeHidden()
+    await expect(page.getByText('This counts from the $0 in your everyday account.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Change it' })).toBeFocused()
     await expect(answer.getByRole('heading', { level: 2 })).toHaveText(/^\d+ tight weeks? coming up\.$/)
     const why = answer.getByTestId('tight-explained')
     await expect(why).toContainText('What can help')
