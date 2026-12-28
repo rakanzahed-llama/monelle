@@ -247,7 +247,7 @@ function Budget() {
 
   return (
     <>
-      <Head title="My month" sub={`${monthName(today)} · ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go`} />
+      <Head title="My month" sub={`${monthName(today)} · ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go`} back={{ to: '/home' }} />
       <Stack className="max-w-[640px]">
         <Card className="rounded-[28px] px-[22px]" data-testid="month-hero">
           {month === 'over' ? (

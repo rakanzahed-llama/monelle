@@ -68,7 +68,7 @@ export function aboutHer(d: HouseholdData, today?: IsoDate): string[] {
   if (today && oldBalances(d, today, 'spendable').length) notes.push('Some of her account balances haven’t been checked for over a month (last_checked in list_accounts_and_debts). If you use one, say when it was last checked, and that she can update it: open More, then What’s mine, then tap Check the amount.')
   if (!her.kids)
     notes.push(
-      'She has no children. Don’t bring up children, child support or children’s costs unless she does.' +
+      'She has no children to look after or pay for: she has none, or they are grown up. Don’t say she has no children. Don’t bring up children, child support or children’s costs unless she does.' +
         (her.support ? ' Her support is spousal support, and the screen is called Support payments (under More).' : '') +
         (showsAgreements(d) ? ' The screen for who pays what is called Agreements with your former partner (under More).' : ''),
     )

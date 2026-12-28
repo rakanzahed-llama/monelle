@@ -180,8 +180,18 @@ function Money() {
       label={`Edit ${d.name}`}
       title={d.name}
       sub={[d.lender, d.interest_rate ? `${d.interest_rate}% interest` : null, d.payment_checked ? `Pay at least ${fmt(d.minimum_payment)} a month` : 'Monthly payment not checked', d.note, checkedWords(d.updated_at, today)].filter(Boolean).join(' · ')}
-      right={`−${fmt(d.balance)}`}
+      right={fmt(d.balance)}
     />
+  )
+  /** Owned and owed, each under its own heading, so nobody has to read a minus sign (joint and former partner). */
+  const split = (accounts: Account[], debts: Debt[], labels: [string, string], empty: string) => (
+    <>
+      {accounts.length > 0 && <GroupLabel className="mt-0 pt-3">{labels[0]}</GroupLabel>}
+      {accounts.length > 0 && <div className="[&>*+*]:border-t [&>*+*]:border-line">{accounts.map(accountRow)}</div>}
+      {debts.length > 0 && <GroupLabel className="mt-0 pt-3">{labels[1]}</GroupLabel>}
+      {debts.length > 0 && <div className="[&>*+*]:border-t [&>*+*]:border-line">{debts.map(debtRow)}</div>}
+      {accounts.length + debts.length === 0 && <p className="py-3 text-[15px] text-soft">{empty}</p>}
+    </>
   )
   const addBtns = (owner: Owner, labels: [string, string]) => (
     <div className="grid grid-cols-2 gap-2">
@@ -194,7 +204,8 @@ function Money() {
     </div>
   )
 
-  const yours = [...mine(data.accounts, 'mine').map(accountRow), ...mine(data.debts, 'mine').map(debtRow)]
+  const myAccounts = mine(data.accounts, 'mine')
+  const myDebts = mine(data.debts, 'mine')
   const jointAccounts = mine(data.accounts, 'joint')
   const jointDebts = mine(data.debts, 'joint')
   const exAccounts = mine(data.accounts, 'former_partner')
@@ -211,22 +222,39 @@ function Money() {
           <p className="soft text-[48px] leading-[1.1]" data-testid="net-position">
             {fmt(pos.net)}
           </p>
-          <p className="mt-1 flex flex-wrap gap-x-4 text-[15px] text-soft">
-            <span>
-              You own <b className="font-semibold text-ink">{fmt(pos.assets)}</b>
-            </span>
-            <span>
-              You owe <b className="font-semibold text-ink">{fmt(pos.debts)}</b>
-            </span>
+          <p className="mt-1 text-[15px] text-soft">
+            The {fmt(pos.assets)} you own, take away the {fmt(pos.debts)} you owe.
           </p>
         </Card>
 
         <CheckDebts data={data} />
         <CheckBalances data={data} today={today} />
 
-        <GroupLabel>Yours</GroupLabel>
-        <ListCard>{yours.length ? yours : <p className="py-3.5 text-[15px] text-soft">Nothing added yet. Add your bank account first.</p>}</ListCard>
-        {addBtns('mine', ['Add an account', 'Add a debt'])}
+        <section data-testid="owned" className="overflow-hidden rounded-[26px] bg-card shadow-card">
+          <SumHead title="What you own" sub="Money and savings in your name" total={fmt(pos.assets)} tone="bg-sage-bg text-sage-dark" />
+          <div className="px-5 py-1 [&>*+*]:border-t [&>*+*]:border-line">
+            {myAccounts.map(accountRow)}
+            {myAccounts.length === 0 && <p className="py-3.5 text-[15px] text-soft">Nothing added yet. Add your bank account first.</p>}
+          </div>
+          <div className="px-5 pb-4">
+            <button type="button" className={btn('ghost', 'sm')} onClick={() => editAccount(null, 'mine')}>
+              Add an account
+            </button>
+          </div>
+        </section>
+
+        <section data-testid="owed" className="overflow-hidden rounded-[26px] bg-card shadow-card">
+          <SumHead title="What you owe" sub="Cards and loans to pay back" total={fmt(pos.debts)} tone="bg-peach text-amber" />
+          <div className="px-5 py-1 [&>*+*]:border-t [&>*+*]:border-line">
+            {myDebts.map(debtRow)}
+            {myDebts.length === 0 && <p className="py-3.5 text-[15px] text-soft">{data.profile.no_debts ? 'Nothing owed.' : 'Nothing added yet.'}</p>}
+          </div>
+          <div className="px-5 pb-4">
+            <button type="button" className={btn('ghost', 'sm')} onClick={() => editDebt(null, 'mine')}>
+              Add a debt
+            </button>
+          </div>
+        </section>
         {data.debts.length === 0 && (
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[22px] bg-card px-[18px] py-3.5 shadow-card">
             <span className="min-w-0 flex-1">
@@ -294,13 +322,9 @@ function Money() {
                   ? 'Who keeps joint things is set out in your divorce papers, not here.'
                   : 'How joint things are divided is settled in your separation agreement, not here.'}
           </p>
-          <div className="mt-2 rounded-[18px] bg-card px-4 py-0.5 [&>*+*]:border-t [&>*+*]:border-line">
-            {jointAccounts.map(accountRow)}
-            {jointDebts.map(debtRow)}
-            {jointAccounts.length + jointDebts.length === 0 && <p className="py-3 text-[15px] text-soft">Nothing joint added.</p>}
-          </div>
+          <div className="mt-2 rounded-[18px] bg-card px-4 py-0.5">{split(jointAccounts, jointDebts, ['Owned together', 'Owed together'], 'Nothing joint added.')}</div>
           <p className="mt-2 text-[15px]">
-            Joint: you have {fmt(pos.jointAssets)} · you owe {fmt(pos.jointDebts)}
+            Owned together: {fmt(pos.jointAssets)} · Owed together: {fmt(pos.jointDebts)}
           </p>
           <div className="mt-2.5">{addBtns('joint', ['Add joint account', 'Add joint debt'])}</div>
         </div>
@@ -318,11 +342,7 @@ function Money() {
                 </svg>
               </span>
             </summary>
-            <div className="border-t border-line [&>*+*]:border-t [&>*+*]:border-line">
-              {exAccounts.map(accountRow)}
-              {exDebts.map(debtRow)}
-              {exAccounts.length + exDebts.length === 0 && <p className="py-3 text-[15px] text-soft">Nothing added.</p>}
-            </div>
+            <div className="border-t border-line">{split(exAccounts, exDebts, ['What they own', 'What they owe'], 'Nothing added.')}</div>
             <div className="pb-3.5">{addBtns('former_partner', ['Add their account', 'Add their debt'])}</div>
           </details>
         )}
@@ -334,5 +354,18 @@ function Money() {
       </Stack>
       <Disclaimer />
     </>
+  )
+}
+
+/** The coloured top of "What you own" and "What you owe": the name, a plain line, and the total. */
+function SumHead({ title, sub, total, tone }: { title: string; sub: string; total: string; tone: string }) {
+  return (
+    <div className={`flex items-center justify-between gap-3 px-5 py-3.5 ${tone}`}>
+      <div className="min-w-0">
+        <h2 className="text-[22px]">{title}</h2>
+        <p className="text-[15px]">{sub}</p>
+      </div>
+      <p className="soft flex-none text-[26px] leading-none">{total}</p>
+    </div>
   )
 }

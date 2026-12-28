@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { Icon } from '~/components/Icon'
+import { BackButton } from '~/components/BackButton'
 import { renderMarkdown } from '~/components/Markdown'
 import { Card, Disclaimer, btn } from '~/components/ui'
 import { useHousehold } from '~/lib/household'
@@ -36,9 +36,7 @@ function LessonPage() {
   return (
     <article className="max-w-[68ch]">
       <div className="pr-[76px] md:pr-0">
-        <Link to="/learn" aria-label="All lessons" className="grid size-11 place-items-center rounded-full bg-card text-ink shadow-card">
-          <Icon name="back" size={20} strokeWidth={2} />
-        </Link>
+        <BackButton to="/learn" />
       </div>
       <p className="mt-5 text-sm text-soft">
         {group} · {readingMinutes(lesson.article)} min read

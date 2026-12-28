@@ -1,3 +1,4 @@
+import { BackButton } from '~/components/BackButton'
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { supportLabel } from '~/lib/kids'
 import { Link, createFileRoute, useLocation, useRouter } from '@tanstack/react-router'
@@ -264,7 +265,8 @@ function AskMona() {
       {/* Stays at the top while the conversation scrolls underneath. */}
       <div data-testid="mona-header" className="sticky top-[var(--top-band,0px)] z-10 -mt-6 mb-4 border-b border-line bg-bg pt-6 pb-3 md:-mt-16 md:pt-10">
         <div className="flex items-center gap-3 pr-[76px] md:pr-0">
-          <span aria-hidden="true" className="soft grid size-11 flex-none place-items-center rounded-full bg-peach-2 text-xl text-amber">
+          <BackButton to="/home" />
+          <span aria-hidden="true" className="soft hidden size-11 flex-none place-items-center rounded-full bg-peach-2 text-xl text-amber md:grid">
             {discreet ? 'A' : 'M'}
           </span>
           <div className="min-w-0">

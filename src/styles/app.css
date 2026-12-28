@@ -139,6 +139,29 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 
   [data-quick-exit] { top: calc(var(--top-band) + 6px) !important; }
 }
 
+/* Monelle in iPhone Safari (iOS 26 and later): the page scrolls behind the clock, so words show
+   through it. When a solid bar is fixed to the top edge, Safari fills the space behind the clock
+   with its colour instead. Safari only counts a real element (not ::before), fixed, opaque, almost
+   full width and more than 10px tall, so keep all of those. Only on iPhone and iPad, never in the
+   home-screen app, which has its own band above. Below pop-ups (z-40 and up), above the page. */
+[data-top-strip] { display: none; }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: browser) {
+    :root:has([data-top-strip]) { --top-band: 12px; }
+    [data-top-strip] {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 12px;
+      background-color: var(--bg);
+      z-index: 30;
+      pointer-events: none;
+    }
+  }
+}
+
 /* App lock: hide everything but quick exit and the unlock screen until she unlocks. */
 html[data-locked] body > :not([data-quick-exit]):not(#app-lock):not(script) { visibility: hidden !important; }
 

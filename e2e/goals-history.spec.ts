@@ -147,7 +147,7 @@ test.describe('emergency fund target and Ask Monelle history', () => {
     await page.getByRole('button', { name: 'Try it: add $10 more a month' }).click()
     await expect(page.getByRole('status')).toContainText('Summer camp: $10 more a month')
 
-    await page.getByRole('link', { name: 'Back to goals' }).click()
+    await page.getByRole('link', { name: 'Back' }).click()
     await expect(page.getByText('For you and the kids')).toBeVisible()
     await expect(page.getByText('$150 of $600')).toBeVisible()
 

@@ -17,7 +17,7 @@ function More() {
   const { label, leave } = useLeave()
   return (
     <>
-      <Head title="More" />
+      <Head title="More" back={{ to: '/home' }} />
       <div className="grid gap-2" data-testid="more">
         {moreGroups(household.data).map((g) => (
           <section key={g.title} aria-label={g.title} className="grid gap-2">

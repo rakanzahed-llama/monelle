@@ -106,8 +106,8 @@ function Profile() {
           type: 'select',
           value: kids ? 'yes' : 'no',
           options: [
-            ['yes', 'Yes'],
-            ['no', 'No'],
+            ['yes', 'Yes, and I look after or pay for them'],
+            ['no', 'No, or they’re grown up'],
           ],
           info: 'If you choose No, Monelle leaves out children’s costs and calls support “Support payments”. Nothing you entered is deleted.',
         },
@@ -181,7 +181,7 @@ function Profile() {
             <div className="min-w-0 flex-1">
               <h2 className="text-[20px]">{p.first_name || 'You'}</h2>
               <p className="text-sm text-soft">
-                {p.situation ? SITUATION_LABEL[p.situation as keyof typeof SITUATION_LABEL] : 'Situation not set'} · {kids ? 'Has children' : 'No children'}
+                {p.situation ? SITUATION_LABEL[p.situation as keyof typeof SITUATION_LABEL] : 'Situation not set'} · {kids ? 'Has children' : 'No children to look after'}
               </p>
             </div>
             <button type="button" className={btn('ghost', 'sm')} onClick={editDetails}>

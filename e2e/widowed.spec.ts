@@ -52,7 +52,8 @@ test.describe('widowed', () => {
     await next()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Do you have children?')
     await noFormer()
-    await page.getByRole('radio', { name: 'No', exact: true }).click()
+    // Her children are adults: no childcare, school costs or child support from here on.
+    await page.getByRole('radio', { name: /they’re grown up/ }).click()
     await shot(page, '1-children', p)
     await next()
     await page.getByLabel('Your pay, pension or benefits each month').fill('2400')

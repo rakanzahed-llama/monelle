@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { hasChildren } from '~/lib/kids'
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { PageLoading, useMoney } from '~/components/useMoney'
+import { BackButton } from '~/components/BackButton'
 import { Icon } from '~/components/Icon'
 import { Disclaimer, btn, inputCls, parseAmount } from '~/components/ui'
 import { goalOutlook, plan, roundMoney, suggestedWeekly, weeklyToMonthly, type GoalKind } from '~/lib/finance'
@@ -104,15 +105,13 @@ function NewGoal() {
       ],
       { message: 'Goal added' },
     )
-    void navigate({ to: '/goals/$id', params: { id } })
+    void navigate({ to: '/goals/$id', params: { id }, replace: true })
   }
 
   const header = (
     <div className="mb-5 flex items-center gap-3 pr-[76px] md:pr-0">
       {step === 1 ? (
-        <Link to="/goals" aria-label="Back to goals" className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
-          <Icon name="back" size={20} strokeWidth={2} />
-        </Link>
+        <BackButton to="/goals" />
       ) : (
         <button type="button" aria-label="Back to step 1" onClick={() => setStep(1)} className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
           <Icon name="back" size={20} strokeWidth={2} />

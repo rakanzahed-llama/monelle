@@ -3,6 +3,7 @@ import { hasChildren } from '~/lib/kids'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useSheets, type FormValues } from '~/components/Sheets'
 import { PageLoading, useMoney, type MoneyView } from '~/components/useMoney'
+import { BackButton } from '~/components/BackButton'
 import { Icon } from '~/components/Icon'
 import { Card, Disclaimer, Muted, Pill, Ring, Stack, btn } from '~/components/ui'
 import { monthlyToWeekly, monthsCovered, roundMoney, sumMoney, weeklyToMonthly } from '~/lib/finance'
@@ -163,7 +164,7 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
       onDelete: () => {
         const ids = data.contributions.filter((c) => c.goal_id === g.id).map((c) => c.id)
         change([...(ids.length ? [{ kind: 'remove', list: 'contributions', ids } as Op] : []), { kind: 'delete', list: 'goals', id: g.id }], { message: 'Goal deleted' })
-        void navigate({ to: '/goals' })
+        void navigate({ to: '/goals', replace: true })
       },
       deleteLabel: 'Delete goal',
     })
@@ -185,9 +186,7 @@ function GoalDetail({ v, isCushion, view, weeklyLeftover }: { v: GoalView | unde
     <>
       <div className="mb-3.5 rounded-[26px] bg-peach-2 px-5 py-5 text-ink">
         <div className="flex items-center justify-between pr-[64px] md:pr-0">
-          <Link to="/goals" aria-label="Back to goals" className="grid size-11 place-items-center rounded-full bg-card text-ink shadow-card">
-            <Icon name="back" size={20} strokeWidth={2} />
-          </Link>
+          <BackButton to="/goals" />
           <span className="grid size-11 place-items-center rounded-full bg-peach text-amber" aria-hidden="true">
             <Icon name={kind.icon} size={22} />
           </span>

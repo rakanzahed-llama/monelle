@@ -36,8 +36,8 @@ interface Draft {
   firstName: string
   situation: AnswersInput['situation'] | ''
   involvement: AnswersInput['involvement'] | ''
-  /** shared: has children and shares their costs; own: has children, doesn't share costs; none: no children. */
-  kids: 'shared' | 'own' | 'none' | null
+  /** shared: has children and shares their costs; own: has children, doesn't share costs; grown: they're adults; none: no children. */
+  kids: 'shared' | 'own' | 'grown' | 'none' | null
   split: string
   /** Asked only for "Starting fresh" and "Prefer not to say". */
   partner: boolean | null
@@ -127,6 +127,9 @@ const asksPartner = (d: Draft) => d.situation === 'starting_fresh' || d.situatio
 /** No former partner to ask about: she is widowed, or said she shares nothing with one. */
 const onHerOwn = (d: Draft) => d.situation === 'widowed' || (asksPartner(d) && d.partner === false)
 
+/** She has children she looks after or pays for (not grown up). */
+const hasYoungKids = (d: Draft) => d.kids === 'shared' || d.kids === 'own'
+
 /** Draft (what she has typed) -> validated answers, or null if something is out of range. */
 function toAnswers(d: Draft, fallbackName: string): Answers | null {
   // With no former partner, the questions about one aren't asked, so earlier answers to them don't count.
@@ -137,7 +140,8 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     situation: d.situation || 'prefer_not_to_say',
     involvement: d.involvement || 'new',
     sharesChildCosts: d.kids === 'shared' && !alone,
-    hasChildren: d.kids !== 'none',
+    // Grown-up children: no childcare, school costs or child support, so Monelle leaves those out.
+    hasChildren: d.kids !== 'none' && d.kids !== 'grown',
     childSharePct: clampInt(d.split, 0, 100, 50),
     hasFormerPartner: asksPartner(d) ? d.partner : null,
     pay: d.noPay ? 0 : Math.max(0, n(d.pay)),
@@ -153,7 +157,7 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     insurance: Math.max(0, n(d.insurance)),
     phone: Math.max(0, n(d.phone)),
     // Child costs only count while she says she has children.
-    childcare: d.kids && d.kids !== 'none' ? Math.max(0, n(d.childcare)) : 0,
+    childcare: hasYoungKids(d) ? Math.max(0, n(d.childcare)) : 0,
     supportPaid: alone ? 0 : Math.max(0, n(d.supportPaid)),
     streaming: Math.max(0, n(d.streaming)),
     health: Math.max(0, n(d.health)),
@@ -162,7 +166,7 @@ function toAnswers(d: Draft, fallbackName: string): Answers | null {
     legal: Math.max(0, n(d.legal)),
     groceries: Math.max(0, n(d.groceries)),
     transport: Math.max(0, n(d.transport)),
-    kidsCosts: d.kids && d.kids !== 'none' ? Math.max(0, n(d.kidsCosts)) : 0,
+    kidsCosts: hasYoungKids(d) ? Math.max(0, n(d.kidsCosts)) : 0,
     accounts: d.accounts.map((a) => ({ name: a.name.trim().slice(0, 60), type: a.type, balance: n(a.balance), owner: a.owner })),
     debts: d.debts.map((x) => ({ name: x.name.trim().slice(0, 60), balance: Math.max(0, n(x.balance)), rate: x.rate.trim() ? Math.min(100, Math.max(0, n(x.rate))) : null, minimum: Math.max(0, n(x.minimum)), minimumChecked: x.minimum.trim() !== '', owner: alone && x.owner === 'former_partner' ? 'joint' : x.owner })),
     emergencyMonthly: Math.max(0, n(d.efMonthly)),
@@ -321,7 +325,7 @@ function Onboarding() {
       </Solo>
     )
 
-  const hasKids = d.kids === 'shared' || d.kids === 'own'
+  const hasKids = hasYoungKids(d)
   let title: ReactNode = ''
   let sub = ''
   let body: ReactNode = null
@@ -379,10 +383,10 @@ function Onboarding() {
       />
     )
   } else if (k === 'kids') {
-    title = alone ? 'Do you have children?' : 'Do you share costs for children with a former partner?'
+    title = 'Do you have children?'
     sub = alone
-      ? 'Say yes if you pay for things like school, childcare or clothes. Monelle then adds them to your plan.'
-      : 'For example, school things, clubs or clothes for the children. If you do, Monelle keeps track of who paid and who owes.'
+      ? 'So Monelle only asks about costs you really have.'
+      : 'So Monelle only asks about costs you really have. If you share costs like school or clothes with a former partner, it can keep track of who paid.'
     body = (
       <>
         <Choice
@@ -391,13 +395,15 @@ function Onboarding() {
           options={
             alone
               ? [
-                  ['own', 'Yes', ''],
+                  ['own', 'Yes, I look after them', ''],
+                  ['grown', 'Yes, but they’re grown up', 'No childcare or school costs'],
                   ['none', 'No', ''],
                 ]
               : [
-                  ['shared', 'Yes, we share costs', ''],
-                  ['own', 'I have children, but we don’t share costs', ''],
-                  ['none', 'I don’t have children', ''],
+                  ['shared', 'Yes, and we share their costs', 'You and your former partner'],
+                  ['own', 'Yes, but we don’t share their costs', ''],
+                  ['grown', 'Yes, but they’re grown up', 'No childcare, school costs or child support'],
+                  ['none', 'No', ''],
                 ]
           }
         />
@@ -443,7 +449,7 @@ function Onboarding() {
         {!alone && !d.noPay && (
           <label className="flex cursor-pointer items-start gap-3 py-3">
             <input type="checkbox" className="mt-0.5 size-[22px] flex-none accent-sage" checked={d.support} onChange={(e) => set({ support: e.target.checked })} />
-            <span>My former partner pays me child or spousal support</span>
+            <span>My former partner pays me {hasKids ? 'child or spousal support' : 'support'}</span>
           </label>
         )}
         {!alone && !d.noPay && d.support && (
@@ -481,7 +487,7 @@ function Onboarding() {
         <BillRow label="Phone" {...billRow('phone')} />
         <BillRow label="Streaming and apps" hint="Netflix, Spotify, apps you pay for" {...billRow('streaming')} />
         {hasKids && <BillRow label="Childcare" hint="Daycare, after-school care, a sitter" {...billRow('childcare')} />}
-        {!alone && <BillRow label="Support I pay" hint="Child or spousal support you pay your former partner" {...billRow('supportPaid')} />}
+        {!alone && <BillRow label="Support I pay" hint={hasKids ? 'Child or spousal support you pay your former partner' : 'Money you pay your former partner each month'} {...billRow('supportPaid')} />}
         <p className="mt-2 text-sm text-soft">Payments on cards or loans come in a later step.</p>
       </>
     )

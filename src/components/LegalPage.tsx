@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { BackButton } from '~/components/BackButton'
 
 /** Layout for the privacy policy and terms: readable on a phone, with the draft notice on top. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-[72ch] px-4 pt-16 pb-24">
-      <Link to="/" className="font-heading text-[28px] font-semibold text-sage no-underline">
-        Monelle
-      </Link>
+      <div className="flex items-center gap-3">
+        <BackButton to="/" anyPage />
+        <Link to="/" className="font-heading text-[28px] font-semibold text-sage no-underline">
+          Monelle
+        </Link>
+      </div>
       <p role="note" className="mt-6 rounded-[12px] bg-amber-bg px-4 py-3 text-sm">
         <b>Draft for legal review.</b> This page is a starting point written for Monelle’s lawyer to review and complete. Items in [brackets] still need to be filled in.
       </p>

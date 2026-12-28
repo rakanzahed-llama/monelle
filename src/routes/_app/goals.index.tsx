@@ -21,7 +21,7 @@ function Goals() {
 
   return (
     <>
-      <Head title="Your goals" sub="What you’re saving for, and when each one will be ready." />
+      <Head title="Your goals" sub="What you’re saving for, and when each one will be ready." back={{ to: '/home' }} />
       <Stack>
         <GroupLabel>Safety money</GroupLabel>
         <CushionCard v={cushion} today={today} />

@@ -184,3 +184,13 @@ test('child support at a glance on Home, child costs in the plan, and who pays f
   await who.scrollIntoViewIfNeeded()
   await shot(page, 'who-pays-for-what', info.project.name)
 })
+
+test('the strip that keeps the page from showing behind the clock is on every page but the sunrise', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-top-strip]')).toHaveCount(0)
+  await demo(page)
+  await page.goto('/money')
+  await expect(page.locator('[data-top-strip]')).toHaveCount(1)
+  // Only iPhones and iPads show it, so elsewhere nothing changes.
+  if (!(await page.evaluate(() => CSS.supports('-webkit-touch-callout', 'none')))) await expect(page.locator('[data-top-strip]')).toBeHidden()
+})

@@ -55,9 +55,9 @@ test.describe('onboarding and core pages', () => {
 
     await page.getByRole('radio', { name: 'Mostly my partner' }).click()
     await next()
-    await expect(page.getByRole('radio', { name: 'I don’t have children' })).toBeVisible()
-    await expect(page.getByRole('radio', { name: 'I have children, but we don’t share costs' })).toBeVisible()
-    await page.getByRole('radio', { name: 'Yes, we share costs' }).click()
+    await expect(page.getByRole('radio', { name: /they’re grown up/ })).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Yes, but we don’t share their costs' })).toBeVisible()
+    await page.getByRole('radio', { name: /we share their costs/ }).click()
     await shot(page, '03-children', p)
     await next()
 
@@ -234,7 +234,7 @@ test.describe('onboarding and core pages', () => {
 
   test('her answer about children is saved, and she can change it', async ({ page }) => {
     await signIn(page, email, password)
-    // Setup said "Yes, we share costs".
+    // Setup said "Yes, and we share their costs".
     await go(page, '/profile')
     await expect(page.getByText(/· Has children/)).toBeVisible()
     const setKids = async (answer: 'yes' | 'no') => {

@@ -72,7 +72,8 @@ function AppError({ error, reset }: ErrorComponentProps) {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
-  const route = pageRoute(useRouterState({ select: (s) => s.matches.at(-1)?.routeId }))
+  const routeId = useRouterState({ select: (s) => s.matches.at(-1)?.routeId })
+  const route = pageRoute(routeId)
   // Marks the page as ready to use once the app has loaded (end-to-end tests wait for it).
   useEffect(() => pageStarted(), [])
   useEffect(() => installErrorReporting(), [])
@@ -87,6 +88,8 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body>
         <QuickExit />
+        {/* iPhone Safari: keeps the page from showing behind the clock (app.css). Not on the opening page, where the sunrise runs to the top. */}
+        {routeId !== '/' && <div data-top-strip="" aria-hidden="true" />}
         {children}
         <AppLock />
         <Scripts />

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Icon } from '~/components/Icon'
+import { BackButton } from '~/components/BackButton'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Card, Disclaimer, inputCls } from '~/components/ui'
 import { GLOSSARY, searchGlossary, type GlossaryTerm } from '~/lib/glossary'
@@ -53,9 +53,7 @@ function Glossary() {
       {/* Back, search and the letters stay in reach however far down she reads. */}
       <div data-testid="glossary-header" className="sticky top-[var(--top-band,0px)] z-10 -mx-1 -mt-3 border-b border-line bg-bg px-1 pt-2 pb-1">
         <div className="flex items-center gap-3 pr-[76px] md:pr-0">
-          <Link to="/learn" aria-label="All lessons" className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
-            <Icon name="back" size={20} strokeWidth={2} />
-          </Link>
+          <BackButton to="/learn" />
           <h1 className="text-[27px]">Money words, explained</h1>
         </div>
         <label htmlFor="glossary-search" className="sr-only">
@@ -65,9 +63,9 @@ function Glossary() {
         {!q && (
           <nav aria-label="Jump to letter" className="mt-1 flex overflow-x-auto [scrollbar-width:none]">
             {letters.map((l) => (
-              <a key={l} href={`#letter-${l}`} className="inline-flex min-h-11 min-w-10 flex-none items-center justify-center rounded-full text-sm font-semibold text-sage no-underline">
+              <Link key={l} to="/learn/glossary" hash={`letter-${l}`} replace className="inline-flex min-h-11 min-w-10 flex-none items-center justify-center rounded-full text-sm font-semibold text-sage no-underline">
                 {l}
-              </a>
+              </Link>
             ))}
           </nav>
         )}

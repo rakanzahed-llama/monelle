@@ -7,6 +7,7 @@ import { CountBadge, MAIN, MORE_GROUPS, MORE_PATHS, moreGroups, navLabel, useLea
 import { PlusBadge, btn, linkBtn } from '~/components/ui'
 import { getViewer } from '~/lib/auth.functions'
 import { leaveDemo, resetDemo } from '~/lib/demo'
+import { rememberPage } from '~/lib/back'
 import { appName, isDiscreetCookie, setDiscreetCookie } from '~/lib/discreet'
 import { withTimeLimit } from '~/lib/time-limit'
 import { debtMinimumOps, useChange, useHousehold, useIsDemo } from '~/lib/household'
@@ -25,7 +26,9 @@ export const Route = createFileRoute('/_app')({
 
 function AppLayout() {
   const queryClient = useQueryClient()
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, state } = useLocation()
+  // So Back can return her to the page she was just on.
+  useEffect(() => rememberPage(state.__TSR_index, pathname), [state.__TSR_index, pathname])
   const household = useHousehold()
   const { change, pending } = useChange()
   const review = household.data?.reviewCount ?? 0

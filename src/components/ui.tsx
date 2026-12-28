@@ -1,7 +1,6 @@
 /** Shared building blocks in the "Morning light" style (docs/design/DESIGN.md). */
+import { BackButton, type BackTo } from '~/components/BackButton'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
-import { Icon } from './Icon'
 import { evenPace, paceStatus, type IsoDate, type Owner } from '~/lib/finance'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -76,15 +75,13 @@ export function Big({ children, small }: { children: ReactNode; small?: ReactNod
  * Page title. With `back`, a round back button sits beside a smaller title (27), as on
  * pages reached from More or another page.
  */
-export function Head({ title, sub, action, back }: { title: ReactNode; sub?: ReactNode; action?: ReactNode; back?: { to: '/more' | '/money' | '/home' | '/learn' | '/profile' | '/goals' | '/budget'; label?: string } }) {
+export function Head({ title, sub, action, back }: { title: ReactNode; sub?: ReactNode; action?: ReactNode; back?: { to: BackTo } }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       {/* Room on the right for the Exit chip on phones. */}
       <div className={cx('min-w-0 pr-[76px] md:pr-0', back && 'flex items-center gap-3')}>
         {back && (
-          <Link to={back.to} aria-label={back.label ?? 'Back'} className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
-            <Icon name="back" size={20} strokeWidth={2} />
-          </Link>
+          <BackButton to={back.to} />
         )}
         <div className="min-w-0">
           <h1 className={back ? 'text-[27px]' : undefined}>{title}</h1>
