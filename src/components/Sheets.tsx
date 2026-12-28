@@ -221,7 +221,7 @@ function AddSpending({ amount, categoryId, note, onDone }: { amount?: number; ca
             <span className="text-[28px] text-soft" aria-hidden="true">
               $
             </span>
-            <input id="fA" name="amount" type="number" inputMode="decimal" step="0.01" min="0.01" value={amt} onChange={(e) => setAmt(e.target.value)} autoFocus className="min-w-0 flex-1 bg-transparent px-1 text-[28px] outline-none" />
+            <input id="fA" name="amount" type="number" inputMode="decimal" step="0.01" min="0.01" value={amt} onChange={(e) => setAmt(e.target.value)} className="min-w-0 flex-1 bg-transparent px-1 text-[28px] outline-none" />
           </div>
         </div>
         <fieldset className="grid gap-2">

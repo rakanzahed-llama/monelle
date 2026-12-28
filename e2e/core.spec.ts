@@ -228,6 +228,8 @@ test.describe('onboarding and core pages', () => {
     await page.getByRole('link', { name: 'My month', exact: true }).click()
     await expect(page.getByText('$3,000 − $2,070 − $250 =')).toBeVisible()
     // Still right after a full reload, so it was saved.
+    // (Pages open faster than a save takes, so let the save finish first.)
+    await expect(page.locator('html[data-saving]')).toHaveCount(0)
     await page.reload()
     await expect(page.getByText('$3,000 − $2,070 − $250 =')).toBeVisible()
   })

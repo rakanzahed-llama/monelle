@@ -251,6 +251,21 @@ export function Field({ label, hint, htmlFor, info, children }: { label: ReactNo
 }
 
 /**
+ * Opens a pop-up. By itself the browser jumps to the first box in it, and on a phone that brings up the
+ * keyboard, which hides half of what she came to read. On touch screens the pop-up itself is chosen
+ * instead (screen readers still read its name), and the keyboard waits until she taps a box.
+ */
+function openSheet(d: HTMLDialogElement) {
+  if (!window.matchMedia('(pointer: coarse)').matches) return d.showModal()
+  // Nothing inside can be chosen while it opens, so the keyboard never even starts to appear.
+  const inside = [...d.children].filter((el) => !el.hasAttribute('inert'))
+  inside.forEach((el) => el.setAttribute('inert', ''))
+  d.showModal()
+  d.focus({ preventScroll: true })
+  inside.forEach((el) => el.removeAttribute('inert'))
+}
+
+/**
  * Modal sheet built on <dialog>: focus stays inside, Escape closes it. On phones it
  * rises from the bottom (rounded top, a grab handle); on wider screens it sits in the middle.
  */
@@ -259,18 +274,19 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (open && !d.open) d.showModal()
+    if (open && !d.open) openSheet(d)
     if (!open && d.open) d.close()
   }, [open])
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       aria-label={label}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="mx-0 mt-auto mb-0 max-h-[88vh] w-full max-w-none overflow-auto rounded-t-[30px] bg-bg px-5 pt-3 pb-[calc(28px+env(safe-area-inset-bottom))] text-ink backdrop:bg-[rgb(58_46_43/.35)] sm:m-auto sm:w-[min(480px,calc(100%-32px))] sm:rounded-[28px] sm:p-6"
+      className="mx-0 mt-auto mb-0 max-h-[88vh] w-full max-w-none overflow-auto rounded-t-[30px] bg-bg px-5 pt-3 pb-[calc(28px+env(safe-area-inset-bottom))] text-ink outline-none backdrop:bg-[rgb(58_46_43/.35)] sm:m-auto sm:w-[min(480px,calc(100%-32px))] sm:rounded-[28px] sm:p-6"
     >
       <span aria-hidden="true" className="mx-auto mb-3 block h-[5px] w-11 rounded-full bg-dashed sm:hidden" />
       {open && children}
