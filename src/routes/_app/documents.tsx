@@ -7,7 +7,7 @@ import { PlusNote } from '~/components/PlusGate'
 import { useSheets } from '~/components/Sheets'
 import { useToast } from '~/components/Toast'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Card, Disclaimer, Field, Head, Muted, Pill, PlusBadge, Sheet, Stack, btn, inputCls, smallLink } from '~/components/ui'
+import { Card, Disclaimer, Field, Head, Muted, Pill, PlusBadge, Sheet, SheetActions, Stack, btn, inputCls, smallLink } from '~/components/ui'
 import { shortDate, todayIso } from '~/lib/dates'
 import { whatNow } from '~/lib/failures'
 import { reportFailure } from '~/lib/report-failure'
@@ -290,17 +290,16 @@ function DocList({ docs, loading, failed, data }: { docs: Doc[]; loading: boolea
           <li className="py-3.5 text-soft">No documents yet.</li>
         )}
       </ul>
-      <Sheet open={!!deleting} onClose={() => setDeleting(null)} label="Delete document">
-        <h2>Delete “{deleting?.title}”?</h2>
-        <p className="mt-2 text-soft">The file is deleted for good. If you might need it, download a copy first.</p>
-        <div className="mt-5 flex justify-between gap-3">
+      <Sheet open={!!deleting} onClose={() => setDeleting(null)} label="Delete document" title={`Delete “${deleting?.title ?? ''}”?`}>
+        <p className="text-soft">The file is deleted for good. If you might need it, download a copy first.</p>
+        <SheetActions>
           <button type="button" className={btn('plain')} onClick={() => setDeleting(null)}>
             Keep it
           </button>
           <button type="button" className={btn('solid', 'md', '!border-rose !bg-rose')} onClick={() => deleting && void remove(deleting)}>
             Delete
           </button>
-        </div>
+        </SheetActions>
       </Sheet>
     </section>
   )

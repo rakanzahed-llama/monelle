@@ -12,7 +12,7 @@ import { SafetySettings } from '~/components/profile/SafetySettings'
 import { Helpers } from '~/components/profile/Helpers'
 import { Reminders } from '~/components/profile/Reminders'
 import { TwoStep } from '~/components/profile/TwoStep'
-import { Amt, Card, Field, Head, Sheet, Stack, btn, inputCls } from '~/components/ui'
+import { Amt, Card, Field, Head, Sheet, SheetActions, Stack, btn, inputCls } from '~/components/ui'
 import { deleteMyAccount } from '~/lib/account.functions'
 import { getDemoChecklist, leaveDemo, resetDemo } from '~/lib/demo'
 import { downloadFile, summaryText, transactionsCsv } from '~/lib/export'
@@ -297,11 +297,12 @@ function Profile() {
       </Stack>
 
       <Sheet open={summary !== null} onClose={() => setSummary(null)} label="Your summary">
-        <h2>Your summary</h2>
-        <textarea readOnly className={`${inputCls} mt-3 min-h-[180px]`} value={summary ?? ''} aria-label="Summary text" />
-        <button type="button" className={btn('solid', 'md', 'mt-3')} onClick={() => setSummary(null)}>
-          Done
-        </button>
+        <textarea readOnly className={`${inputCls} min-h-[180px]`} value={summary ?? ''} aria-label="Summary text" />
+        <SheetActions>
+          <button type="button" className={btn()} onClick={() => setSummary(null)}>
+            Done
+          </button>
+        </SheetActions>
       </Sheet>
 
       <Sheet open={deleting} onClose={() => setDeleting(false)} label="Delete my data">
@@ -353,19 +354,15 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
 
   return (
     <>
-      <h2>Delete my data</h2>
-      <p className="mt-2 text-soft">This deletes your account and everything in it, for good: your plan, spending, accounts, goals, support record, payments from your bank, documents and conversations with Monelle. It can’t be undone.</p>
+      <p className="text-soft">This deletes your account and everything in it, for good: your plan, spending, accounts, goals, support record, payments from your bank, documents and conversations with Monelle. It can’t be undone.</p>
       <p className="mt-2 text-sm text-soft">Want a copy first? Tap Cancel, then use Summary for my lawyer (PDF) under Your data.</p>
       <div className="mt-4">
         <Field label="Type DELETE to confirm" htmlFor="del">
           <input id="del" className={inputCls} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" />
         </Field>
       </div>
-      <p className="text-[13px] text-amber" role="alert">
-        {error}
-      </p>
       {banks.length > 0 && (
-        <div role="alert" className="mt-2 rounded-[18px] bg-peach px-4 py-3.5 text-[15px] text-amber">
+        <div ref={(el) => el?.scrollIntoView({ block: 'nearest' })} role="alert" className="mt-2 rounded-[18px] bg-peach px-4 py-3.5 text-[15px] text-amber">
           <p>
             <b>Nothing has been deleted yet.</b> We couldn’t disconnect {banks.join(' and ')}. The problem is on our side, not yours. Please tap Delete everything again in a few minutes.
           </p>
@@ -380,14 +377,20 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
           Type DELETE in the box above to use Delete everything.
         </p>
       )}
-      <div className="mt-4 flex justify-between gap-3">
+      <SheetActions
+        note={
+          <p className="mb-2 text-[13px] text-amber empty:hidden" role="alert">
+            {error}
+          </p>
+        }
+      >
         <button type="button" className={btn('plain')} onClick={onCancel} disabled={busy}>
           Cancel
         </button>
         <button type="button" className={btn('solid', 'md', '!border-rose !bg-rose')} onClick={() => void confirm()} disabled={busy || typed.trim() !== 'DELETE'} aria-describedby={typed.trim() === 'DELETE' ? undefined : 'del-why'}>
           {busy ? 'Deleting…' : 'Delete everything'}
         </button>
-      </div>
+      </SheetActions>
     </>
   )
 }

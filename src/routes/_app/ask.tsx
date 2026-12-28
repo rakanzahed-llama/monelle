@@ -300,7 +300,6 @@ function AskMona() {
           onDeleted={(id) => {
             if (t?.id === id) startOver()
           }}
-          onClose={() => setHistoryOpen(false)}
         />
       </Sheet>
       <div className="flex min-h-[120px] flex-col gap-3" aria-live="polite" aria-busy={busy}>
@@ -386,7 +385,7 @@ function AskMona() {
 }
 
 /** Her saved conversations, newest first. Open one to carry on, or delete it. */
-function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string | null; onOpen: (id: string) => Promise<string | null>; onDeleted: (id: string) => void; onClose: () => void }) {
+function History({ currentId, onOpen, onDeleted }: { currentId: string | null; onOpen: (id: string) => Promise<string | null>; onDeleted: (id: string) => void }) {
   const userId = useUserId()
   const qc = useQueryClient()
   const toast = useToast()
@@ -418,8 +417,7 @@ function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string 
 
   return (
     <>
-      <h2>Past conversations</h2>
-      <p className="mt-1 mb-3 text-sm text-soft">Open one to read it or carry on where you left off.</p>
+      <p className="mb-3 text-sm text-soft">Open one to read it or carry on where you left off.</p>
       {list.isPending && (
         <p className="py-3 text-soft">
           <LoadingText />
@@ -471,9 +469,6 @@ function History({ currentId, onOpen, onDeleted, onClose }: { currentId: string 
           </li>
         ))}
       </ul>
-      <button type="button" className={btn('ghost', 'md', 'mt-4')} onClick={onClose}>
-        Close
-      </button>
     </>
   )
 }

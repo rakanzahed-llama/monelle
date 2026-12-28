@@ -3,7 +3,7 @@ import { Link, createFileRoute, redirect, useNavigate } from '@tanstack/react-ro
 import { useQuery } from '@tanstack/react-query'
 import { LoadFailed, LoadingText } from '~/components/PageLoading'
 import { SharedSections } from '~/components/shared/SharedSections'
-import { Card, Disclaimer, Pill, Sheet, btn } from '~/components/ui'
+import { Card, Disclaimer, Pill, Sheet, SheetActions, btn } from '~/components/ui'
 import { getSessionUser } from '~/lib/auth.functions'
 import { withTimeLimit } from '~/lib/time-limit'
 import { todayIso } from '~/lib/dates'
@@ -99,20 +99,19 @@ function SharedOwner() {
           <button type="button" className={btn('plain', 'sm', 'mt-6')} onClick={() => setLeaving(true)}>
             Stop seeing this
           </button>
-          <Sheet open={leaving} onClose={() => setLeaving(false)} label="Stop seeing this">
-            <h2>Stop seeing what {q.data.share.ownerName} shared?</h2>
-            <p className="mt-2 text-soft">You’d need a new invite to see it again.</p>
+          <Sheet open={leaving} onClose={() => setLeaving(false)} label="Stop seeing this" title={`Stop seeing what ${q.data.share.ownerName} shared?`}>
+            <p className="text-soft">You’d need a new invite to see it again.</p>
             <p className="mt-2 text-[13px] text-amber" role="alert">
               {problem}
             </p>
-            <div className="mt-5 flex justify-between gap-3">
+            <SheetActions>
               <button type="button" className={btn('plain')} onClick={() => setLeaving(false)}>
                 Cancel
               </button>
               <button type="button" className={btn()} onClick={() => void leave()} disabled={busy}>
                 Stop seeing this
               </button>
-            </div>
+            </SheetActions>
           </Sheet>
         </>
       )}

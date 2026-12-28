@@ -1,5 +1,6 @@
 /** Shared building blocks in the "Morning light" style (docs/design/DESIGN.md). */
 import { BackButton, type BackTo } from '~/components/BackButton'
+import { Icon } from '~/components/Icon'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { evenPace, paceStatus, type IsoDate, type Owner } from '~/lib/finance'
 
@@ -256,7 +257,12 @@ export function Field({ label, hint, htmlFor, info, children }: { label: ReactNo
  * instead (screen readers still read its name), and the keyboard waits until she taps a box.
  */
 function openSheet(d: HTMLDialogElement) {
-  if (!window.matchMedia('(pointer: coarse)').matches) return d.showModal()
+  if (!window.matchMedia('(pointer: coarse)').matches) {
+    d.showModal()
+    // With a real keyboard, start in the first box, not on the X.
+    d.querySelector<HTMLElement>('[data-sheet-body] :is(input:not([type=checkbox], [type=radio]), select, textarea:not([readonly]))')?.focus()
+    return
+  }
   // Nothing inside can be chosen while it opens, so the keyboard never even starts to appear.
   const inside = [...d.children].filter((el) => !el.hasAttribute('inert'))
   inside.forEach((el) => el.setAttribute('inert', ''))
@@ -268,8 +274,14 @@ function openSheet(d: HTMLDialogElement) {
 /**
  * Modal sheet built on <dialog>: focus stays inside, Escape closes it. On phones it
  * rises from the bottom (rounded top, a grab handle); on wider screens it sits in the middle.
+ *
+ * She must always see the way out: never taller than three quarters of the screen, so the page she
+ * came from still shows behind it, with the title and an X that never scroll away. The height is a
+ * percentage and not `vh`, which on phones ignores the browser's own bars and made it fill the screen.
+ * Put the buttons in `SheetActions`, which stays at the bottom. `label` names it for screen readers;
+ * `title` is what she reads, when that's different.
  */
-export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
+export function Sheet({ open, onClose, label, title, children }: { open: boolean; onClose: () => void; label: string; title?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -286,11 +298,36 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="mx-0 mt-auto mb-0 max-h-[88vh] w-full max-w-none overflow-auto rounded-t-[30px] bg-bg px-5 pt-3 pb-[calc(28px+env(safe-area-inset-bottom))] text-ink outline-none backdrop:bg-[rgb(58_46_43/.35)] sm:m-auto sm:w-[min(480px,calc(100%-32px))] sm:rounded-[28px] sm:p-6"
+      className="mx-0 mt-auto mb-0 max-h-[75%] w-full max-w-none flex-col overflow-hidden rounded-t-[30px] bg-bg p-0 text-ink outline-none backdrop:bg-[rgb(58_46_43/.35)] open:flex sm:m-auto sm:w-[min(480px,calc(100%-32px))] sm:rounded-[28px]"
     >
-      <span aria-hidden="true" className="mx-auto mb-3 block h-[5px] w-11 rounded-full bg-dashed sm:hidden" />
-      {open && children}
+      {open && (
+        <>
+          <div className="flex-none px-5 pt-3 pb-2.5 sm:px-6 sm:pt-5">
+            <span aria-hidden="true" className="mx-auto mb-2 block h-[5px] w-11 rounded-full bg-dashed sm:hidden" />
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="min-w-0 text-[23px] break-words">{title ?? label}</h2>
+              <button type="button" aria-label="Close" onClick={onClose} className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
+                <Icon name="close" size={20} strokeWidth={2} />
+              </button>
+            </div>
+          </div>
+          {/* Only this part scrolls. The padding keeps a box she's typing in clear of the buttons. */}
+          <div data-sheet-body="" className="min-h-0 flex-1 scroll-pb-24 overflow-y-auto overscroll-contain px-5 pt-0.5 pb-[calc(20px+env(safe-area-inset-bottom))] has-[[data-sheet-actions]]:pb-0 sm:px-6">
+            {children}
+          </div>
+        </>
+      )}
     </dialog>
+  )
+}
+
+/** The buttons of a pop-up. They stay at the bottom while the rest scrolls. Not inside a grid, or they won't stay. */
+export function SheetActions({ note, children }: { note?: ReactNode; children: ReactNode }) {
+  return (
+    <div data-sheet-actions="" className="sticky bottom-0 z-[1] -mx-5 mt-4 border-t border-line bg-bg px-5 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
+      {note}
+      <div className="flex justify-between gap-3">{children}</div>
+    </div>
   )
 }
 

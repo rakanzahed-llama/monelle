@@ -4,7 +4,7 @@ import { AddSpendingButton, useSheets } from '~/components/Sheets'
 import { useToast } from '~/components/Toast'
 import { LiveBank } from '~/components/LiveBank'
 import { PageLoading, useMoney } from '~/components/useMoney'
-import { Amt, Card, Head, Pill, Row, Sheet, Stack, btn, linkBtn } from '~/components/ui'
+import { Amt, Card, Head, Pill, Row, Sheet, SheetActions, Stack, btn, linkBtn } from '~/components/ui'
 import { csvProvider, ruleFor, type ImportedRow } from '~/lib/bank'
 import { acceptAllOps, addRuleOps, alwaysSkipOps, importOps, includeOps, includeThisOneOps, reopenOps, setCategoryOps, skipOps, toRules } from '~/lib/bank-actions'
 import { monthStart } from '~/lib/finance'
@@ -393,14 +393,15 @@ function Bank() {
       </Stack>
 
       <Sheet open={unreadable !== null} onClose={() => setUnreadable(null)} label="Couldn’t read that file">
-        <h2>Couldn’t read that file</h2>
-        <p className="mt-2 mb-4 text-soft">
+        <p className="text-soft">
           This doesn’t look like a bank payments file. Monelle needs one with a date, a description and an amount for each payment. Try downloading it again and choose CSV.
           {unreadable?.length ? ` Found: ${unreadable.join(', ')}.` : ' The file looks empty.'}
         </p>
-        <button type="button" className={btn()} onClick={() => setUnreadable(null)}>
-          OK
-        </button>
+        <SheetActions>
+          <button type="button" className={btn()} onClick={() => setUnreadable(null)}>
+            OK
+          </button>
+        </SheetActions>
       </Sheet>
     </>
   )

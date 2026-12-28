@@ -9,8 +9,7 @@ import { formatMoney } from '~/lib/format'
 import { todayIso } from '~/lib/dates'
 import { toHousehold, useChange, useHousehold } from '~/lib/household'
 import { HELP } from '~/lib/field-help'
-import { Icon } from './Icon'
-import { Field, Sheet, btn, inputCls, parseAmount } from './ui'
+import { Field, Sheet, SheetActions, btn, inputCls, parseAmount } from './ui'
 
 export interface FormField {
   key: string
@@ -84,8 +83,7 @@ function FormSheet({ config: c, onDone }: { config: FormConfig; onDone: () => vo
   }
   return (
     <>
-      <h2>{c.title}</h2>
-      {c.sub ? <p className="mt-1.5 mb-3.5 text-sm text-soft">{c.sub}</p> : <div className="h-3.5" />}
+      {c.sub ? <p className="mb-3.5 text-sm text-soft">{c.sub}</p> : null}
       <form onSubmit={submit} noValidate>
         {fields.map((f) => {
           const id = `fs_${f.key}`
@@ -114,31 +112,34 @@ function FormSheet({ config: c, onDone }: { config: FormConfig; onDone: () => vo
             </Field>
           )
         })}
-        <p className="text-[13px] text-amber" role="alert">
-          {error}
-        </p>
-        <div className="mt-6 flex justify-between gap-3">
-          {c.onDelete ? (
-            <button
-              type="button"
-              className={btn('plain', 'md', 'text-rose')}
-              onClick={() => {
-                const err = c.onDelete?.()
-                if (err) setError(err)
-                else onDone()
-              }}
-            >
-              {c.deleteLabel ?? 'Remove'}
-            </button>
-          ) : (
-            <button type="button" className={btn('plain')} onClick={onDone}>
-              Cancel
-            </button>
-          )}
+        {/* Apart from Save and Cancel, so it's never tapped by mistake on the way out. */}
+        {c.onDelete && (
+          <button
+            type="button"
+            className={btn('plain', 'sm', 'text-rose')}
+            onClick={() => {
+              const err = c.onDelete?.()
+              if (err) setError(err)
+              else onDone()
+            }}
+          >
+            {c.deleteLabel ?? 'Remove'}
+          </button>
+        )}
+        <SheetActions
+          note={
+            <p className="mb-2 text-[13px] text-amber empty:hidden" role="alert">
+              {error}
+            </p>
+          }
+        >
+          <button type="button" className={btn('plain')} onClick={onDone}>
+            Cancel
+          </button>
           <button type="submit" className={btn()}>
             Save
           </button>
-        </div>
+        </SheetActions>
       </form>
     </>
   )
@@ -174,23 +175,15 @@ function AddSpending({ amount, categoryId, note, onDone }: { amount?: number; ca
     return <>That’s over the plan for {c.name}. The extra comes out of your spending money, which will have <b>{formatMoney(after.leftThisMonth)}</b> left.</>
   }, [amt, cat, data, today])
 
-  const header = (
-    <div className="mb-3.5 flex items-center justify-between gap-3">
-      <h2 className="text-[26px]">I spent something</h2>
-      <button type="button" aria-label="Close" onClick={onDone} className="grid size-11 flex-none place-items-center rounded-full bg-card text-ink shadow-card">
-        <Icon name="close" size={20} strokeWidth={2} />
-      </button>
-    </div>
-  )
-
   if (!cats.length)
     return (
       <>
-        {header}
-        <p className="mb-4 text-soft">First add what you spend money on. Open My month and tap Add a grocery or transport cost.</p>
-        <button className={btn()} onClick={onDone}>
-          Close
-        </button>
+        <p className="text-soft">First add what you spend money on. Open My month and tap Add a grocery or transport cost.</p>
+        <SheetActions>
+          <button type="button" className={btn()} onClick={onDone}>
+            OK
+          </button>
+        </SheetActions>
       </>
     )
 
@@ -210,9 +203,8 @@ function AddSpending({ amount, categoryId, note, onDone }: { amount?: number; ca
   }
 
   return (
-    <>
-      {header}
-      <form onSubmit={submit} noValidate className="grid gap-3.5">
+    <form onSubmit={submit} noValidate>
+      <div className="grid gap-3.5">
         <div className="grid gap-1.5">
           <label htmlFor="fA" className="text-base font-semibold">
             How much?
@@ -253,14 +245,22 @@ function AddSpending({ amount, categoryId, note, onDone }: { amount?: number; ca
             {effect}
           </p>
         )}
-        <p className="text-[13px] text-amber empty:hidden" role="alert">
-          {error}
-        </p>
-        <button className={btn('solid', 'md', 'min-h-14 w-full text-[17px]')} type="submit">
+      </div>
+      <SheetActions
+        note={
+          <p className="mb-2 text-[13px] text-amber empty:hidden" role="alert">
+            {error}
+          </p>
+        }
+      >
+        <button type="button" className={btn('plain')} onClick={onDone}>
+          Cancel
+        </button>
+        <button className={btn()} type="submit">
           Add it
         </button>
-      </form>
-    </>
+      </SheetActions>
+    </form>
   )
 }
 

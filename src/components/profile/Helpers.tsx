@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { LoadFailed, LoadingText } from '~/components/PageLoading'
 import { useToast } from '~/components/Toast'
-import { Card, Field, Muted, Pill, Sheet, btn, inputCls, smallLink } from '~/components/ui'
+import { Card, Field, Muted, Pill, Sheet, SheetActions, btn, inputCls, smallLink } from '~/components/ui'
 import { SECTION_KEYS, sectionsFor, inviteLink, sectionLabel } from '~/lib/helpers'
 import { useHousehold, useIsDemo, useUserId } from '~/lib/household'
 import { whatNow } from '~/lib/failures'
@@ -117,7 +117,7 @@ export function Helpers() {
         </p>
       )}
 
-      <Sheet open={inviting} onClose={() => (setInviting(false), setLink(null))} label="Invite a helper">
+      <Sheet open={inviting} onClose={() => (setInviting(false), setLink(null))} label="Invite a helper" title={link ? 'Send this link' : undefined}>
         {link ? (
           <InviteLink link={link} onDone={() => (setInviting(false), setLink(null))} />
         ) : (
@@ -131,27 +131,26 @@ export function Helpers() {
         )}
       </Sheet>
 
-      <Sheet open={!!editing} onClose={() => setEditing(null)} label="Change what they see">
-        {editing && <SectionsForm title={`What ${editing.label} can see`} initial={editing.sections} submitLabel="Save" onCancel={() => setEditing(null)} onSubmit={(s) => void saveSections(editing.id, s)} />}
+      <Sheet open={!!editing} onClose={() => setEditing(null)} label="Change what they see" title={`What ${editing?.label ?? ''} can see`}>
+        {editing && <SectionsForm initial={editing.sections} submitLabel="Save" onCancel={() => setEditing(null)} onSubmit={(s) => void saveSections(editing.id, s)} />}
       </Sheet>
 
-      <Sheet open={!!removing} onClose={() => setRemoving(null)} label="Remove helper">
-        <h2>Remove {removing?.label}?</h2>
-        <p className="mt-2 text-soft">They’ll immediately stop seeing anything in your Monelle. They won’t be told.</p>
-        <div className="mt-5 flex justify-between gap-3">
+      <Sheet open={!!removing} onClose={() => setRemoving(null)} label="Remove helper" title={`Remove ${removing?.label ?? ''}?`}>
+        <p className="text-soft">They’ll immediately stop seeing anything in your Monelle. They won’t be told.</p>
+        <SheetActions>
           <button type="button" className={btn('plain')} onClick={() => setRemoving(null)}>
             Keep
           </button>
           <button type="button" className={btn('solid', 'md', '!border-rose !bg-rose')} onClick={() => removing && void remove(removing.id)}>
             Remove
           </button>
-        </div>
+        </SheetActions>
       </Sheet>
     </Card>
   )
 }
 
-function SectionsForm({ title, initial, submitLabel, onSubmit, onCancel, children }: { title: string; initial: string[]; submitLabel: string; onSubmit: (sections: string[]) => void; onCancel: () => void; children?: ReactNode }) {
+function SectionsForm({ problem = '', initial, submitLabel, onSubmit, onCancel, children }: { problem?: string; initial: string[]; submitLabel: string; onSubmit: (sections: string[]) => void; onCancel: () => void; children?: ReactNode }) {
   const [picked, setPicked] = useState<string[]>(initial)
   const [error, setError] = useState('')
   const household = useHousehold()
@@ -162,11 +161,11 @@ function SectionsForm({ title, initial, submitLabel, onSubmit, onCancel, childre
       noValidate
       onSubmit={(e: FormEvent) => {
         e.preventDefault()
+        setError('')
         if (!picked.length) return setError('Choose at least one thing to share.')
         onSubmit(picked)
       }}
     >
-      <h2>{title}</h2>
       {children}
       <fieldset className="mt-3">
         <legend className="mb-1 text-sm font-semibold">They can see</legend>
@@ -180,17 +179,20 @@ function SectionsForm({ title, initial, submitLabel, onSubmit, onCancel, childre
           </label>
         ))}
       </fieldset>
-      <p className="text-[13px] text-amber" role="alert">
-        {error}
-      </p>
-      <div className="mt-4 flex justify-between gap-3">
+      <SheetActions
+        note={
+          <p className="mb-2 text-[13px] text-amber empty:hidden" role="alert">
+            {error || problem}
+          </p>
+        }
+      >
         <button type="button" className={btn('plain')} onClick={onCancel}>
           Cancel
         </button>
         <button type="submit" className={btn()}>
           {submitLabel}
         </button>
-      </div>
+      </SheetActions>
     </form>
   )
 }
@@ -219,18 +221,13 @@ function InviteForm({ onCreated, onCancel }: { onCreated: (link: string) => void
   }
 
   return (
-    <SectionsForm title="Invite a helper" initial={household.data && !hasFormerPartner(household.data) ? [] : ['support', 'arrangements']} submitLabel={busy ? 'One moment…' : 'Create invite link'} onCancel={onCancel} onSubmit={(s) => void create(s)}>
-      <p className="mt-1.5 text-sm text-soft">You’ll get a private link to send them yourself. It works once, for 7 days.</p>
+    <SectionsForm problem={error} initial={household.data && !hasFormerPartner(household.data) ? [] : ['support', 'arrangements']} submitLabel={busy ? 'One moment…' : 'Create invite link'} onCancel={onCancel} onSubmit={(s) => void create(s)}>
+      <p className="text-sm text-soft">You’ll get a private link to send them yourself. It works once, for 7 days.</p>
       <div className="mt-3">
         <Field label="Who is it?" htmlFor="helper-label" hint="Only you see this name.">
           <input id="helper-label" className={inputCls} value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Sam, legal aid" />
         </Field>
       </div>
-      {error && (
-        <p className="text-[13px] text-amber" role="alert">
-          {error}
-        </p>
-      )}
     </SectionsForm>
   )
 }
@@ -239,8 +236,7 @@ function InviteLink({ link, onDone }: { link: string; onDone: () => void }) {
   const [copied, setCopied] = useState(false)
   return (
     <>
-      <h2>Send this link</h2>
-      <p className="mt-2 text-sm text-soft">Send it only to the person you mean, for example by text message. They’ll create a Monelle account (or sign in) and turn on two-step sign-in. You’ll see here when they’ve joined.</p>
+      <p className="text-sm text-soft">Send it only to the person you mean, for example by text message. They’ll create a Monelle account (or sign in) and turn on two-step sign-in. You’ll see here when they’ve joined.</p>
       <code className="my-3 block rounded-[10px] bg-bg px-3 py-2.5 text-sm break-all select-all" data-testid="invite-link">
         {link}
       </code>
