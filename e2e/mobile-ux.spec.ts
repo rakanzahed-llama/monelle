@@ -102,6 +102,7 @@ test('without children: no children’s costs, and support is called Support pay
   await expect(page.getByTestId('arrangements').getByRole('heading', { name: 'Who pays for what' })).toBeVisible()
   await expect(page.getByTestId('kids-to-add')).toHaveCount(0)
   await shot(page, 'agreements-no-kids', info.project.name)
+  await page.waitForTimeout(450) // two taps on Back within 0.4 seconds count as one
   await page.getByRole('main').getByRole('link', { name: 'Back' }).click()
   await page.getByTestId('more').getByRole('link', { name: 'Learn' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn')

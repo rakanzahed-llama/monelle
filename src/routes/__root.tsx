@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, useSyncExternalStore } from 'react'
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext, useRouter, useRouterState, type ErrorComponentProps } from '@tanstack/react-router'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AppLock } from '~/components/AppLock'
@@ -71,6 +71,22 @@ function AppError({ error, reset }: ErrorComponentProps) {
   )
 }
 
+const never = () => () => undefined
+
+/** A moving line at the top while the page she tapped is still loading. Shows only after a moment (app.css). */
+function OpeningBar() {
+  const opening = useRouterState({ select: (s) => s.isLoading })
+  // Never in the page the server sends: that one has already loaded.
+  const started = useSyncExternalStore(never, () => true, () => false)
+  useEffect(() => {
+    // iPhones only show a tap on a button (:active) when the page listens for touches.
+    const listen = () => undefined
+    document.addEventListener('touchstart', listen, { passive: true })
+    return () => document.removeEventListener('touchstart', listen)
+  }, [])
+  return started && opening ? <div className="opening-bar" data-testid="opening" aria-hidden="true" /> : null
+}
+
 function RootDocument({ children }: { children: ReactNode }) {
   const routeId = useRouterState({ select: (s) => s.matches.at(-1)?.routeId })
   const route = pageRoute(routeId)
@@ -90,6 +106,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <QuickExit />
         {/* iPhone Safari: keeps the page from showing behind the clock (app.css). Not on the opening page, where the sunrise runs to the top. */}
         {routeId !== '/' && <div data-top-strip="" aria-hidden="true" />}
+        <OpeningBar />
         {children}
         <AppLock />
         <Scripts />

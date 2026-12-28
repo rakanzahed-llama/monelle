@@ -162,6 +162,33 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 
   }
 }
 
+/* Every tap shows at once, before anything loads: what she touches dims and shrinks a little
+   under her finger, then eases back so even a quick tap is seen. Outside the layers, so it
+   works on every button and link without adding a class. Dragging a finger to scroll doesn't count. */
+a[href], button, summary { -webkit-tap-highlight-color: transparent; transition: scale .25s ease-out, opacity .25s ease-out, filter .15s; }
+:is(a[href], button, summary):active:not(:disabled) { scale: .96; opacity: .6; transition-duration: 0s; }
+/* Slow connection: a moving line at the top, only if the page takes longer than a moment. */
+.opening-bar {
+  position: fixed;
+  top: var(--top-band, 0px);
+  left: 0;
+  width: 100%;
+  height: 4px;
+  z-index: 35;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--sage-bg);
+  opacity: 0;
+  animation: opening-show .15s .2s forwards;
+}
+.opening-bar::after { content: ''; position: absolute; inset: 0 60% 0 0; border-radius: 4px; background: var(--sage); animation: opening-move 1.1s ease-in-out infinite; }
+@keyframes opening-show { to { opacity: 1; } }
+@keyframes opening-move { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) {
+  :is(a[href], button, summary):active:not(:disabled) { scale: none; }
+  .opening-bar::after { inset: 0; animation: none; }
+}
+
 /* App lock: hide everything but quick exit and the unlock screen until she unlocks. */
 html[data-locked] body > :not([data-quick-exit]):not(#app-lock):not(script) { visibility: hidden !important; }
 

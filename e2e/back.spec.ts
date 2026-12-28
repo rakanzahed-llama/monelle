@@ -4,6 +4,8 @@ import { expect, test } from '@playwright/test'
 async function at(page: import('@playwright/test').Page, url: RegExp, heading: string) {
   await expect(page).toHaveURL(url)
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(heading)
+  // Nobody taps Back again this fast: two taps within 0.4 seconds count as one.
+  await page.waitForTimeout(450)
 }
 const ready = (page: import('@playwright/test').Page) => page.locator('html[data-ready]').waitFor({ state: 'attached' })
 

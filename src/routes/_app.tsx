@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, Outlet, createFileRoute, redirect, useLocation } from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute, redirect, useLocation, useRouter } from '@tanstack/react-router'
 import { useIsMutating, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '~/components/Icon'
 import { SheetsProvider } from '~/components/Sheets'
@@ -10,12 +10,16 @@ import { leaveDemo, resetDemo } from '~/lib/demo'
 import { rememberPage } from '~/lib/back'
 import { appName, isDiscreetCookie, setDiscreetCookie } from '~/lib/discreet'
 import { withTimeLimit } from '~/lib/time-limit'
+import { viewerMemory } from '~/lib/viewer'
 import { debtMinimumOps, useChange, useHousehold, useIsDemo } from '~/lib/household'
 
-/** Everything inside the signed-in app. The user is checked on the server before each page. */
+/** Only used in the browser: on the server, every request asks for itself. */
+const viewer = viewerMemory(() => withTimeLimit(getViewer()), () => document.cookie)
+
+/** Everything inside the signed-in app. The user is checked on the server on every page: before the first one, and behind the others. */
 export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
-    const user = await withTimeLimit(getViewer())
+    const user = typeof document === 'undefined' ? await withTimeLimit(getViewer()) : await viewer.get(() => window.location.reload())
     if (!user) throw redirect({ to: '/login', replace: true })
     if (user.needsCode) throw redirect({ to: '/verify', replace: true })
     if (!user.onboarded) throw redirect({ to: '/onboarding', replace: true })
@@ -24,9 +28,35 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
+/** Once the page is open and quiet, fetches the code of the other pages, so the first tap on each opens straight away too. */
+function useReadyPages() {
+  const router = useRouter()
+  useEffect(() => {
+    // She asked her phone to use less data: pages are fetched when she opens them.
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    let stopped = false
+    const t = setTimeout(async () => {
+      for (const to of [...MAIN.map((i) => i.to), ...MORE_PATHS]) {
+        if (stopped) return
+        const route = Object.values(router.routesById).find((r) => r.fullPath === to || r.fullPath === `${to}/`)
+        // One at a time. If one can't be fetched now, opening that page tries again and says so if it fails.
+        if (route) await Promise.resolve(router.loadRouteChunk(route)).catch(() => undefined)
+      }
+    }, 1_500)
+    return () => {
+      stopped = true
+      clearTimeout(t)
+    }
+  }, [router])
+}
+
 function AppLayout() {
   const queryClient = useQueryClient()
   const { pathname, hash, state } = useLocation()
+  const { user } = Route.useRouteContext()
+  // The first page came from the server with its answer. Later pages open without waiting for it.
+  useEffect(() => viewer.remember(user), [user])
+  useReadyPages()
   // So Back can return her to the page she was just on.
   useEffect(() => rememberPage(state.__TSR_index, pathname), [state.__TSR_index, pathname])
   const household = useHousehold()
