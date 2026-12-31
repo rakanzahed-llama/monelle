@@ -72,7 +72,7 @@ Also check **Authentication → Multi-Factor**: **TOTP (App Authenticator)** mus
 
 ## 6. Sign-in emails (Resend)
 
-Supabase sends the sign-in emails: **Confirm your email** when she signs up, **Reset your password**, and **Change your email address**. Monelle’s own code sends no email (reminders are phone notifications).
+Supabase sends the sign-in emails: **Confirm your email** when she signs up, **Reset your password**, and **Change your email address**. Monelle’s own code sends only early access invitations (below) and the alert email to you (reminders are phone notifications).
 
 Supabase’s built-in sender is only for testing: it sends very few emails an hour and may only deliver to your own team’s addresses. So Supabase sends through **Resend**, a separate email service. **Keep the Resend account and its API key.** If either goes, sign-up confirmations and password resets stop arriving, and the app shows no error.
 
@@ -107,6 +107,22 @@ Someone else may see her inbox. The wording of these emails is in Supabase under
 **Limits**
 
 Resend’s free plan caps emails a day and a month. That is plenty for a beta; check Resend’s current plans before a launch.
+
+**Early access invitations**
+
+People join the list at `/early-access`. Inviting them is done from your computer, in the Monelle folder. Nothing is sent or changed unless you add `--yes`.
+
+First, add two lines to `.env.local`: `RESEND_API_KEY` (a Resend key with **Sending access**) and `INVITE_EMAIL_FROM` (for example `Monelle <hello@yourdomain.com>`, on your verified domain).
+
+| To | Run |
+|---|---|
+| See how many are waiting | `npm run early-access` |
+| Invite the 10 who have waited longest | `npm run early-access -- invite 10 --yes` |
+| Invite one person, such as someone's trusted helper | `npm run early-access -- invite --email name@example.com --yes` |
+| Let only invited people create an account | `npm run early-access -- close --yes` |
+| Let anyone create an account again | `npm run early-access -- open --yes` |
+
+An invitation works for 14 days, and only with the email it was sent to. While sign-up is closed, a trusted helper without an account needs an invitation too. Invitations count towards Resend's daily limit, which password reset emails share, so keep each batch small.
 
 ## 7. Check where the server runs
 

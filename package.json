@@ -15,7 +15,8 @@
     "db:types": "node scripts/db.mjs types",
     "test:rls": "vitest run --config vitest.rls.config.ts",
     "eval:mona": "vitest run --config vitest.eval.config.ts --reporter=verbose --silent=false",
-    "plus:code": "node scripts/plus-code.mjs"
+    "plus:code": "node scripts/plus-code.mjs",
+    "early-access": "node scripts/early-access.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

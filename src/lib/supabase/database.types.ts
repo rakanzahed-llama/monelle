@@ -259,6 +259,20 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"early_access": {
+                  Row: {
+                    "email": string,"id": string,"invite_expires_at": string | null,"invite_hash": string | null,"invited_at": string | null,"joined_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email": string,"id"?: string,"invite_expires_at"?: string | null,"invite_hash"?: string | null,"invited_at"?: string | null,"joined_at"?: string
+                  }
+                  Update: {
+                    "email"?: string,"id"?: string,"invite_expires_at"?: string | null,"invite_hash"?: string | null,"invited_at"?: string | null,"joined_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"error_reports": {
                   Row: {
                     "created_at": string,"id": number,"message": string,"release": string | null,"route": string | null,"source": string,"stack": string | null,"user_agent": string | null,"user_id": string | null
@@ -433,6 +447,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"signup_settings": {
+                  Row: {
+                    "id": boolean,"open": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"open"?: boolean
+                  }
+                  Update: {
+                    "id"?: boolean,"open"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"support_receipts": {
                   Row: {
                     "amount": number | null,"bank_item_id": string | null,"created_at": string,"expected_amount": number | null,"id": string,"income_source_id": string,"month": string,"note": string | null,"received_on": string | null,"status": string,"user_id": string
@@ -508,6 +536,9 @@ isOneToOne: false
                            },
 "is_plus":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"join_early_access":
+{ Args: { "p_email": string }; Returns: string
                            },
 "mfa_ok":
 { Args: Record<PropertyKey, never>; Returns: boolean

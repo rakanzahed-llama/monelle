@@ -68,10 +68,10 @@ export function AuthShell({ title, sub, back = '/', children }: { title: string;
   )
 }
 
-export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: NextPlace }) {
+export function AuthForm({ mode, next, invitedEmail }: { mode: 'login' | 'signup'; next?: NextPlace; invitedEmail?: string | null }) {
   const router = useRouter()
   const [firstName, setFirstName] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(invitedEmail ?? '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -150,8 +150,8 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'signup'; next?: Next
             <input className={inputCls} value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" aria-describedby="hint-name" />
           </Field>
         )}
-        <Field label="Email" hint={mode === 'signup' ? 'Use an email only you can open. We’ll send a link there to confirm it.' : undefined} hintId="hint-email">
-          <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" aria-describedby={mode === 'signup' ? 'hint-email' : undefined} />
+        <Field label="Email" hint={invitedEmail ? 'Your invitation only works with this email. We’ll send a link there to confirm it.' : mode === 'signup' ? 'Use an email only you can open. We’ll send a link there to confirm it.' : undefined} hintId="hint-email">
+          <input className={inputCls} type="email" readOnly={!!invitedEmail} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" aria-describedby={mode === 'signup' ? 'hint-email' : undefined} />
         </Field>
         <PasswordField
           label="Password"

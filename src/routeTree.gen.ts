@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DemoRouteImport } from './routes/demo'
+import { Route as EarlyAccessRouteImport } from './routes/early-access'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HelperRouteImport } from './routes/helper'
 import { Route as LoginRouteImport } from './routes/login'
@@ -67,6 +68,11 @@ const AppRoute = AppRouteImport.update({
 const DemoRoute = DemoRouteImport.update({
   id: '/demo',
   path: '/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EarlyAccessRoute = EarlyAccessRouteImport.update({
+  id: '/early-access',
+  path: '/early-access',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -283,6 +289,7 @@ const ApiCronRemindersRoute = ApiCronRemindersRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
+  '/early-access': typeof EarlyAccessRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
@@ -329,6 +336,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
+  '/early-access': typeof EarlyAccessRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
@@ -377,6 +385,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/demo': typeof DemoRoute
+  '/early-access': typeof EarlyAccessRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/helper': typeof HelperRoute
   '/login': typeof LoginRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/demo'
+    | '/early-access'
     | '/forgot-password'
     | '/helper'
     | '/login'
@@ -471,6 +481,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/demo'
+    | '/early-access'
     | '/forgot-password'
     | '/helper'
     | '/login'
@@ -518,6 +529,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/demo'
+    | '/early-access'
     | '/forgot-password'
     | '/helper'
     | '/login'
@@ -566,6 +578,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   DemoRoute: typeof DemoRoute
+  EarlyAccessRoute: typeof EarlyAccessRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HelperRoute: typeof HelperRoute
   LoginRoute: typeof LoginRoute
@@ -608,6 +621,13 @@ declare module '@tanstack/react-router' {
       path: '/demo'
       fullPath: '/demo'
       preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/early-access': {
+      id: '/early-access'
+      path: '/early-access'
+      fullPath: '/early-access'
+      preLoaderRoute: typeof EarlyAccessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -965,6 +985,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   DemoRoute: DemoRoute,
+  EarlyAccessRoute: EarlyAccessRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HelperRoute: HelperRoute,
   LoginRoute: LoginRoute,

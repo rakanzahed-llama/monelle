@@ -3,6 +3,7 @@ import { LegalLinks } from '~/components/LegalPage'
 import { Logo } from '~/components/Logo'
 import { btn } from '~/components/ui'
 import { SampleQr } from '~/components/SampleQr'
+import { Sunrise } from '~/components/Sunrise'
 import { shareMeta } from '~/lib/share-meta'
 
 export const Route = createFileRoute('/')({
@@ -14,15 +15,7 @@ export const Route = createFileRoute('/')({
 function Landing() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-bg">
-      <div className="relative h-[clamp(260px,42vh,400px)] flex-none overflow-hidden md:mt-8 md:rounded-t-[32px]" aria-hidden="true">
-        <svg viewBox="0 0 390 400" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full">
-          <rect width="390" height="400" fill="var(--peach)" />
-          <circle cx="195" cy="250" r="130" fill="var(--peach-2)" />
-          <circle cx="195" cy="250" r="88" fill="var(--peach-bar)" />
-          <path d="M0 300 Q195 230 390 300 L390 400 L0 400 Z" fill="light-dark(#B9D3C0, #2f4a3b)" />
-          <path d="M0 345 Q195 290 390 345 L390 400 L0 400 Z" fill="var(--sage-bar)" />
-        </svg>
-      </div>
+      <Sunrise className="h-[clamp(260px,42vh,400px)]" />
       <div className="relative -mt-8 flex flex-1 flex-col gap-3.5 rounded-t-[32px] bg-bg px-6 pt-8 pb-[calc(34px+env(safe-area-inset-bottom))]">
         <Logo />
         <h1 className="text-[34px] leading-[1.1]">Feel good about your money, one small step at a time.</h1>

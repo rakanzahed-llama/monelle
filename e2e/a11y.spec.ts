@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
  * example household. Catches missing labels, low contrast, buttons without names, links told
  * apart by colour alone and similar. It can't judge everything: a person with a screen reader still should.
  */
-const PUBLIC = ['/', '/login', '/signup', '/forgot-password', '/privacy', '/terms', '/support']
+const PUBLIC = ['/', '/login', '/signup', '/early-access', '/forgot-password', '/privacy', '/terms', '/support']
 const SIGNED_IN = ['/home', '/budget', '/afford', '/week', '/plan', '/goals', '/more', '/money', '/bank', '/child-support', '/agreements', '/big-sum', '/checklist', '/credit', '/learn', '/ask', '/profile']
 
 async function check(page: Page, path: string) {

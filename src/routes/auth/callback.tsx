@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
+import { refusedNewUser } from '~/lib/early-access'
+import { signupIsOpen } from '~/lib/early-access.server'
 import { logServerError } from '~/lib/errors.server'
 import { errorCode } from '~/lib/failures'
 import { codeRefused, withoutCode, type LinkProblem } from '~/lib/link-problem'
@@ -12,7 +14,7 @@ async function signIn(url: URL): Promise<LinkProblem | null> {
   const parsed = Query.safeParse({ code: url.searchParams.get('code'), next: url.searchParams.get('next') ?? undefined })
   let problem: LinkProblem
   let code = 'no code'
-  if (!parsed.success) problem = withoutCode(url.searchParams)
+  if (!parsed.success) problem = withoutCode(url.searchParams, !refusedNewUser(url.searchParams) || (await signupIsOpen().catch(() => true)))
   else {
     try {
       const { error } = await getServerSupabase().auth.exchangeCodeForSession(parsed.data.code)

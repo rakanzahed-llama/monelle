@@ -93,6 +93,7 @@ const PAGES: Record<string, string> = {
   '/onboarding': 'Setup',
   '/login': 'Sign in',
   '/signup': 'Create your account',
+  '/early-access': 'The early access page',
   '/verify': 'The sign-in code page',
   '/forgot-password': 'Forgot your password',
   '/reset-password': 'Choose a new password',
@@ -136,6 +137,7 @@ function serverKind(route: string, message: string): Kind {
   if (route === 'old-reports') return real('old-reports', 'old error reports', () => 'Old error reports couldn’t be deleted. Our privacy page says they go after 90 days.')
   if (route === 'live-bank/disconnect') return real('bank disconnect', 'disconnecting a bank', (n) => `Disconnecting a bank failed ${times(n)}. The bank may still be sharing someone’s information.`)
   if (route.startsWith('live-bank/')) return FAILED.bank
+  if (route === 'early-access') return real('early-access', 'the early access list', (n) => `The early access list: joining, leaving or checking an invitation failed ${times(n)}.`)
   if (route === '/api/cron/alerts') return real('alerts', 'this daily email', (n) => `This daily email: it couldn’t be sent ${times(n)}.`)
   if (route === 'delete' || route === 'setup' || route === 'reminders' || route === 'sign-in') return FAILED[route]
   return real('other', 'the server', (n) => `Monelle’s server: something failed ${times(n)}.`)

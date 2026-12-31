@@ -26,6 +26,9 @@ function Privacy() {
       <h2>What Monelle keeps</h2>
       <ul>
         <li>
+          <b>Early access list:</b> if you join it, your email address and the date you joined. We use it only to invite you. It’s deleted from the list when you create your account, or when you tap Leave the list in your invitation.
+        </li>
+        <li>
           <b>Your account:</b> your email address, your first name, and how you sign in (password or Google). If you turn on two-step sign-in, the secret for your authenticator app.
         </li>
         <li>
