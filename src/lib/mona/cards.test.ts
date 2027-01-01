@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { arrangementChecks, childCostLedger, plan, position, supportSummary, whatIf, type IsoDate } from '../finance'
-import { buildDemoHousehold } from '../fixtures/demo'
+import { buildTestHousehold } from '../fixtures/demo'
 import { applyOps } from '../household'
 import { toArrangementPayments, toArrangements, toChildCosts, toHousehold, toSupportRecords, toSupportSources, type HouseholdData } from '../household-data'
 import { cardOps, cardView } from './cards'
@@ -40,7 +40,7 @@ describe('Ask Monelle write tools only propose', () => {
     ['add_child_cost', { kind: 'cost', what: 'Swim lessons', amount: 60, paid_by: 'her' }],
     ['mark_arrangement_paid', { arrangement_id: PHONE }],
   ])('%s changes nothing until she taps Confirm', (name, input) => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const before = JSON.stringify(d)
     const r = runTool(name, input, d, TODAY, () => 'p1')
     expect(JSON.stringify(d)).toBe(before)
@@ -51,7 +51,7 @@ describe('Ask Monelle write tools only propose', () => {
 
 describe('record_support_payment', () => {
   it('works out received, late, partial or missed the same way as Child support', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const kind = (input: object) => (propose(d, 'record_support_payment', input) as Extract<Proposal, { kind: 'record_support' }>).supportStatus
     expect(kind({ amount_arrived: 600, received_on: '2026-12-05' })).toBe('received')
     expect(kind({ amount_arrived: 600, received_on: '2026-12-09' })).toBe('late')
@@ -61,7 +61,7 @@ describe('record_support_payment', () => {
   })
 
   it('on Confirm, the record and the unpaid total match the Child support screen', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const before = supportNow(d)
     const p = propose(d, 'record_support_payment', { amount_arrived: 350, received_on: '2026-12-09' })
     if (p.kind !== 'record_support') throw new Error()
@@ -73,7 +73,7 @@ describe('record_support_payment', () => {
   })
 
   it('can fix an earlier month and says it replaces what was there', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'record_support_payment', { amount_arrived: 600, received_on: '2026-10-20', month: '2026-10' })
     if (p.kind !== 'record_support') throw new Error()
     expect(p.replaces).toBe('partial')
@@ -82,7 +82,7 @@ describe('record_support_payment', () => {
   })
 
   it('refuses a future date or a month that hasn’t started', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     expect(() => runTool('record_support_payment', { amount_arrived: 600, received_on: '2026-12-20' }, d, TODAY, () => 'p')).toThrow()
     expect(() => runTool('record_support_payment', { amount_arrived: 600, month: '2027-01' }, d, TODAY, () => 'p')).toThrow()
   })
@@ -90,7 +90,7 @@ describe('record_support_payment', () => {
 
 describe('add_to_goal', () => {
   it('on Confirm, adds to the goal the way I put money aside does, and never moves money', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'add_to_goal', { goal_id: SUMMER_CAMP, amount: 30 })
     if (p.kind !== 'add_to_goal') throw new Error()
     expect(p.impact.saved).toEqual({ before: 300, after: 330 })
@@ -101,7 +101,7 @@ describe('add_to_goal', () => {
   })
 
   it('adds safety cushion money to her savings account, as the goal page does', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const savings = () => d.accounts.filter((a) => a.owner === 'mine' && a.account_type === 'savings')
     const total = (x: HouseholdData) => x.accounts.filter((a) => a.owner === 'mine' && a.account_type === 'savings').reduce((s, a) => s + a.balance, 0)
     expect(savings().length).toBeGreaterThan(0)
@@ -110,13 +110,13 @@ describe('add_to_goal', () => {
   })
 
   it('refuses a goal that isn’t hers', () => {
-    expect(() => runTool('add_to_goal', { goal_id: 'nope', amount: 30 }, buildDemoHousehold(TODAY), TODAY, () => 'p')).toThrow(/list_goals/)
+    expect(() => runTool('add_to_goal', { goal_id: 'nope', amount: 30 }, buildTestHousehold(TODAY), TODAY, () => 'p')).toThrow(/list_goals/)
   })
 })
 
 describe('add_child_cost', () => {
   it('on Confirm, the balance matches Costs shared with your former partner', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'add_child_cost', { kind: 'cost', what: 'Swim lessons', amount: 60, paid_by: 'her' })
     if (p.kind !== 'add_child_cost') throw new Error()
     expect(p.herSharePct).toBe(50)
@@ -126,7 +126,7 @@ describe('add_child_cost', () => {
   })
 
   it('a payment between them moves the balance by its full amount', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'add_child_cost', { kind: 'payment', amount: 40, paid_by: 'former_partner' })
     if (p.kind !== 'add_child_cost') throw new Error()
     expect(p.impact.balance.after).toBe(p.impact.balance.before - 40)
@@ -135,13 +135,13 @@ describe('add_child_cost', () => {
   })
 
   it('needs to know what a cost was for', () => {
-    expect(() => runTool('add_child_cost', { kind: 'cost', amount: 60, paid_by: 'her' }, buildDemoHousehold(TODAY), TODAY, () => 'p')).toThrow()
+    expect(() => runTool('add_child_cost', { kind: 'cost', amount: 60, paid_by: 'her' }, buildTestHousehold(TODAY), TODAY, () => 'p')).toThrow()
   })
 })
 
 describe('mark_arrangement_paid', () => {
   it('on Confirm, the bill no longer shows "No payment shows"', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const today = TODAY
     const status = (x: HouseholdData) => arrangementChecks(toHousehold(x), toArrangements(x), toArrangementPayments(x), today).find((c) => c.id === JOINT_CARD)?.state
     expect(status(d)).toBe('missing')
@@ -152,13 +152,13 @@ describe('mark_arrangement_paid', () => {
   })
 
   it('only for something her former partner agreed to pay', () => {
-    expect(() => runTool('mark_arrangement_paid', { arrangement_id: SPLIT }, buildDemoHousehold(TODAY), TODAY, () => 'p')).toThrow(/former partner/)
+    expect(() => runTool('mark_arrangement_paid', { arrangement_id: SPLIT }, buildTestHousehold(TODAY), TODAY, () => 'p')).toThrow(/former partner/)
   })
 })
 
 describe('the cards', () => {
   it('use plain words and never say category, log, ex, he or she', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const spending = d.categories.find((c) => c.bucket === 'flexible')!
     const cards = [
       propose(d, 'record_support_payment', { amount_arrived: 0 }),
@@ -180,7 +180,7 @@ describe('the cards', () => {
   })
 
   it('show a card as failed if what it was for has been deleted', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'add_to_goal', { goal_id: SUMMER_CAMP, amount: 30 })
     expect(typeof cardOps({ ...d, goals: d.goals.filter((g) => g.id !== SUMMER_CAMP) }, p, TODAY)).toBe('string')
   })
@@ -209,7 +209,7 @@ const bankItem = (id: string, description: string, amount: number, categoryId: s
   }) as unknown as HouseholdData['bankItems'][number]
 
 function withBank(): HouseholdData {
-  const d = buildDemoHousehold(TODAY)
+  const d = buildTestHousehold(TODAY)
   const dining = d.categories.find((c) => c.name === 'Dining out')!.id
   d.bankItems = [bankItem('b1', 'TRATTORIA ROMA 0423', 54, dining), bankItem('b2', 'NETFLIX.COM 1', 15.99), bankItem('b3', 'NETFLIX.COM 2', 15.99), bankItem('b4', 'PAYROLL RIVERSIDE', -2400)]
   return d
@@ -248,7 +248,7 @@ describe('bank payments', () => {
 
 describe('update_balance', () => {
   it('on Confirm, What’s mine and the owns-minus-owes figure match the card', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'update_balance', { kind: 'debt', id: id(20), new_balance: 1200 })
     if (p.kind !== 'update_balance') throw new Error()
     expect(p.impact.net).toEqual({ before: 7200, after: 7500 })
@@ -256,7 +256,7 @@ describe('update_balance', () => {
   })
 
   it('a joint account changes, but not what counts as hers', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'update_balance', { kind: 'account', id: id(13), new_balance: 3000 })
     if (p.kind !== 'update_balance') throw new Error()
     expect(p.counted).toBe(false)
@@ -267,7 +267,7 @@ describe('update_balance', () => {
 
 describe('add_bill and add_goal', () => {
   it('add_bill: spending money goes down by the bill, the same as My month', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'add_bill', { name: 'Childcare', amount: 120, due_day: 12 })
     if (p.kind !== 'add_bill') throw new Error()
     expect(p.impact.allowance).toEqual({ before: 700, after: 580 })
@@ -276,7 +276,7 @@ describe('add_bill and add_goal', () => {
   })
 
   it('add_goal: weekly amounts become monthly, and the ready-by date is shown', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const p = propose(d, 'add_goal', { title: 'Laptop', target: 500, amount: 25, every: 'week', kind: 'other' })
     if (p.kind !== 'add_goal') throw new Error()
     expect(p.monthly).toBe(108.33)
@@ -289,7 +289,7 @@ describe('add_bill and add_goal', () => {
 
 describe('what_if', () => {
   it('gives the What if numbers and saves nothing', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     const rent = d.categories.find((c) => c.name === 'Rent')!
     const before = JSON.stringify(d)
     const r = runTool('what_if', { bill_id: rent.id, bill_new_amount: rent.monthly_limit + 150 }, d, TODAY, () => 'p')
@@ -305,7 +305,7 @@ describe('what_if', () => {
 
 describe('Undo after Confirm', () => {
   it('tells Monelle it was taken back', () => {
-    const p = propose(buildDemoHousehold(TODAY), 'add_to_goal', { goal_id: SUMMER_CAMP, amount: 30 })
+    const p = propose(buildTestHousehold(TODAY), 'add_to_goal', { goal_id: SUMMER_CAMP, amount: 30 })
     expect(outcomeNote({ ...p, status: 'undone' })).toBe('(She tapped Confirm, then Undo: $30 recorded toward Summer camp was taken back, so nothing changed.)')
   })
 })

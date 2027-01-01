@@ -290,10 +290,10 @@ describe('the read tools give the same numbers as the screens (finance.ts)', () 
 
 describe('get_big_sum_plan', () => {
   it('gives her plan for a big sum in its safe order, without moving money', async () => {
-    const { buildDemoHousehold } = await import('../fixtures/demo')
+    const { buildTestHousehold } = await import('../fixtures/demo')
     const { recordBigSumOps } = await import('../big-sum')
     const { applyOps } = await import('../household')
-    const base = buildDemoHousehold(TODAY)
+    const base = buildTestHousehold(TODAY)
     const d = applyOps(base, recordBigSumOps({ kind: 'settlement', amount: 25000, receivedOn: TODAY, keptIn: { kind: 'none' } }).ops, U)
     const r = runTool('get_big_sum_plan', {}, d, TODAY, () => 'x').result as Record<string, unknown>[]
     expect(r).toHaveLength(1)

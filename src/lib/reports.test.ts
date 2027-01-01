@@ -1,11 +1,11 @@
 import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { renderPdf } from './pdf'
 import { REPORT_FOOTER, lawyerSummary, reportFileName, supportHistoryReport, type Report } from './reports'
 
 const TODAY = '2026-11-18'
-const demo = () => buildDemoHousehold(TODAY)
+const demo = () => buildTestHousehold(TODAY)
 const allText = (r: Report) => JSON.stringify(r)
 const tables = (r: Report, heading: string) => r.sections.find((s) => s.heading === heading)!.blocks.flatMap((b) => (b.kind === 'table' ? [b.table] : []))
 

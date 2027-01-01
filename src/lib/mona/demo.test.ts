@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { emergencyFund, monthSpending, plan, position } from '../finance'
-import { buildDemoHousehold } from '../fixtures/demo'
+import { buildDemoHousehold, buildTestHousehold } from '../fixtures/demo'
 import { toHousehold } from '../household-data'
 import { demoReply } from './demo'
 
 const TODAY = '2026-11-18'
-const d = buildDemoHousehold(TODAY)
+const d = buildTestHousehold(TODAY)
 let n = 0
 const ask = (q: string) => demoReply(q, d, TODAY, () => `p${++n}`)
 
@@ -17,13 +17,32 @@ describe('demo household', () => {
     expect(emergencyFund(h).target).toBe(6150)
   })
 
+  it('the example people see adds up, with money left and the payments on her debts in step', () => {
+    for (const today of ['2026-11-18', '2027-01-19', '2027-02-28', '2027-03-01']) {
+      const e = buildDemoHousehold(today)
+      const h = toHousehold(e)
+      expect(plan(h)).toMatchObject({ income: 5500, fixed: 2450, variable: 850, essentials: 3300, savings: 700, flexibleAllowance: 1500 })
+      expect(position(h)).toMatchObject({ assets: 69500, debts: 3900, net: 65600 })
+      expect(emergencyFund(h).target).toBe(15000)
+      expect(plan(h).flexiblePlanned).toBe(1500)
+      const mins = e.debts.filter((x) => x.owner === 'mine').reduce((t, x) => t + (x.minimum_payment ?? 0), 0)
+      expect(e.categories.find((c) => c.system_key === 'debt_minimums')?.monthly_limit).toBe(mins)
+      const s = monthSpending(h, today)
+      expect(s.leftThisWeek).toBeGreaterThan(0)
+      expect(s.categories.every((c) => c.spent <= c.limit)).toBe(true)
+      const byMonth = new Map<string, number>()
+      for (const t of e.recentTransactions) byMonth.set(t.spent_on.slice(0, 7), (byMonth.get(t.spent_on.slice(0, 7)) ?? 0) + t.amount)
+      expect([...byMonth.values()].every((v) => v <= 1500)).toBe(true)
+    }
+  })
+
   it('only has spending up to today, all within this month', () => {
     expect(d.transactions.every((t) => t.spent_on >= '2026-11-01' && t.spent_on <= TODAY)).toBe(true)
     expect(monthSpending(toHousehold(d), TODAY).leftThisMonth).toBeLessThan(700)
   })
 
   it('works on the 1st of a month too', () => {
-    const first = buildDemoHousehold('2026-12-01')
+    const first = buildTestHousehold('2026-12-01')
     expect(first.transactions.every((t) => t.spent_on === '2026-12-01')).toBe(true)
   })
 })

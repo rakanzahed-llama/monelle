@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { moreGroups } from '~/components/nav'
 import { CHECKLIST_KEYS, checklistFor } from './content'
 import { CREDIT_KEYS, creditGroupsFor } from './credit'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { goalKindsFor } from './goals'
 import { sectionsFor } from './helpers'
 import type { HouseholdData } from './household-data'
@@ -14,7 +14,7 @@ import { thingsToSort } from './path'
 import { lawyerSummary } from './reports'
 
 const TODAY = '2026-12-10'
-const sarah = buildDemoHousehold(TODAY)
+const sarah = buildTestHousehold(TODAY)
 const widow: HouseholdData = {
   ...sarah,
   profile: { ...sarah.profile, situation: 'widowed', has_children: false, has_former_partner: null, shares_child_costs: false },

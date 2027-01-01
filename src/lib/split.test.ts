@@ -1,6 +1,6 @@
 /** Rule 21: a type of spending with no amount shares her spending money, so it's never over, late or "$0". */
 import { describe, expect, it } from 'vitest'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { affordCheck, monthSpending, noAmountSet, overspendCauses, plan, splitLeft } from './finance'
 import { toHousehold, type HouseholdData } from './household-data'
 import { cardView } from './mona/cards'
@@ -9,7 +9,7 @@ import { lawyerSummary } from './reports'
 
 const TODAY = '2026-11-18'
 const unsplit = (): HouseholdData => {
-  const d = buildDemoHousehold(TODAY)
+  const d = buildTestHousehold(TODAY)
   return { ...d, categories: d.categories.map((c) => (c.bucket === 'flexible' ? { ...c, monthly_limit: 0 } : c)) }
 }
 const dining = (d: HouseholdData) => d.categories.find((c) => c.name === 'Dining out')!
@@ -29,7 +29,7 @@ describe('spending money that isn’t split', () => {
   })
 
   it('the numbers that matter are the same, split or not', () => {
-    const a = toHousehold(buildDemoHousehold(TODAY))
+    const a = toHousehold(buildTestHousehold(TODAY))
     const b = toHousehold(unsplit())
     expect(plan(b).flexibleAllowance).toBe(plan(a).flexibleAllowance)
     const x = monthSpending(a, TODAY)

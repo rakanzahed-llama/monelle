@@ -20,7 +20,7 @@ import {
   upcoming,
   type Category,
 } from './finance'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { toArrangementPayments, toArrangements, toHousehold, type HouseholdData } from './household-data'
 import { applyOps } from './household'
 import { cardOps, cardView } from './mona/cards'
@@ -36,7 +36,7 @@ import { formatMoney } from './format'
 const NONE = { bills: false, support: false, arrangements: false, review: false, checkin: false }
 const run = (name: string, input: unknown, d: HouseholdData, today: string) => runTool(name, input, d, today, () => 'p')
 const sarah = (today: string, edit: (d: HouseholdData) => void = () => {}) => {
-  const d = buildDemoHousehold(today)
+  const d = buildTestHousehold(today)
   edit(d)
   return d
 }

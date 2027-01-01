@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import type { HouseholdData } from './household-data'
 import { pickReminder, type ReminderPrefs } from './reminders'
 
@@ -8,7 +8,7 @@ const NONE: ReminderPrefs = { bills: false, support: false, arrangements: false,
 
 /** Sarah's demo household on a given day, without the demo's ready-made arrangements. */
 function sarah(today: string, edit: (d: HouseholdData) => void = () => {}): HouseholdData {
-  const d = buildDemoHousehold(today)
+  const d = buildTestHousehold(today)
   d.arrangements = []
   d.transactions = []
   edit(d)

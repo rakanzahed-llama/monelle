@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ADVISER_QUESTIONS, PAUSE_STEPS, adviserReport, bigSumView, nextBigSumStep, recordBigSumOps, stepOps, tickOps, type KeptIn } from './big-sum'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { emergencyFund } from './finance'
 import { REPORT_FOOTER } from './reports'
 import { applyOps, invertOps, toHousehold, type HouseholdData } from './household'
@@ -11,7 +11,7 @@ const TODAY = '2026-12-05'
 const USER = 'demo'
 
 function withSum(keptIn: KeptIn, amount = 25000, kind: 'settlement' | 'retirement_split' = 'settlement') {
-  const d0 = buildDemoHousehold(TODAY)
+  const d0 = buildTestHousehold(TODAY)
   const { ops, id } = recordBigSumOps({ kind, amount, receivedOn: '2026-12-01', keptIn })
   const d = applyOps(d0, ops, USER)
   return { d, row: () => d.bigSums.find((s) => s.id === id)!, id }
@@ -43,7 +43,7 @@ describe('adding a big sum', () => {
   })
 
   it('in an account already on What’s mine: nothing else is added', () => {
-    const d0 = buildDemoHousehold(TODAY)
+    const d0 = buildTestHousehold(TODAY)
     const { ops } = recordBigSumOps({ kind: 'inheritance', amount: 5000, receivedOn: TODAY, keptIn: { kind: 'existing', accountId: d0.accounts[0]!.id } })
     expect(ops).toHaveLength(1)
     expect(ops[0]).toMatchObject({ kind: 'insert', list: 'bigSums', row: { account_id: d0.accounts[0]!.id, kind: 'inheritance' } })

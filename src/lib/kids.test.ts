@@ -1,10 +1,10 @@
 /** Whether she has children, and the names that follow. */
 import { describe, expect, it } from 'vitest'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { agreementsLabel, getsSupport, hasChildren, supportLabel } from './kids'
 import type { HouseholdData } from './household-data'
 
-const sarah = buildDemoHousehold('2026-12-10')
+const sarah = buildTestHousehold('2026-12-10')
 /** Someone who set up before has_children was saved, with nothing about children. */
 const blank = (over: Partial<HouseholdData> = {}): HouseholdData => ({
   ...sarah,

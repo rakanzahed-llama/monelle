@@ -1,6 +1,6 @@
 /** Pay days, bill days, weekly pay, no income, and no former partner. */
 import { describe, expect, it } from 'vitest'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { checkDaysOps, dayValue, daysToCheck, readDay } from './days'
 import { lookAhead, monthlyFromPay, noIncomeCover, payOn, plan, upcoming, type IncomeSource } from './finance'
 import { toHousehold, type HouseholdData } from './household-data'
@@ -67,7 +67,7 @@ describe('days she hasn’t checked', () => {
   })
 
   const guessed = (): HouseholdData => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     return { ...d, categories: d.categories.map((c) => (c.bucket === 'fixed' ? { ...c, due_day: 11, day_checked: false } : c)), transactions: [], income: d.income.map((i) => (i.is_support ? i : { ...i, day_checked: false })) }
   }
   it('never sends a bill reminder from a guessed day', () => {
@@ -80,7 +80,7 @@ describe('days she hasn’t checked', () => {
   it('lists them to check, and saves only the days she gives', () => {
     const items = daysToCheck(guessed())
     expect(items[0]?.kind).toBe('income')
-    expect(daysToCheck(buildDemoHousehold(TODAY))).toEqual([])
+    expect(daysToCheck(buildTestHousehold(TODAY))).toEqual([])
     const ops = checkDaysOps(items, { [items[0]!.key]: '15', [items[1]!.key]: '' })
     expect(ops).toEqual([{ kind: 'update', list: 'income', id: items[0]!.id, patch: { pay_day: 15, day_checked: true } }])
     expect([readDay(''), readDay('29'), readDay('28'), dayValue(12, false), dayValue(12, true)]).toEqual([null, null, 28, '', '12'])
@@ -101,7 +101,7 @@ describe('no money coming in', () => {
     expect(previewPlan(a)).toMatchObject({ income: 0, essentials: 1400, covered: { money: 3000, months: 2 } })
   })
   it('only counts while nothing is coming in', () => {
-    const d = buildDemoHousehold(TODAY)
+    const d = buildTestHousehold(TODAY)
     expect(noIncomeCover(toHousehold(d))).toBeNull()
     const none = { ...d, income: [] }
     expect(noIncomeCover(toHousehold(none))).toMatchObject({ months: 3 })
@@ -112,7 +112,7 @@ describe('no money coming in', () => {
 
 describe('no former partner', () => {
   const d = (patch: Partial<HouseholdData['profile']>, bare = true): HouseholdData => {
-    const x = buildDemoHousehold(TODAY)
+    const x = buildTestHousehold(TODAY)
     return { ...x, ...(bare ? { arrangements: [], childCosts: [], receipts: [], income: x.income.filter((i) => !i.is_support), accounts: x.accounts.filter((a) => a.owner !== 'former_partner'), debts: x.debts.filter((a) => a.owner !== 'former_partner') } : {}), profile: { ...x.profile, ...patch } }
   }
   const fresh = d({ situation: 'starting_fresh', has_former_partner: false, has_children: false })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { csvCell, summaryText, toCsv, transactionsCsv } from './export'
 
 describe('exports', () => {
@@ -19,7 +19,7 @@ describe('exports', () => {
   })
 
   it('exports transactions oldest first with category names', () => {
-    const d = buildDemoHousehold('2026-11-18')
+    const d = buildTestHousehold('2026-11-18')
     const lines = transactionsCsv(d.transactions, d.categories).split('\r\n')
     expect(lines[0]).toBe('date,category,bucket,amount,note,source')
     expect(lines[1]).toBe('2026-11-01,Rent,fixed,900,Paid automatically,Added by you')
@@ -28,7 +28,7 @@ describe('exports', () => {
   })
 
   it('summarises where things stand, counting only what is hers', () => {
-    const text = summaryText(buildDemoHousehold('2026-11-18'), '2026-11-18')
+    const text = summaryText(buildTestHousehold('2026-11-18'), '2026-11-18')
     expect(text).toContain('Sarah’s money summary, Nov 18')
     expect(text).toContain('Flexible: $700')
     expect(text).toContain('Net position (mine only): $7,200')

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildDemoHousehold } from './fixtures/demo'
+import { buildTestHousehold } from './fixtures/demo'
 import { formatMoney as fmt } from './format'
 import type { GoalView } from './goals'
 import { checkinDue, effectWords, leftoverEffect, moodDetail, moodLine, partOfMonth, showCheckinCard, streakWords, suggestGoal, weekView } from './week'
 
 const TODAY = '2026-12-03' // a Thursday: the check-in looks at 23 to 29 November
-const demo = () => buildDemoHousehold(TODAY)
+const demo = () => buildTestHousehold(TODAY)
 
 describe('the check-in from her data', () => {
   it('looks at last week and suggests the goal her Sunday leftovers go to', () => {
