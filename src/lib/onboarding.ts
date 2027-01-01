@@ -6,7 +6,7 @@
 import { dueDayOf } from './days'
 import { z } from 'zod'
 import {
-  defaultFlexibleCategories,
+  startingSpendingTypes,
   emergencyFund,
   minimumDebtPayments,
   monthlyFromPay,
@@ -192,8 +192,8 @@ export function buildStartingPlan(a: Answers): StartingPlan {
     goals.push({ id: 'goal', title: a.goal.title, isEmergencyFund: false, targetAmount: a.goal.target, currentAmount: 0, monthlyContribution: a.goal.monthly })
 
   const before: Household = { income, categories, accounts, debts, goals, transactions: [] }
-  const { flexibleAllowance } = plan(before)
-  defaultFlexibleCategories(flexibleAllowance, a.hasChildren ?? a.sharesChildCosts).forEach((f, i) => categories.push(cat(`flex${i}`, f.name, 'flexible', f.monthlyLimit)))
+  // No amounts: her spending money is one total until she chooses to split it on My month.
+  startingSpendingTypes(a.hasChildren ?? a.sharesChildCosts).forEach((name, i) => categories.push(cat(`flex${i}`, name, 'flexible', 0)))
 
   return { household: { ...before, categories }, categories }
 }

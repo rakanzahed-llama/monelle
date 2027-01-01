@@ -51,7 +51,7 @@ export function cardView(p: Proposal, supportName = 'Support payments'): CardVie
           { label: 'What for', value: p.categoryName },
           { label: 'Date', value: shortDate(p.date) },
           ...(p.note ? [{ label: 'Note', value: p.note }] : []),
-          { label: `${p.categoryName} left`, value: `${fmt(p.impact.categoryLeft.before)} → ${fmt(p.impact.categoryLeft.after)}`, warn: p.impact.categoryLeft.after < 0 },
+          ...(p.impact.categoryLeft ? [{ label: `${p.categoryName} left`, value: `${fmt(p.impact.categoryLeft.before)} → ${fmt(p.impact.categoryLeft.after)}`, warn: p.impact.categoryLeft.after < 0 }] : []),
           { label: 'Spending money left', value: `${fmt(p.impact.monthLeft.before)} → ${fmt(p.impact.monthLeft.after)}`, warn: p.impact.monthLeft.after < 0 },
         ],
       }
@@ -132,7 +132,7 @@ export function cardView(p: Proposal, supportName = 'Support payments'): CardVie
           { label: 'Amount', value: fmt(p.amount) },
           { label: 'Date', value: shortDate(p.date) },
           { label: 'What for', value: p.categoryName },
-          { label: `${p.categoryName} left`, value: `${fmt(p.impact.categoryLeft.before)} → ${fmt(p.impact.categoryLeft.after)}`, warn: p.impact.categoryLeft.after < 0 },
+          ...(p.impact.categoryLeft ? [{ label: `${p.categoryName} left`, value: `${fmt(p.impact.categoryLeft.before)} → ${fmt(p.impact.categoryLeft.after)}`, warn: p.impact.categoryLeft.after < 0 }] : []),
           { label: 'Spending money left', value: `${fmt(p.impact.monthLeft.before)} → ${fmt(p.impact.monthLeft.after)}`, warn: p.impact.monthLeft.after < 0 },
         ],
       }

@@ -45,6 +45,7 @@ import {
   type SupportStatus,
   spendableBalance,
   type BigSumStep,
+  noAmountSet,
 } from '../finance'
 import { ADVISER_KEY, KIND_LABEL, PAUSE_STEPS, bigSumView, stepTitle } from '../big-sum'
 import { MILESTONE_LABEL, goalsSummary, kindInfo } from '../goals'
@@ -68,7 +69,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'list_budgets',
-    description: 'Every budget category with its id, bucket (fixed, variable or flexible), monthly limit, spent and left this month, owner, and due day for fixed bills. Use the ids with add_spending and set_budget.',
+    description: 'Every budget category with its id, bucket (fixed, variable or flexible), monthly limit, spent and left this month, owner, and due day for fixed bills. A flexible one with monthly_limit null has no amount of its own: she spends it from her spending money as one total, so never call it a $0 budget or over budget. If she wants to split it: open My month, tap Spending money, then Split my spending money; or use set_budget for one. Use the ids with add_spending and set_budget.',
     input_schema: noInput,
   },
   {
@@ -377,7 +378,8 @@ export type Proposal =
       categoryName: string
       date: IsoDate
       note: string
-      impact: { categoryLeft: { before: number; after: number }; monthLeft: { before: number; after: number } }
+      /** categoryLeft is null for a type of spending with no amount of its own. */
+      impact: { categoryLeft: { before: number; after: number } | null; monthLeft: { before: number; after: number } }
       /** Set once the app has told Monelle what happened. */
       noted?: boolean
     }
@@ -454,7 +456,8 @@ export type Proposal =
       date: IsoDate
       categoryId: string
       categoryName: string
-      impact: { categoryLeft: { before: number; after: number }; monthLeft: { before: number; after: number } }
+      /** categoryLeft is null for a type of spending with no amount of its own. */
+      impact: { categoryLeft: { before: number; after: number } | null; monthLeft: { before: number; after: number } }
       noted?: boolean
     }
   | {
@@ -660,9 +663,9 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
             id: c.id,
             name: c.name,
             bucket: c.bucket,
-            monthly_limit: c.monthly_limit,
+            monthly_limit: noAmountSet(c.bucket, c.monthly_limit) ? null : c.monthly_limit,
             spent: cs?.spent ?? 0,
-            left: c.every_months > 1 ? null : (cs?.left ?? c.monthly_limit),
+            left: c.every_months > 1 || noAmountSet(c.bucket, c.monthly_limit) ? null : (cs?.left ?? c.monthly_limit),
             ...(c.every_months > 1 ? { comes: everyWords(c.every_months), whole_bill: c.bill_amount, next_due: nextBillDate(h.categories.find((x) => x.id === c.id)!, today) } : {}),
             owner: c.owner,
             ...(c.bucket === 'fixed' ? { ...(c.every_months > 1 ? {} : { due_day: c.due_day }), ...(c.day_checked === false ? { day_not_checked: true } : {}) } : {}),
@@ -709,7 +712,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           payments_recorded: rows.length,
           by_type: s.categories
             .filter((c) => c.bucket !== 'fixed' || c.spent > 0)
-            .map((c) => ({ name: catName(c.categoryId), kind: c.bucket, limit: c.limit, spent: c.spent }))
+            .map((c) => ({ name: catName(c.categoryId), kind: c.bucket, limit: noAmountSet(c.bucket, c.limit) ? null : c.limit, spent: c.spent }))
             .sort((a, b) => b.spent - a.spent),
           went_over: causes.categories.map((c) => ({ name: catName(c.categoryId), kind: c.bucket, over_by: c.overBy, note: c.bucket === 'variable' ? 'The extra came out of spending money.' : undefined })),
           biggest_payments: biggest.map((t) => ({ date: t.spent_on, amount: t.amount, for: catName(t.category_id), note: t.note })),
@@ -756,7 +759,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
           what_for: cat.name,
           ...(r.own
             ? { her_own_money: { before: r.own.before, after: r.own.after }, months_of_costs_it_covers_after: r.own.monthsAfter }
-            : { left_this_week: r.week, left_this_month: r.month, left_in_this_part_of_plan: r.category, from_savings: r.fromSavings, safety_cushion_later_by_weeks: r.emergencyDelayWeeks }),
+            : { left_this_week: r.week, left_this_month: r.month, ...(noAmountSet(cat.bucket, cat.monthly_limit) ? {} : { left_in_this_part_of_plan: r.category }), from_savings: r.fromSavings, safety_cushion_later_by_weeks: r.emergencyDelayWeeks }),
           days_left_in_month: r.daysLeftInMonth,
         },
       }
@@ -960,7 +963,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         date: item.posted_on,
         categoryId: cat.id,
         categoryName: cat.name,
-        impact: { categoryLeft: check.category, monthLeft: check.month },
+        impact: { categoryLeft: noAmountSet(cat.bucket, cat.monthly_limit) ? null : check.category, monthLeft: check.month },
       }
       return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id } }
     }
@@ -1167,7 +1170,7 @@ export function runTool(name: string, input: unknown, d: HouseholdData, today: I
         categoryName: cat.name,
         date,
         note: (a.note ?? '').trim().slice(0, 80),
-        impact: { categoryLeft: check.category, monthLeft: check.month },
+        impact: { categoryLeft: noAmountSet(cat.bucket, cat.monthly_limit) ? null : check.category, monthLeft: check.month },
       }
       return { proposal, result: { status: 'awaiting_her_confirmation', note: 'A card is now shown to her with Confirm and Cancel. Nothing has been saved.', proposal_id: proposal.id } }
     }

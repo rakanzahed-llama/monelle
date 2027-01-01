@@ -16,6 +16,7 @@ import {
   type IsoDate,
   type Owner,
   type SupportEntryStatus,
+  noAmountSet,
 } from './finance'
 import { getsSupport, hasChildren, hasFormerPartner, showsFormerPartnerItems } from './kids'
 import { formatMoney } from './format'
@@ -114,11 +115,11 @@ function expensesSection(d: HouseholdData, today: IsoDate): ReportSection {
         c.name + (c.every_months > 1 ? ` (${money(c.bill_amount ?? 0)} ${everyWords(c.every_months)})` : ''),
         OWNER_LABEL[c.owner] + (c.owner === 'joint' && c.split_pct ? ` (her share ${c.split_pct}%)` : ''),
         bucket === 'fixed' && c.due_day && c.day_checked !== false ? (c.next_due_on ? reportDate(nextBillDate(h.categories.find((x) => x.id === c.id)!, today) ?? c.next_due_on) : ordinal(c.due_day)) : '',
-        money(c.monthly_limit),
+        noAmountSet(c.bucket, c.monthly_limit) ? 'No set amount' : money(c.monthly_limit),
         money(cs?.spent ?? 0),
       ]
     })
-    const planned = bucket === 'fixed' ? pl.fixed : bucket === 'variable' ? pl.variable : pl.flexiblePlanned
+    const planned = bucket === 'fixed' ? pl.fixed : bucket === 'variable' ? pl.variable : cats.some((c) => noAmountSet(c.bucket, c.monthly_limit)) ? Math.max(0, pl.flexibleAllowance) : pl.flexiblePlanned
     const spent = s.categories.filter((c) => c.bucket === bucket).reduce((t, c) => t + Math.round(c.spent * 100), 0) / 100
     blocks.push(h3(BUCKET_LABEL[bucket]))
     blocks.push(table({ columns: ['Category', 'Whose', 'Due', 'Monthly', 'Spent'], numeric: [false, false, false, true, true], rows, total: ['Total', '', '', money(planned), money(spent)] }))

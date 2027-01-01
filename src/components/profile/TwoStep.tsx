@@ -167,8 +167,10 @@ export function TwoStep({ userId, demo = false, onDone }: { userId: string; demo
           ) : (
             <>
               <p className="mt-1 text-sm text-soft">On your phone, open the code app, tap + (add), and point the camera at this square:</p>
+              <p className="mt-1 text-sm text-soft">
+                Can’t scan it? Choose <b className="font-semibold text-ink">Enter a setup key</b> below in the authenticator app, and then type the key from step 3.
+              </p>
               <img src={setup.qr} alt="QR code to add Monelle to your code app" width={180} height={180} className="my-3 rounded-[12px] bg-white p-2" />
-              <p className="text-[13px] text-soft">Can’t scan it? Choose Enter a setup key in the app and type the key from step 3.</p>
             </>
           )}
 

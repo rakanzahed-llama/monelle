@@ -37,9 +37,7 @@ export function WhatHappened({ view, compact }: { view: MoneyView; compact?: boo
                 <span className="block text-sm text-soft">
                   {x.bucket === 'variable'
                     ? `${fmt(x.spent)} of ${fmt(x.limit)}. The extra came out of spending money.`
-                    : x.limit > 0
-                      ? `${fmt(x.spent)} spent, budget ${fmt(x.limit)}`
-                      : `${fmt(x.spent)} spent, with no budget set`}
+                    : `${fmt(x.spent)} spent, budget ${fmt(x.limit)}`}
                 </span>
               </span>
               <span className="text-base font-semibold whitespace-nowrap text-rose">{fmt(x.overBy)} over</span>

@@ -213,6 +213,7 @@ function Onboarding() {
     if (k === 'involve' && !d.involvement) return 'Choose one to continue.'
     if (k === 'kids' && d.kids === null) return 'Choose one to continue.'
     if (k === 'income' && !d.noPay && !(n(d.pay) > 0 || (!alone && d.support && n(d.supAmt) > 0))) return 'Type how much comes in. If nothing does, tick “I don’t have money coming in right now”.'
+    if (k === 'goals' && d.goalTitle.trim() && !(n(d.goalTarget) > 0)) return `How much will “${d.goalTitle.trim()}” cost? A guess is fine. To skip it for now, clear its name.`
     return ''
   }
 
@@ -593,8 +594,8 @@ function Onboarding() {
       <>
         <MoneyRow
           id="efMonthly"
-          label="How much can you put aside each month?"
-          hint={`Each month, not the total. Over time, aim for ${fmt(P.emergencyTarget)}: enough for 3 months of bills, groceries and transport. You can change it later on Goals.`}
+          label="How much can you put in your safety cushion each month?"
+          hint={`A monthly amount, not the total. Over time, aim for ${fmt(P.emergencyTarget)}: enough for 3 months of bills, groceries and transport. You can change it later on Goals.`}
           value={d.efMonthly}
           onChange={(v) => set({ efMonthly: v })}
         />
@@ -603,8 +604,13 @@ function Onboarding() {
             <input id="ob_goalTitle" className={inputCls} value={d.goalTitle} maxLength={60} placeholder={hasKids ? 'e.g. Kids summer camp' : 'e.g. A short break'} onChange={(e) => set({ goalTitle: e.target.value })} />
           </Field>
         </div>
-        <MoneyRow id="goalTarget" label="How much it costs in total" value={d.goalTarget} onChange={(v) => set({ goalTarget: v })} />
-        <MoneyRow id="goalMonthly" label="Put aside each month" value={d.goalMonthly} onChange={(v) => set({ goalMonthly: v })} />
+        {/* Only once she has named it, so it's clear what these two are about. */}
+        {d.goalTitle.trim() && (
+          <div className="mt-3 rounded-[20px] bg-warm px-4 py-2.5" role="group" aria-label={d.goalTitle.trim()}>
+            <MoneyRow id="goalTarget" label="How much will it cost?" hint="The full price. A guess is fine." value={d.goalTarget} onChange={(v) => set({ goalTarget: v })} />
+            <MoneyRow id="goalMonthly" label="How much can you save for it each month?" hint="Not sure yet? Leave it empty." value={d.goalMonthly} onChange={(v) => set({ goalMonthly: v })} />
+          </div>
+        )}
         <div className="mt-4" aria-live="polite">
           <PreviewAlert p={P} />
         </div>

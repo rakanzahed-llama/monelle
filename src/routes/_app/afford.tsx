@@ -4,7 +4,7 @@ import { useSheets } from '~/components/Sheets'
 import { Icon } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Card, Head, Stack, btn, parseAmount } from '~/components/ui'
-import { affordCheck } from '~/lib/finance'
+import { affordCheck, noAmountSet } from '~/lib/finance'
 import { verdictText } from '~/lib/afford-text'
 import { formatMoney as fmt } from '~/lib/format'
 import { z } from 'zod'
@@ -54,7 +54,7 @@ function Afford() {
   ]
   // Groceries and transport have their own money, so show that first: it's what moves.
   // With no money coming in there is no spending money: what moves is her own money.
-  const rows: [string, number, number][] = r.own ? [['Your own money', r.own.before, r.own.after]] : variable ? [catRow, ...spendRows] : [...spendRows, catRow]
+  const rows: [string, number, number][] = r.own ? [['Your own money', r.own.before, r.own.after]] : variable ? [catRow, ...spendRows] : noAmountSet(cat.bucket, cat.monthly_limit) ? spendRows : [...spendRows, catRow]
   const catLeft = r.category.before
   const seesMoney = !r.own || r.own.before > 0
   const panel = { empty: 'bg-warm text-ink', ok: 'bg-sage-bg text-[light-dark(#2f4d3d,var(--sage-dark))]', warn: 'bg-peach text-[light-dark(#4a3326,var(--ink))]', over: 'bg-rose-bg text-rose' }[v.tone]

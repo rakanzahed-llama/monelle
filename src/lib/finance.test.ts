@@ -6,7 +6,7 @@ import {
   nextOnDay,
   supportState,
   upcoming,
-  defaultFlexibleCategories,
+  startingSpendingTypes,
   emergencyFund,
   fullBillAmount,
   goalProgress,
@@ -384,13 +384,9 @@ describe('helpers', () => {
     expect(paceStatus(460, 450, SARAH_TODAY)).toBe('over')
   })
 
-  it('default flexible categories add up to the allowance', () => {
-    const withKids = defaultFlexibleCategories(700, true)
-    expect(withKids.map((c) => c.monthlyLimit)).toEqual([175, 140, 105, 105, 70, 105])
-    const noKids = defaultFlexibleCategories(700, false)
-    expect(noKids.map((c) => c.name)).not.toContain("Kids' activities")
-    expect(noKids.reduce((t, c) => t + c.monthlyLimit, 0)).toBe(700)
-    expect(defaultFlexibleCategories(-50, true).every((c) => c.monthlyLimit === 0)).toBe(true)
+  it('starting types of spending: names only, with children’s activities for those who have them', () => {
+    expect(startingSpendingTypes(true)).toEqual(['Dining out', "Kids' activities", 'Clothing', 'Personal care', 'Fun and hobbies', 'Gifts & other'])
+    expect(startingSpendingTypes(false)).not.toContain("Kids' activities")
   })
 
   it('formats money like the prototype', () => {

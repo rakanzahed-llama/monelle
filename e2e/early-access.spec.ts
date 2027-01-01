@@ -55,6 +55,7 @@ test('joined: says so, and what to look for', async ({ page }) => {
   await page.getByLabel('Your email').fill('early@example.com')
   await page.getByRole('button', { name: 'Join the list' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('You’re on the list.')
+  await expect(page.getByText('You won’t get an email today.')).toBeVisible()
   await expect(page.getByText('Your invitation is ready')).toBeVisible()
   if (shots) await page.screenshot({ path: `${shots}/early-2-${test.info().project.name}.png` })
 })

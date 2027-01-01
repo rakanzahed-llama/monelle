@@ -120,7 +120,7 @@ function Joined() {
       </span>
       <div role="status" className="grid gap-3.5">
         <h1 className="text-[34px] leading-[1.1]">You’re on the list.</h1>
-        <p className="text-[17px] leading-[1.45] text-soft">We’ll email you when it’s your turn. There’s nothing else to do for now.</p>
+        <p className="text-[17px] leading-[1.45] text-soft">You won’t get an email today. We’ll write to you when it’s your turn, so there’s nothing else to do for now.</p>
       </div>
       <div className="rounded-[22px] bg-sage-bg px-5 py-[18px] text-sage-dark">
         <h2 className="font-sans text-[17px] font-semibold">What to look for</h2>

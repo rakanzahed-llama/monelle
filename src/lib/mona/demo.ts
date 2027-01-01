@@ -84,7 +84,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     const [ty, tm] = today.split('-').map(Number) as [number, number]
     const ym = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
     const month = /last month/.test(s) ? (tm === 1 ? ym(ty - 1, 12) : ym(ty, tm - 1)) : named >= 0 ? (named + 1 > tm ? ym(ty - 1, named + 1) : ym(ty, named + 1)) : ym(ty, tm)
-    type M = { finished: boolean; spending_money: number; counted_against_spending_money: number; by_type: { name: string; kind: string; limit: number; spent: number }[]; went_over: { name: string; kind: string; over_by: number }[] }
+    type M = { finished: boolean; spending_money: number; counted_against_spending_money: number; by_type: { name: string; kind: string; limit: number | null; spent: number }[]; went_over: { name: string; kind: string; over_by: number }[] }
     let m: M
     try {
       m = tool<M>('get_month_spending', { month })
@@ -98,7 +98,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     return {
       text:
         `That happens, and looking at it is the hard part. Your spending money for ${label} ${m.finished ? 'was' : 'is'} **${fmt(Math.max(0, m.spending_money))}**, and ${fmt(used)} ${m.finished ? 'counted' : 'has counted'} against it.\n\n` +
-        (top.length ? `Where it went:\n\n${top.map((c) => `- ${c.name}: ${fmt(c.spent)} of ${fmt(c.limit)}`).join('\n')}` : 'Not much was recorded that month.') +
+        (top.length ? `Where it went:\n\n${top.map((c) => `- ${c.name}: ${fmt(c.spent)}${c.limit === null ? '' : ` of ${fmt(c.limit)}`}`).join('\n')}` : 'Not much was recorded that month.') +
         (over.length ? `\n\n${over.map((c) => `${c.name} went ${fmt(c.over_by)} over`).join(', ')}, and that came out of spending money too.` : '') +
         (top[0] ? `\n\nOne small step: keep an eye on ${top[0].name.toLowerCase()} for the next week. You can see each week on My month.` : ''),
     }

@@ -116,18 +116,22 @@ test.describe('onboarding and core pages', () => {
     await next()
 
     // Step 9: the safety cushion is a monthly amount; the target is set for her.
-    await expect(page.getByText('Each month, not the total. Over time, aim for $6,150: enough for 3 months of bills, groceries and transport. You can change it later on Goals.')).toBeVisible()
-    await page.getByLabel('How much can you put aside each month?').fill('150')
+    await expect(page.getByText('A monthly amount, not the total. Over time, aim for $6,150: enough for 3 months of bills, groceries and transport. You can change it later on Goals.')).toBeVisible()
+    await page.getByLabel('How much can you put in your safety cushion each month?').fill('150')
+    // What it costs is only asked once she has named something, and a named goal is never dropped without a word.
+    await expect(page.getByLabel('How much will it cost?')).toHaveCount(0)
     await page.getByLabel('Something else to save for (optional)').fill('Kids summer camp')
-    await page.getByLabel('How much it costs in total').fill('1200')
-    await page.getByLabel('Put aside each month', { exact: true }).fill('100')
+    await page.getByRole('button', { name: 'See my plan' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'How much will “Kids summer camp” cost?' })).toBeVisible()
+    await page.getByLabel('How much will it cost?').fill('1200')
+    await page.getByLabel('How much can you save for it each month?').fill('100')
     await expect(page.getByText(/That leaves \$700 a month of spending money, about \$161\.54 a week/)).toBeVisible()
     await expect(page.getByText(/safety cushion in about 11 months/)).toBeVisible()
 
     // Live preview of a shortfall.
-    await page.getByLabel('How much can you put aside each month?').fill('1000')
+    await page.getByLabel('How much can you put in your safety cushion each month?').fill('1000')
     await expect(page.getByText('Your plan is $150 short each month.')).toBeVisible()
-    await page.getByLabel('How much can you put aside each month?').fill('150')
+    await page.getByLabel('How much can you put in your safety cushion each month?').fill('150')
     await shot(page, '09-goals', p)
     await noSideScroll(page)
     await page.getByRole('button', { name: 'See my plan' }).click()
@@ -192,7 +196,28 @@ test.describe('onboarding and core pages', () => {
     await go(page, '/budget')
     await expect(page.getByText('$3,000 − $2,050 − $250 =')).toBeVisible()
     await page.getByRole('button', { name: 'See or change my plan' }).click()
-    await expect(page.getByText(/spent of your \$175 budget/).first()).toBeVisible()
+    // Spending money starts as one total: no amounts she didn't choose.
+    const money = page.locator('#plan-flexible')
+    await expect(money).toContainText('$0 of $700')
+    await expect(money.getByText('On track')).toHaveCount(0)
+    await expect(money.getByText(/of your \$/)).toHaveCount(0)
+
+    // She can split it, or only part of it, but never more than she has.
+    await money.getByRole('button', { name: 'Split my spending money' }).click()
+    const split = page.getByRole('dialog', { name: 'Split my spending money' })
+    await split.getByLabel('Dining out').fill('800')
+    await expect(split.getByTestId('split-left')).toContainText('That’s $100 too much.')
+    await split.getByRole('button', { name: 'Save' }).click()
+    await expect(split.getByRole('alert')).toContainText('That’s $100 more than you have.')
+    await split.getByLabel('Dining out').fill('175')
+    await split.getByLabel('Clothing').fill('25')
+    await expect(split.getByTestId('split-left')).toContainText('$500 left to split.')
+    await split.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('status')).toContainText('Your split is saved')
+    await expect(money).toContainText('$0 spent of your $175 budget')
+    await expect(page.getByTestId('split-note')).toContainText('$500 isn’t split. It’s still yours to spend.')
+    await expect(money.getByText('On track')).toHaveCount(2)
+
     const setBudget = async (amount: string) => {
       await page.getByRole('button', { name: 'Edit budget for Dining out' }).click()
       await expect(page.getByRole('heading', { name: 'Budget for Dining out' })).toBeVisible()
@@ -200,10 +225,19 @@ test.describe('onboarding and core pages', () => {
       await page.getByRole('button', { name: 'Save' }).click()
       await expect(page.getByRole('status')).toContainText(`Dining out budget set to $${amount}`)
     }
-    await setBudget('200')
+    await setBudget('700')
     await expect(page.getByText(/more than the \$700 available/)).toBeVisible()
     await setBudget('175')
     await expect(page.getByText(/more than the \$700 available/)).toHaveCount(0)
+
+    // And go back to one total, which is saved.
+    await money.getByRole('button', { name: 'Change my split' }).click()
+    await split.getByRole('button', { name: 'Clear all amounts' }).click()
+    await expect(page.getByRole('status')).toContainText('Back to one total')
+    await expect(page.locator('html[data-saving]')).toHaveCount(0)
+    await page.reload()
+    await page.getByRole('button', { name: 'See or change my plan' }).click()
+    await expect(page.getByTestId('split-note')).toContainText('Want to split it up?')
 
     // Afford: a verdict with before and after.
     await go(page, '/afford')

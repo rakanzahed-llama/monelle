@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useToast } from '~/components/Toast'
 import { Amt, Big, Card, Grid, List, Muted, OwnerPill, Pill, Row, Stack, smallLink } from '~/components/ui'
-import { arrangementChecks, childCostLedger, monthSpending, position, supportSummary, type IsoDate, type Owner } from '~/lib/finance'
+import { arrangementChecks, childCostLedger, monthSpending, noAmountSet, position, supportSummary, type IsoDate, type Owner } from '~/lib/finance'
 import { formatMoney as fmt } from '~/lib/format'
 import { shortDate } from '~/lib/dates'
 import { kindLabel, openDocument } from '~/lib/documents'
@@ -163,7 +163,7 @@ function Budget({ data, today }: { data: SharedData; today: IsoDate }) {
             <li key={c.id}>
               <span>{c.name}</span>
               <Amt>
-                {fmt(cs?.spent ?? 0)} of {fmt(c.monthly_limit)}
+                {noAmountSet(c.bucket, c.monthly_limit) ? `${fmt(cs?.spent ?? 0)} spent` : `${fmt(cs?.spent ?? 0)} of ${fmt(c.monthly_limit)}`}
               </Amt>
             </li>
           )

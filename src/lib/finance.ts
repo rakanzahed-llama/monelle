@@ -460,7 +460,7 @@ export interface OverspendCauses {
 export function overspendCauses(h: Household, today: IsoDate, n = 3): OverspendCauses {
   const s = monthSpending(h, today)
   const categories = s.categories
-    .map((c) => ({ categoryId: c.categoryId, bucket: c.bucket, spent: c.spent, limit: c.limit, overBy: c.bucket === 'variable' ? c.overspill : c.bucket === 'flexible' ? Math.max(0, sumMoney([c.spent, -c.limit])) : 0 }))
+    .map((c) => ({ categoryId: c.categoryId, bucket: c.bucket, spent: c.spent, limit: c.limit, overBy: c.bucket === 'variable' ? c.overspill : c.bucket === 'flexible' && !noAmountSet(c.bucket, c.limit) ? Math.max(0, sumMoney([c.spent, -c.limit])) : 0 }))
     .filter((c) => c.overBy > 0)
     .sort((a, b) => b.overBy - a.overBy)
   const flexIds = new Set(h.categories.filter((c) => c.bucket === 'flexible').map((c) => c.id))
@@ -674,7 +674,7 @@ export function affordCheck(h: Household, today: IsoDate, amount: number, catego
   else if (s.plan.income <= 0) verdict = 'no_income'
   else if (fromSavings > 0) verdict = 'dips_into_savings'
   else if (week.after < 0) verdict = 'over_week'
-  else if (cat.after < 0) verdict = 'over_category'
+  else if (cat.after < 0 && !noAmountSet(category.bucket, category.monthlyLimit)) verdict = 'over_category'
   else verdict = 'fits'
 
   const money = ownSpendable(h.accounts)
@@ -699,31 +699,19 @@ export function affordCheck(h: Household, today: IsoDate, amount: number, catego
 
 // ---------------------------------------------------------------- onboarding defaults
 
-export interface FlexibleSplit {
-  name: string
-  monthlyLimit: number
+/** The types of spending a new plan starts with. They have no amounts: how she splits her spending money is up to her. */
+export function startingSpendingTypes(hasChildren: boolean): string[] {
+  return ['Dining out', ...(hasChildren ? ["Kids' activities"] : []), 'Clothing', 'Personal care', 'Fun and hobbies', 'Gifts & other']
 }
 
 /**
- * Starting flexible categories from the allowance (SPEC onboarding):
- * Dining out 25%, Kids' activities 20% (if children), Clothing 15%, Personal care 15%, Fun and hobbies 10%,
- * Gifts & other the remainder. Whole dollars; the remainder absorbs rounding so the
- * categories add up to the allowance exactly.
+ * True for a type of spending she hasn't given an amount (rule 21). It shares her spending money,
+ * so it has no budget of its own to be on track with or over.
  */
-export function defaultFlexibleCategories(flexibleAllowance: number, hasChildren: boolean): FlexibleSplit[] {
-  const total = Math.max(0, Math.floor(flexibleAllowance))
-  const shares: [string, number][] = [
-    ['Dining out', 0.25],
-    ...(hasChildren ? ([["Kids' activities", 0.2]] as [string, number][]) : []),
-    ['Clothing', 0.15],
-    ['Personal care', 0.15],
-    ['Fun and hobbies', 0.1],
-  ]
-  const out = shares.map(([name, pct]) => ({ name, monthlyLimit: Math.floor(total * pct) }))
-  const used = out.reduce((t, c) => t + c.monthlyLimit, 0)
-  out.push({ name: 'Gifts & other', monthlyLimit: total - used })
-  return out
-}
+export const noAmountSet = (bucket: Bucket, limit: number): boolean => bucket === 'flexible' && toCents(limit) <= 0
+
+/** What's left to share out after these amounts. Negative when they come to more than she has. */
+export const splitLeft = (allowance: number, amounts: readonly number[]): number => sumMoney([allowance, ...amounts.map((a) => -a)])
 
 // ---------------------------------------------------------------- calendar: bills and support
 

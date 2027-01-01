@@ -55,16 +55,10 @@ describe('onboarding', () => {
     expect(min).toMatchObject({ name: 'Minimum debt payments', bucket: 'fixed', monthlyLimit: 160, dueDay: 22 })
   })
 
-  it('splits the flexible allowance into starting categories that add up exactly', () => {
+  it('spending money starts as one total: types of spending, with no amounts chosen for her', () => {
     const flex = buildStartingPlan(a).categories.filter((c) => c.bucket === 'flexible')
-    expect(flex.map((c) => [c.name, c.monthlyLimit])).toEqual([
-      ['Dining out', 175],
-      ["Kids' activities", 140],
-      ['Clothing', 105],
-      ['Personal care', 105],
-      ['Fun and hobbies', 70],
-      ['Gifts & other', 105],
-    ])
+    expect(flex.map((c) => c.name)).toEqual(['Dining out', "Kids' activities", 'Clothing', 'Personal care', 'Fun and hobbies', 'Gifts & other'])
+    expect(flex.every((c) => c.monthlyLimit === 0)).toBe(true)
   })
 
   it('a Kids’ activities category for anyone with children, even when costs aren’t shared', () => {

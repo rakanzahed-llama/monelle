@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { SplitSpending } from '~/components/SplitSpending'
 import { hasChildren, hasFormerPartner } from '~/lib/kids'
 import { BILL_EVERY, DAY_OPTIONS, dateWithYear, dayValue, dueDayOf, everyWords, isDate, readDay, readEvery } from '~/lib/days'
 import { CheckDebts } from '~/components/CheckDebts'
@@ -8,7 +9,7 @@ import { useSheets, type FormValues } from '~/components/Sheets'
 import { Icon } from '~/components/Icon'
 import { PageLoading, useMoney } from '~/components/useMoney'
 import { Alert, Bar, Card, Disclaimer, GroupLabel, Head, OwnerPill, Pill, Row, Stack, btn } from '~/components/ui'
-import { billDueIn, billPayment, daysLeftInMonth, fullBillAmount, monthStart, monthlyFromBill, nextBillDate, paceStatus, planShortfallMessage, roundMoney, shortfallWarning, spendStatus, sumMoney, type Bucket } from '~/lib/finance'
+import { billDueIn, billPayment, daysLeftInMonth, fullBillAmount, monthStart, monthlyFromBill, nextBillDate, noAmountSet, paceStatus, planShortfallMessage, roundMoney, shortfallWarning, spendStatus, sumMoney, type Bucket } from '~/lib/finance'
 import { nextMonthStart } from '~/lib/spend-words'
 import { WhatHappened } from '~/components/WhatHappened'
 import { formatMoney as fmt } from '~/lib/format'
@@ -42,6 +43,7 @@ function Budget() {
   const { change } = useChange()
   // The full plan is folded away until she wants to change something.
   const [opened, setPlanOpen] = useState<boolean | null>(null)
+  const [splitting, setSplitting] = useState(false)
   // A link straight to part of the plan (#plan-fixed) opens it.
   const hash = useLocation({ select: (l) => l.hash })
   const planOpen = opened ?? hash.startsWith('plan')
@@ -63,7 +65,14 @@ function Budget() {
     const b = c?.bucket ?? bucket
     const auto = c?.system_key === 'debt_minimums'
     const name = { key: 'name', label: 'Name', value: c?.name ?? preset, placeholder: b === 'fixed' ? 'e.g. Childcare' : b === 'variable' ? 'e.g. Pet food' : 'e.g. Hobbies' }
-    const limit = { key: 'limit', label: b === 'fixed' ? 'Amount each month' : 'Your budget each month', type: 'number' as const, value: c?.monthly_limit, info: b === 'fixed' ? HELP.fixedAmount : HELP.monthlyLimit }
+    const limit = {
+      key: 'limit',
+      label: b === 'fixed' ? 'Amount each month' : b === 'flexible' ? 'Your budget each month (optional)' : 'Your budget each month',
+      type: 'number' as const,
+      value: c && noAmountSet(b, c.monthly_limit) ? undefined : c?.monthly_limit,
+      hint: b === 'flexible' ? 'Leave it empty if you don’t want an amount just for this.' : undefined,
+      info: b === 'fixed' ? HELP.fixedAmount : HELP.monthlyLimit,
+    }
     // A bill can also come every few months: then she types the whole bill, and the date it's next due.
     const monthly = (v: FormValues) => b !== 'fixed' || auto || v.every === '1'
     const amounts = b === 'fixed'
@@ -83,7 +92,7 @@ function Budget() {
         : []),
     ]
     openForm({
-      title: c ? (b === 'fixed' || auto ? `Edit ${c.name}` : `Budget for ${c.name}`) : `Add a ${NOUN[b]}`,
+      title: c ? (b === 'fixed' || auto || noAmountSet(b, c.monthly_limit) ? `Edit ${c.name}` : `Budget for ${c.name}`) : `Add a ${NOUN[b]}`,
       sub: auto
         ? 'This is the total of the minimum payments on your own debts. To change it, open What’s mine and tap the debt.'
         : b === 'flexible'
@@ -109,7 +118,7 @@ function Budget() {
           patch.due_day = day ?? c?.due_day ?? 1
           patch.day_checked = day !== null
         }
-        if (c) change([{ kind: 'update', list: 'categories', id: c.id, patch }], { message: b !== 'fixed' && !auto && patch.monthly_limit !== c.monthly_limit ? `${name} budget set to ${fmt(patch.monthly_limit ?? 0)}` : 'Saved' })
+        if (c) change([{ kind: 'update', list: 'categories', id: c.id, patch }], { message: b !== 'fixed' && !auto && patch.monthly_limit !== c.monthly_limit ? (noAmountSet(b, patch.monthly_limit ?? 0) ? `${name} has no amount of its own now` : `${name} budget set to ${fmt(patch.monthly_limit ?? 0)}`) : 'Saved' })
         else {
           const order = Math.max(0, ...data.categories.filter((x) => x.bucket === b).map((x) => x.sort_order)) + 1
           change([{ kind: 'insert', list: 'categories', row: { id: crypto.randomUUID(), bucket: b, owner: 'mine', sort_order: order, ...patch } }], { message: 'Added' })
@@ -128,17 +137,20 @@ function Budget() {
 
   function group(b: Bucket, title: string, sub: string) {
     const cs = data.categories.filter((c) => c.bucket === b)
-    const total = sumMoney(cs.map((c) => c.monthly_limit))
-    const spent = sumMoney(cs.map((c) => spentOf(c.id)?.spent ?? 0))
+    // Spending money is one total, however much of it she has split.
+    const total = b === 'flexible' ? allowance : sumMoney(cs.map((c) => c.monthly_limit))
+    const spent = b === 'flexible' ? s.flexibleSpent : sumMoney(cs.map((c) => spentOf(c.id)?.spent ?? 0))
+    const spilled = b === 'flexible' ? sumMoney([spent, ...cs.map((c) => -(spentOf(c.id)?.spent ?? 0))]) : 0
     return (
       <Card id={`plan-${b}`} className="scroll-mt-20">
         <Row>
           <h3>{title}</h3>
           <span className="text-sm text-soft">
-            {fmt(spent)} of {fmt(total)}
+            {b === 'flexible' && total === 0 ? `${fmt(spent)} spent` : `${fmt(spent)} of ${fmt(total)}`}
           </span>
         </Row>
         <p className="mt-1 mb-1.5 text-sm text-soft">{sub}</p>
+        {spilled > 0 && <p className="mb-1.5 text-sm text-soft">{fmt(spilled)} of this is groceries or transport that went past their amount.</p>}
         {cs.map((c) => {
           const cs2 = spentOf(c.id)
           const sp = cs2?.spent ?? 0
@@ -147,6 +159,17 @@ function Budget() {
           const nextDue = often ? nextBillDate(bill(c.id), today) : null
           const paid = c.monthly_limit > 0 && sp >= billPayment(bill(c.id))
           const auto = c.system_key === 'debt_minimums'
+          // No amount of its own: just what she has spent, with nothing to be on track with or over.
+          if (noAmountSet(b, c.monthly_limit))
+            return (
+              <div key={c.id} className="flex items-center gap-3 border-t border-line py-1.5 first-of-type:border-t-0">
+                <span className="min-w-0 flex-1">{c.name}</span>
+                <span className="text-sm whitespace-nowrap text-soft">{fmt(sp)} spent</span>
+                <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-end text-[15px] font-semibold text-sage" onClick={() => edit(c, b)} aria-label={`Edit ${c.name}`}>
+                  Edit
+                </button>
+              </div>
+            )
           return (
             <div key={c.id} className="border-t border-line py-3.5 first-of-type:border-t-0">
               <Row>
@@ -184,6 +207,17 @@ function Budget() {
           )
         })}
         {cs.length === 0 && <p className="py-2.5 text-sm text-soft">None yet.</p>}
+        {b === 'flexible' && cs.length > 0 && allowance > 0 && (
+          <div className="mt-2 rounded-[20px] bg-sage-bg px-4 py-3.5 text-sage-dark" data-testid="split-note">
+            <p className="font-semibold">{anySplit ? 'Your split' : 'Want to split it up?'}</p>
+            <p className="mt-0.5 text-[15px]">
+              {!anySplit ? 'Choose how much goes to each. You can skip this.' : gap < 0 ? `${fmt(-gap)} isn’t split. It’s still yours to spend.` : gap === 0 ? 'All of your spending money is split.' : `The amounts come to ${fmt(gap)} more than you have.`}
+            </p>
+            <button type="button" className={btn('solid', 'sm', 'mt-2.5')} onClick={() => setSplitting(true)}>
+              {anySplit ? 'Change my split' : 'Split my spending money'}
+            </button>
+          </div>
+        )}
         <button type="button" className={btn('ghost', 'sm', 'mt-2.5')} onClick={() => edit(null, b)}>
           {b === 'fixed' ? 'Add a bill' : b === 'variable' ? 'Add a grocery or transport cost' : 'Add a type of spending'}
         </button>
@@ -196,6 +230,8 @@ function Budget() {
   const pace = paceStatus(s.flexibleSpent, p.flexibleAllowance, today)
   const month = spendStatus(s).month
   const allowance = Math.max(0, p.flexibleAllowance)
+  const types = data.categories.filter((c) => c.bucket === 'flexible')
+  const anySplit = types.some((c) => !noAmountSet(c.bucket, c.monthly_limit))
   const paceLine =
     p.income === 0
       ? 'Spending money shows here once you add money coming in, on What’s mine.'
@@ -369,15 +405,14 @@ function Budget() {
         ) : (
           <div id="plan" className="grid gap-3.5">
             <div className="flex items-start justify-between gap-3 px-1">
-              <p className="text-[15px] text-soft">Each amount is your budget for the month. To change one, tap Edit budget under it.</p>
+              <p className="text-[15px] text-soft">These are your amounts for the month. To change one, tap its Edit button.</p>
               <button type="button" className={btn('ghost', 'sm', 'flex-none')} onClick={() => setPlanOpen(false)} aria-expanded="true" aria-controls="plan">
                 Hide my plan
               </button>
             </div>
             {group('fixed', 'Bills', 'Rent, power, insurance, phone, and the least you must pay each month on cards and loans. Set aside first.')}
             {group('variable', 'Groceries and transport', 'Needed every month, but the amount changes a little.')}
-            {group('flexible', 'Spending money', 'Eating out, clothes, gifts and fun. Split it however suits you.')}
-            {gap < 0 && <p className="px-1 text-sm text-soft">{fmt(-gap)} of your spending money isn’t given to a category yet.</p>}
+            {group('flexible', 'Spending money', 'Eating out, clothes, gifts and fun. It’s one amount, to use how you like.')}
             {kidsToAdd.length > 0 && (
               <Card data-testid="kids-costs">
                 <h3>Costs for your children</h3>
@@ -410,6 +445,7 @@ function Budget() {
           </div>
         )}
       </Stack>
+      <SplitSpending open={splitting} onClose={() => setSplitting(false)} types={types} allowance={allowance} />
       <Disclaimer />
     </>
   )
