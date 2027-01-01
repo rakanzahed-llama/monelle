@@ -1,5 +1,6 @@
 /** The eye button on password boxes: see what she typed, hidden again when it matters. */
 import { expect, test, type Page } from '@playwright/test'
+import { invited } from './invited'
 
 const SHOTS = process.env.MONA_SHOTS // set to a folder to save screenshots for review
 async function shot(page: Page, name: string, project: string) {
@@ -52,10 +53,12 @@ test('it hides again when she signs in or leaves the page', async ({ page }) => 
 })
 
 test('it works when making an account too', async ({ page }, info) => {
-  await go(page, '/signup')
-  const box = page.getByLabel(/^Password/)
-  await box.fill(TYPED)
-  await page.getByRole('button', { name: 'Show password' }).click()
-  await expect(box).toHaveAttribute('type', 'text')
-  await shot(page, '3-signup', info.project.name)
+  await invited(async (signup) => {
+    await go(page, signup)
+    const box = page.getByLabel(/^Password/)
+    await box.fill(TYPED)
+    await page.getByRole('button', { name: 'Show password' }).click()
+    await expect(box).toHaveAttribute('type', 'text')
+    await shot(page, '3-signup', info.project.name)
+  })
 })

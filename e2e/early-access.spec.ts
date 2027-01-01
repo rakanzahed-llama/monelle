@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { config } from 'dotenv'
 import { createClient } from '@supabase/supabase-js'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // Otherwise the phone's service worker sends requests past the ones answered here.
 test.use({ serviceWorkers: 'block' })
@@ -10,12 +10,23 @@ const shots = process.env.MONA_SHOTS
 /** Most tests answer the join here. Only the last one uses the real list, with a made-up email it takes off again. */
 const JOIN = /_serverFn/
 
+/** Tells this page that sign-up is open or closed, whatever the live setting is. */
+async function pretendSignup(page: Page, open: boolean) {
+  await page.route(JOIN, async (r) => {
+    // Sent again by the test, so say it's from Monelle's own page or the cross-site guard refuses it.
+    const res = await r.fetch({ headers: { ...r.request().headers(), 'sec-fetch-site': 'same-origin' } })
+    const body = await res.text()
+    // How true (2) and false (3) are written in the answer.
+    await r.fulfill({ response: res, body: body.includes('"open"') ? body.replace(/\{"t":2,"s":[23]\}/, `{"t":2,"s":${open ? 2 : 3}}`) : body })
+  })
+}
+
 test('asks for a real email before sending anything', async ({ page }) => {
   let sent = 0
   await page.route(JOIN, (r) => (r.request().method() === 'POST' ? (sent++, r.abort()) : r.continue()))
   await page.goto('/early-access')
   await page.locator('html[data-ready]').waitFor({ state: 'attached' })
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Money, made calmer.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your money, figured out together.')
   if (shots) await page.screenshot({ path: `${shots}/early-1-${test.info().project.name}.png` })
   await page.getByLabel('Your email').fill('not an email')
   await page.getByRole('button', { name: 'Join the list' }).click()
@@ -50,17 +61,24 @@ test('joined: says so, and what to look for', async ({ page }) => {
 
 test('while sign-up is closed, Create an account leads to the list', async ({ page }) => {
   // The live setting stays as it is: only this page is told that sign-up is closed.
-  await page.route(JOIN, async (r) => {
-    // Sent again by the test, so say it's from Monelle's own page or the cross-site guard refuses it.
-    const res = await r.fetch({ headers: { ...r.request().headers(), 'sec-fetch-site': 'same-origin' } })
-    const body = await res.text()
-    await r.fulfill({ response: res, body: body.includes('"open"') ? body.replace('{"t":2,"s":2}', '{"t":2,"s":3}') : body })
-  })
+  await pretendSignup(page, false)
   await page.goto('/login')
   await page.locator('html[data-ready]').waitFor({ state: 'attached' })
   await page.getByRole('link', { name: 'Create an account' }).click()
   await expect(page).toHaveURL(/\/early-access$/)
   await expect(page.getByLabel('Your email')).toBeVisible()
+})
+
+test('the home page button says where it leads, whether sign-up is open or closed', async ({ page }) => {
+  for (const [open, says] of [[false, 'Join the early access list'], [true, 'Get started, it’s free']] as const) {
+    await page.unrouteAll({ behavior: 'wait' })
+    await pretendSignup(page, open)
+    await page.goto('/privacy')
+    await page.locator('html[data-ready]').waitFor({ state: 'attached' })
+    await page.getByRole('link', { name: 'Home', exact: true }).click()
+    await expect(page.getByRole('link', { name: says })).toBeVisible()
+    if (shots) await page.screenshot({ path: `${shots}/home-${open ? 'open' : 'closed'}-${test.info().project.name}.png` })
+  }
 })
 
 test('an old invitation explains itself, and leaving waits for a tap', async ({ page }) => {

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { expect, test, type Page } from '@playwright/test'
 import { Answers, onboardingRows } from '../src/lib/onboarding'
 import { totp } from '../tests/helpers/totp'
+import { invited } from './invited'
 
 config({ path: '.env.local', quiet: true })
 const URL = process.env.VITE_SUPABASE_URL ?? ''
@@ -31,8 +32,10 @@ test.describe('public pages, headers and the app manifest', () => {
     await expect(page.getByText(/We don’t sell it/)).toBeVisible()
     await page.getByRole('link', { name: 'Terms of use' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms of use')
-    await page.goto('/signup')
-    await expect(page.getByText(/By creating an account, you confirm you’re 18 or over and agree to the Terms/)).toBeVisible()
+    await invited(async (signup) => {
+      await page.goto(signup)
+      await expect(page.getByText(/By creating an account, you confirm you’re 18 or over and agree to the Terms/)).toBeVisible()
+    })
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
   })

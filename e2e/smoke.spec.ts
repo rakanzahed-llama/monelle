@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test'
 test('app shell renders', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feel good about your money, one small step at a time.')
-  await expect(page.getByRole('link', { name: 'Get started' })).toBeVisible()
+  await expect(page.getByText(/^Monelle is a money companion/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /^(Get started, it’s free|Join the early access list)$/ })).toBeVisible()
 })
 
 test('public pages describe Monelle for link previews; her own pages never do', async ({ page }) => {

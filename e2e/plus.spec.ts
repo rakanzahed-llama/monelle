@@ -74,6 +74,10 @@ async function signIn(page: Page, p: Person, path = '/login') {
 
 test.describe('plan ahead (example household)', () => {
   test('three months ahead and “what if”, on a phone and a computer', async ({ page }, info) => {
+    // Always the 10th: on the 1st her pay has just arrived, so starting from $0 isn't tight.
+    const tenth = new Date()
+    tenth.setDate(10)
+    await page.clock.setFixedTime(tenth)
     await page.goto('/')
     await ready(page)
     await page.getByRole('link', { name: 'See an example first' }).click()

@@ -75,8 +75,8 @@ function Join({ old, onDone }: { old: boolean; onDone: () => void }) {
   return (
     <>
       <Logo />
-      <h1 className="text-[34px] leading-[1.1]">Money, made calmer.</h1>
-      <p className="text-[17px] leading-[1.45] text-soft">For women starting a new chapter on their own. We’re letting people in a few at a time.</p>
+      <h1 className="text-[34px] leading-[1.1]">Your money, figured out together.</h1>
+      <p className="text-[17px] leading-[1.45] text-soft">Monelle is the money companion for women starting a new chapter on their own. See what you can spend, what’s coming up and what to do next. We’re letting people in a few at a time.</p>
       {old && (
         <p role="status" className="rounded-[18px] bg-peach px-4 py-3 text-amber">
           That invitation has run out, or it was already used. If you’ve made your account, tap Sign in below. If not, join the list again and we’ll send you a new one.
