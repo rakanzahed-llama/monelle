@@ -293,7 +293,7 @@ export function demoReply(question: string, d: HouseholdData, today: IsoDate, ne
     const cat = spendable.find((x) => x.id === c)
     if (!cat) return { text: 'First add what you spend money on. Open My month and tap Add a type of spending.' }
     const v = verdictText(affordCheck(toHousehold(d), today, a, cat.id), cat.name, cat.monthly_limit, cat.bucket === 'variable')
-    return { text: `**${v.title}.** ${v.body}${!amount ? ` (I assumed about ${fmt(a)}.)` : ''}` }
+    return { text: `**${v.title.replace(/\.$/, '')}.** ${v.body}${!amount ? ` (I assumed about ${fmt(a)}.)` : ''}` }
   }
 
   const overview = tool<{

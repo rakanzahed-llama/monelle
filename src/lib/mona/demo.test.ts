@@ -69,6 +69,9 @@ describe('demo Monelle', () => {
   it('checks whether she can afford something', () => {
     expect(ask('Can I afford dinner out tonight?').text).toMatch(/assumed about \$45/)
     expect(ask('Can I afford $500 on clothing?').text).toContain('dip into savings')
+    // One full stop after the verdict, whether or not its title already has one.
+    expect(ask('Can I afford $10 on lunch?').text).toMatch(/^\*\*Yes, you can\.\*\* It/)
+    expect(ask('Can I afford $500 on clothing?').text).toMatch(/^\*\*This would dip into savings\.\*\* /)
     // Every suggested prompt gets a real answer in the example.
     expect(ask('Can I afford $60 on clothes?').text).toContain('Clothing')
     expect(ask('What bills are due soon?').text).not.toContain('Create an account')
