@@ -63,3 +63,18 @@ test('changing something has Cancel, and Remove is kept apart from it', async ({
   await expect(box).toHaveCount(0)
   await expect(page.getByTestId('arrangements').getByText('Phone plan', { exact: true })).toBeVisible()
 })
+
+for (const width of [320, 390]) {
+  test(`a small label keeps its word inside, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await open(page, '/agreements')
+    const label = page.getByTestId('arrangements').getByText('Check', { exact: true })
+    await expect(label).toBeVisible()
+    expect(await label.evaluate((el) => {
+      const words = document.createRange()
+      words.selectNodeContents(el)
+      return words.getBoundingClientRect().right - el.getBoundingClientRect().right
+    })).toBeLessThanOrEqual(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  })
+}

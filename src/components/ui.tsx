@@ -169,7 +169,7 @@ export const ownerLabel = (o: Owner) => OWNER_LABEL[o]
 
 export function Pill({ tone, children }: { tone: 'mine' | 'joint' | 'ex' | 'ok' | 'warn' | 'over' | 'quiet' | 'white'; children: ReactNode }) {
   const t = { mine: 'bg-sage-bg text-sage-dark', ok: 'bg-sage-bg text-sage-dark', joint: 'bg-slate-bg text-slate', ex: 'bg-peach text-amber', warn: 'bg-peach text-amber', over: 'bg-rose-bg text-rose', quiet: 'bg-warm text-soft', white: 'bg-card text-ink' }[tone]
-  return <span className={cx('inline-block rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap', t)}>{children}</span>
+  return <span className={cx('inline-block shrink-0 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap', t)}>{children}</span>
 }
 
 export function OwnerPill({ owner }: { owner: Owner }) {
